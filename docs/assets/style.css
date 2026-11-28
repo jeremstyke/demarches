@@ -213,3 +213,11 @@ footer .freres a{display:inline;color:var(--kraft);margin:0}
 .pieces li.ok{border-color:#9fd3b4;background:#f3fbf6}
 .pack-sum{font-size:14px;color:var(--muted);margin:10px 0 0}
 .pack-price{font-size:13px;color:var(--muted);text-align:center;margin:6px 0 0}
+.ia-box{border:2px solid #17784A;background:#f3fbf6;border-radius:14px;padding:14px;margin:14px 0}
+.ia-box .ia-t{margin:0 0 10px;font-size:15px}
+.ia-box .ia-t b{display:block;font-size:17px;margin-bottom:2px}
+.ia-box textarea{width:100%;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:10px;box-sizing:border-box}
+.ia-box .ia-go{background:#17784A;margin-top:8px}
+.ia-box .ia-go:not(:disabled):hover{background:#0f5c37}
+.ia-m{font-size:14px;margin:8px 0 0}
+.ia-edit{margin-top:10px;background:#fff}

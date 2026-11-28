@@ -623,7 +623,7 @@
     var API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-pack';
     var box = document.createElement('form');
     box.className = 'nl-box';
-    box.innerHTML = '<p class="nl-t"><b>Prévenu quand une règle change</b> CAF, ANTS, France Travail, impôts : une limite de taille ou une pièce demandée change, on vous le dit. 2 e-mails par mois au maximum, désinscription en un clic.</p>' +
+    box.innerHTML = '<p class="nl-t"><b>La lettre des démarches</b> Aides, droits, nouveautés des administrations et astuces pour vos dossiers (CAF, impôts, ANTS, France Travail...), expliqués simplement. 2 e-mails par mois au maximum, désinscription en un clic.</p>' +
       '<div class="nl-row"><input type="email" required placeholder="Votre adresse e-mail" aria-label="Votre adresse e-mail" autocomplete="email"><button type="submit">Je m\'inscris</button></div><p class="nl-m" role="status"></p>';
     foot.parentNode.insertBefore(box, foot);
     box.addEventListener('submit', function (e) {

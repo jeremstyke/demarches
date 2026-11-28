@@ -400,9 +400,68 @@
     });
   }
 
+
+  /* ---------- 28 nov 2026 : Courrier rédigé par l'IA (2,99 € à l'acte, 5 rédactions pendant 24 h) ---------- */
+  var IA_API = 'https://cvlibre-ai-production.up.railway.app/demarche', DM_API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-pack', GR_IA = 'https://jeremstyke.gumroad.com/l/snwwwm';
+  var IA = {
+    recourscaf: ['Recours amiable contre une décision de la CAF', 'Recours devant la commission de recours amiable de la Caf, dans les deux mois qui suivent la notification de la décision.'],
+    resiliation: ['Résiliation d\'un contrat ou d\'un abonnement', ''],
+    congelogement: ['Lettre de congé du locataire (préavis de départ)', 'Préavis de 3 mois pour un logement vide, 1 mois pour un meublé, en zone tendue ou pour les motifs prévus par la loi (premier emploi, mutation, perte d\'emploi, nouvel emploi après une perte d\'emploi, santé, RSA ou AAH, logement social), avec justificatif. Le préavis court à partir de la réception de la lettre.'],
+    depotgarantie: ['Demande de restitution du dépôt de garantie', 'Article 22 de la loi du 6 juillet 1989 : restitution dans un délai d\'un mois si l\'état des lieux de sortie est conforme, de deux mois sinon ; majoration de 10 % du loyer mensuel hors charges par mois de retard commencé.'],
+    changementadresse: ['Lettre de changement d\'adresse', ''],
+    remisedettecaf: ['Demande de remise de dette (trop-perçu) à la CAF', 'Demande de remise gracieuse ou d\'échéancier adressée au directeur de la Caf, en raison de la précarité et de la bonne foi.'],
+    demission: ['Lettre de démission d\'un CDI', 'Pas de motif obligatoire. Préavis selon le contrat, la convention collective ou les usages.'],
+    delaiimpots: ['Demande de délai de paiement au service des impôts des particuliers', ''],
+    relance: ['Relance d\'un dossier administratif sans réponse', '']
+  };
+  function iaTok() { var t = null; try { t = localStorage.getItem('dm_ia_t'); } catch (e) {} if (!t || !/^[A-Za-z0-9]{20,64}$/.test(t)) { var a = new Uint8Array(16); crypto.getRandomValues(a); t = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(36)).slice(-2); }).join('').replace(/[^a-z0-9]/gi, '').slice(0, 28); try { localStorage.setItem('dm_ia_t', t); } catch (e) {} } return t; }
+  function iaCheck() { return fetch(DM_API + '?p=courrier&t=' + encodeURIComponent(iaTok()), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { paye: false }; }); }
+  // 28 nov 2026 : désactivé tant que la clé de l'IA (serveur cvlibre-ai) est refusée. Passer IA_ON à true pour l'ouvrir.
+  var IA_ON = false;
+  function iaBlock(key, M, vals, onText) {
+    var info = IA[key]; if (!info || !IA_ON) return null;
+    var box = el('div', { class: 'ia-box' });
+    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. 2,99 € TTC, jusqu\'à 5 rédactions pendant 24 h.</p>';
+    var ta = el('textarea', { rows: '5', placeholder: 'Exemple : la Caf me demande de rembourser 1 200 euros d\'APL. Je n\'ai pas déclaré à temps la baisse de mes revenus en mars, après ma perte d\'emploi. Je vis seule avec mon fils et je touche 980 euros par mois.', 'aria-label': 'Votre situation' });
+    var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ma lettre avec l\'IA');
+    var msg = el('p', { class: 'ia-m', role: 'status' });
+    box.appendChild(ta); box.appendChild(btn); box.appendChild(msg);
+    function hit(t) { try { window.dmHit && window.dmHit('pdf', 'courrier-ia:' + t + ':' + M.name); } catch (e) {} }
+    function write() {
+      msg.textContent = '⏳ L\'IA rédige votre lettre...'; btn.disabled = true;
+      fetch(IA_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: iaTok(), titre: info[0], regle: info[1], situation: ta.value, champs: (function () { var o = {}; M.fields.forEach(function (f) { if (vals[f[0]]) o[f[1]] = vals[f[0]]; }); return o; })() }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          btn.disabled = false;
+          if (j.paragraphes) { onText(j.objet, j.paragraphes); hit('ok'); msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' rédaction' + (j.reste > 1 ? 's' : '') + '.' : ''); return; }
+          msg.textContent = j.error === 'court' ? 'Racontez votre situation en quelques phrases (au moins une vingtaine de caractères).' : j.error === 'epuise' ? 'Vous avez utilisé vos 5 rédactions. Un nouvel achat en redonne 5.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré sur cet appareil.' : 'L\'IA n\'a pas pu rédiger la lettre. Réessayez dans un instant.';
+        }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; });
+    }
+    var gr = null;
+    function pay() {
+      hit('paiement');
+      var url = GR_IA + '?wanted=true&dm=' + encodeURIComponent(iaTok()) + '&pack=' + M.name.replace(/[^a-z-]/g, '');
+      msg.innerHTML = '💳 Réglez 2,99 € dans la fenêtre Gumroad : la lettre se rédige toute seule dès que le paiement est reçu. <a href="' + url + '" class="gumroad-button" target="_blank" rel="noopener">Ouvrir le paiement</a>';
+      var a = msg.querySelector('a');
+      if (!gr) gr = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'https://gumroad.com/js/gumroad.js'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); setTimeout(res, 4000); });
+      gr.then(function () { a.click(); });
+      var n = 0;
+      (function poll() { if (n++ > 200) { msg.textContent = 'Paiement non reçu pour l\'instant. Si vous avez payé, cliquez de nouveau sur Rédiger.'; btn.disabled = false; return; } iaCheck().then(function (j) { if (j.paye) { hit('paye'); write(); } else setTimeout(poll, 4000); }); })();
+      btn.disabled = true;
+    }
+    btn.onclick = function () {
+      if (ta.value.trim().length < 20) { msg.textContent = 'Racontez votre situation en quelques phrases.'; ta.focus(); return; }
+      btn.disabled = true; msg.textContent = '';
+      iaCheck().then(function (j) { btn.disabled = false; if (j.paye && j.reste > 0) write(); else if (j.paye) msg.textContent = 'Vous avez utilisé vos 5 rédactions. Un nouvel achat en redonne 5.'; else pay(); });
+    };
+    return box;
+  }
+
   /* ---------- formulaire ---------- */
   function mount(root) {
-    var key = root.getAttribute('data-form'), M = F[key], vals = {};
+    var key = root.getAttribute('data-form'), M = F[key], vals = {}, iaObj = null;
+    var iaEdit = el('textarea', { class: 'ia-edit', rows: '12', 'aria-label': 'Texte de la lettre rédigée par l\'IA' });
+    iaEdit.addEventListener('input', function () { preview(); });
+    function D() { var d = M.doc(vals); if (iaObj !== null) { if (iaObj) d.object = 'Objet : ' + iaObj; d.body = iaEdit.value.split(/\n\s*\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean); } return d; }
     var form = el('div', { class: 'fgrid' });
     M.fields.forEach(function (f) {
       var id = 'f_' + f[0], lab = el('label', { class: 'ff', for: id }, '<span>' + esc(f[1]) + '</span>'), inp;
@@ -425,10 +484,13 @@
     var go = el('button', { type: 'button', class: 'go' }, 'Créer le PDF');
     var out = el('div', { class: 'results' });
     root.innerHTML = '';
-    root.appendChild(form); root.appendChild(padW); root.appendChild(el('p', { class: 'pv-h' }, '<b>Aperçu</b>')); root.appendChild(pv); root.appendChild(go); root.appendChild(out);
+    root.appendChild(form);
+    var iaB = iaBlock(key, M, vals, function (obj, paras) { iaObj = obj || ''; iaEdit.value = paras.join('\n\n'); if (!iaEdit.parentNode) iaB.appendChild(iaEdit); preview(); });
+    if (iaB) root.appendChild(iaB);
+    root.appendChild(padW); root.appendChild(el('p', { class: 'pv-h' }, '<b>Aperçu</b>')); root.appendChild(pv); root.appendChild(go); root.appendChild(out);
     root.appendChild(el('p', { class: 'privacy' }, '🔒 Rien n\'est envoyé sur Internet : le document est créé sur votre appareil.'));
     function preview() {
-      var d = M.doc(vals), h = '';
+      var d = D(), h = '';
       if (d.from) h += '<p>' + d.from.map(esc).join('<br>') + '</p>';
       if (d.to) h += '<p class="pv-to">' + d.to.map(esc).join('<br>') + '</p>';
       if (d.title) h += '<p class="pv-title">' + esc(d.title) + '</p>';
@@ -439,7 +501,7 @@
     }
     go.onclick = function () {
       go.disabled = true; out.innerHTML = '<p class="status">⏳ Création du PDF...</p>';
-      (has ? new Promise(function (r) { c.toBlob(r, 'image/png'); }) : Promise.resolve(null)).then(function (sig) { return build(M.doc(vals), sig); }).then(function (bytes) {
+      (has ? new Promise(function (r) { c.toBlob(r, 'image/png'); }) : Promise.resolve(null)).then(function (sig) { return build(D(), sig); }).then(function (bytes) {
         var blob = new Blob([bytes], { type: 'application/pdf' }), name = M.name + '.pdf';
         out.innerHTML = '';
         var box = el('div', { class: 'res ok' }, '<p class="badge">✅ Votre document est prêt</p>');
