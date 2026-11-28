@@ -416,8 +416,8 @@
   };
   function iaTok() { var t = null; try { t = localStorage.getItem('dm_ia_t'); } catch (e) {} if (!t || !/^[A-Za-z0-9]{20,64}$/.test(t)) { var a = new Uint8Array(16); crypto.getRandomValues(a); t = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(36)).slice(-2); }).join('').replace(/[^a-z0-9]/gi, '').slice(0, 28); try { localStorage.setItem('dm_ia_t', t); } catch (e) {} } return t; }
   function iaCheck() { return fetch(DM_API + '?p=courrier&t=' + encodeURIComponent(iaTok()), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { paye: false }; }); }
-  // 28 nov 2026 : désactivé tant que la clé de l'IA (serveur cvlibre-ai) est refusée. Passer IA_ON à true pour l'ouvrir.
-  var IA_ON = false;
+  // 28 nov 2026 : ouvert (clé IA réparée). Passer IA_ON à false pour masquer le bouton IA.
+  var IA_ON = true;
   function iaBlock(key, M, vals, onText) {
     var info = IA[key]; if (!info || !IA_ON) return null;
     var box = el('div', { class: 'ia-box' });
