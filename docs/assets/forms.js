@@ -190,9 +190,10 @@
         row.appendChild(el('input', { type: 'text', value: name, readonly: 'readonly', 'aria-label': 'Nom du fichier' })); row.appendChild(a); box.appendChild(row);
         box.appendChild(el('p', { class: 'note' }, has ? 'Signature ajoutée. Si l\'organisme exige une signature à la main, imprimez le document et signez-le.' : 'Imprimez le document et signez-le à la main, ou revenez dessiner votre signature ci-dessus.'));
         if (window.PDFDemDocs) {
-          var keep = el('button', { type: 'button', class: 'keep' }, '💾 Garder dans Mes documents');
-          keep.onclick = function () { keep.disabled = true; window.PDFDemDocs.add(name, blob).then(function () { keep.outerHTML = '<p class="kept">✓ Gardé sur cet appareil, dans <a href="' + HOME + 'mes-documents/">Mes documents</a>.</p>'; }); };
-          box.appendChild(keep);
+          // 28 nov 2026 (Jeremy) : gardé automatiquement dans Mes documents
+          var kept = el('p', { class: 'kept' }, '⏳ Enregistrement dans Mes documents...'); box.appendChild(kept);
+          window.PDFDemDocs.add(name, blob).then(function () { kept.innerHTML = '✓ Gardé sur cet appareil, dans <a href="' + HOME + 'mes-documents/">Mes documents</a>.'; }).catch(function () { kept.textContent = 'Ce navigateur ne permet pas de garder le document : téléchargez-le.'; });
+          try { window.dmHit && window.dmHit('pdf', 'modele:' + M.name); } catch (e) {}
         }
         box.appendChild(el('p', { class: 'note' }, 'Besoin de joindre une pièce d\'identité dans le même fichier ? Utilisez <a href="/">Fusionner des PDF</a>.'));
         out.appendChild(box);

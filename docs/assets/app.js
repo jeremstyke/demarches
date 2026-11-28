@@ -98,12 +98,21 @@
     add: function (name, blob) {
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
       return readBuf(blob).then(function (buf) {
+        var id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
         return store('readwrite', function (s) {
-          return s.put({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), name: name, type: blob.type || 'application/pdf', size: blob.size, date: Date.now(), buf: buf });
-        });
+          return s.put({ id: id, name: name, type: blob.type || 'application/pdf', size: blob.size, date: Date.now(), buf: buf });
+        }).then(function () { return id; });
       });
     },
     del: function (id) { return store('readwrite', function (s) { return s.delete(id); }); },
+    rename: function (id, name) {
+      return store('readwrite', function (s) {
+        var g = s.get(id);
+        g.onsuccess = function () { var d = g.result; if (d) { d.name = name; s.put(d); } };
+        return g;
+      });
+    },
+    put: function (d) { return store('readwrite', function (s) { return s.put(d); }); },
     clear: function () { return store('readwrite', function (s) { return s.clear(); }); },
     blob: function (d) { return new Blob([d.buf], { type: d.type }); }
   };
@@ -420,15 +429,21 @@
       nameIn.oninput = function () { a.setAttribute('download', nameIn.value || name); };
       var row = el('div', { class: 'row' }); row.appendChild(nameIn); row.appendChild(a); box.appendChild(row);
       if (note) box.appendChild(el('p', { class: 'note' }, note));
-      var keep = el('button', { type: 'button', class: 'keep' }, '💾 Garder dans Mes documents');
-      keep.onclick = function () {
-        keep.disabled = true;
-        Docs.add(nameIn.value || name, blob).then(function () {
-          keep.outerHTML = '<p class="kept">✓ Gardé sur cet appareil, dans <a href="' + HOME + 'mes-documents/">Mes documents</a>. Rien n\'est envoyé sur Internet.</p>';
-          refreshPick();
-        }).catch(function () { keep.textContent = 'Impossible d\'enregistrer sur ce navigateur (navigation privée ?)'; });
-      };
-      box.appendChild(keep);
+      // 28 nov 2026 (Jeremy) : chaque fichier préparé est gardé automatiquement dans Mes documents (sur l'appareil seulement)
+      var kept = el('p', { class: 'kept' }, '⏳ Enregistrement dans Mes documents...');
+      box.appendChild(kept);
+      var docId = null;
+      Docs.add(nameIn.value || name, blob).then(function (id) {
+        docId = id;
+        kept.innerHTML = '✓ Gardé sur cet appareil, dans <a href="' + HOME + 'mes-documents/">Mes documents</a>. Rien n\'est envoyé sur Internet. ';
+        var undo = el('button', { type: 'button', class: 'link-btn' }, 'Ne pas garder');
+        undo.onclick = function () { Docs.del(docId).then(function () { kept.textContent = 'Retiré de Mes documents.'; refreshPick(); }); };
+        kept.appendChild(undo);
+        refreshPick();
+      }).catch(function () { kept.textContent = 'Ce navigateur ne permet pas de garder le fichier (navigation privée ?). Téléchargez-le.'; });
+      var renT = 0;
+      nameIn.addEventListener('input', function () { clearTimeout(renT); renT = setTimeout(function () { if (docId) Docs.rename(docId, nameIn.value || name); }, 600); });
+      a.addEventListener('click', function () { try { window.dmHit && window.dmHit('pdf', 'telecharge:' + mode); } catch (e) {} });
       results.appendChild(box);
     }
 
@@ -482,6 +497,7 @@
         });
       }
       job.then(function () {
+        try { window.dmHit && window.dmHit('pdf', 'outil:' + mode + ':' + (sel.value || '') + ':' + files.length); } catch (e) {}
         status.textContent = '✔️ Terminé. Le nom du fichier est déjà nettoyé (sans accents ni espaces), vous pouvez le modifier avant de télécharger.';
       }).catch(function (e) {
         console.error(e);
@@ -497,7 +513,8 @@
       Docs.list().then(function (a) {
         root.innerHTML = '';
         if (!a.length) {
-          root.innerHTML = '<p class="empty">Aucun document pour l\'instant. Après avoir préparé un fichier avec un outil, touchez « 💾 Garder dans Mes documents ».</p>';
+          root.innerHTML = '<p class="empty">Aucun document pour l\'instant. Chaque fichier que vous préparez avec un outil est gardé ici automatiquement, sur cet appareil.</p>';
+          tools([]);
           return;
         }
         var total = a.reduce(function (t, d) { return t + d.size; }, 0);
@@ -516,9 +533,73 @@
         var all = el('button', { type: 'button', class: 'del all' }, 'Tout supprimer');
         all.onclick = function () { if (confirmDel(all)) Docs.clear().then(draw); };
         root.appendChild(all);
+        tools(a);
       }).catch(function () {
         root.innerHTML = '<p class="empty">Votre navigateur ne permet pas d\'enregistrer des documents (navigation privée ?). Les outils restent utilisables normalement.</p>';
       });
+    }
+    // 28 nov 2026 (Jeremy) : sauvegarde complète (un .zip avec tous les documents) et restauration, toujours sans rien envoyer sur Internet
+    function tools(a) {
+      var box = el('div', { class: 'docs-tools' });
+      box.appendChild(el('h2', {}, 'Sauvegarder ou récupérer vos documents'));
+      box.appendChild(el('p', {}, 'Vos documents sont gardés dans ce navigateur, sur cet appareil. Pour les retrouver sur un autre appareil, ou après avoir effacé les données du navigateur, téléchargez une sauvegarde puis restaurez-la.'));
+      var row = el('div', { class: 'row' });
+      if (a.length) {
+        var exp = el('button', { type: 'button', class: 'dl' }, '⬇️ Tout télécharger (sauvegarde .zip)');
+        exp.onclick = function () {
+          exp.disabled = true; exp.textContent = '⏳ Préparation...';
+          getZip().then(function (Z) {
+            var z = new Z(), seen = {}, man = [];
+            a.forEach(function (d) {
+              var n = d.name || 'document', k = 1, base = n;
+              while (seen[n]) { n = base.replace(/(\.[a-z0-9]+)?$/i, '-' + (++k) + '$1'); }
+              seen[n] = 1; z.file(n, d.buf); man.push({ file: n, name: d.name, type: d.type, date: d.date });
+            });
+            z.file('mes-documents.json', JSON.stringify({ site: 'demarches.cvlibre.com', version: 1, docs: man }));
+            return z.generateAsync({ type: 'blob' });
+          }).then(function (zb) {
+            var l = document.createElement('a'); l.href = URL.createObjectURL(zb);
+            l.download = 'mes-documents-' + new Date().toISOString().slice(0, 10) + '.zip'; document.body.appendChild(l); l.click(); l.remove();
+            exp.disabled = false; exp.textContent = '⬇️ Tout télécharger (sauvegarde .zip)';
+            try { window.dmHit && window.dmHit('pdf', 'sauvegarde:' + a.length); } catch (e) {}
+          }).catch(function () { exp.disabled = false; exp.textContent = 'Échec, réessayez'; });
+        };
+        row.appendChild(exp);
+      }
+      var inp = el('input', { type: 'file', accept: '.zip,.pdf,image/*', multiple: 'multiple', hidden: 'hidden' });
+      var imp = el('button', { type: 'button', class: 'keep' }, '⬆️ Restaurer une sauvegarde ou ajouter des fichiers');
+      imp.onclick = function () { inp.click(); };
+      inp.onchange = function () {
+        var fs = Array.prototype.slice.call(inp.files || []); if (!fs.length) return;
+        imp.disabled = true; imp.textContent = '⏳ Import...';
+        var n = 0;
+        fs.reduce(function (p, f) {
+          return p.then(function () {
+            if (/\.zip$/i.test(f.name)) {
+              return getZip().then(function (Z) { return Z.loadAsync(f); }).then(function (z) {
+                var mf = z.file('mes-documents.json');
+                return (mf ? mf.async('string').then(JSON.parse) : Promise.resolve(null)).then(function (m) {
+                  var list = m && m.docs ? m.docs : Object.keys(z.files).filter(function (k) { return !z.files[k].dir && k !== 'mes-documents.json'; }).map(function (k) { return { file: k, name: k.split('/').pop() }; });
+                  return list.reduce(function (q, d) {
+                    return q.then(function () {
+                      var zf = z.file(d.file); if (!zf) return;
+                      return zf.async('arraybuffer').then(function (buf) {
+                        var t = d.type || (/\.pdf$/i.test(d.name) ? 'application/pdf' : /\.png$/i.test(d.name) ? 'image/png' : 'image/jpeg');
+                        n++; return Docs.put({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), name: d.name, type: t, size: buf.byteLength, date: d.date || Date.now(), buf: buf });
+                      });
+                    });
+                  }, Promise.resolve());
+                });
+              });
+            }
+            n++; return Docs.add(f.name, f);
+          });
+        }, Promise.resolve()).then(function () { imp.textContent = '✓ ' + n + ' document(s) ajouté(s)'; setTimeout(draw, 1200); })
+          .catch(function () { imp.disabled = false; imp.textContent = 'Ce fichier n\'a pas pu être lu'; });
+      };
+      row.appendChild(imp); box.appendChild(row); box.appendChild(inp);
+      box.appendChild(el('p', { class: 'note' }, 'La sauvegarde contient vos pièces (identité, impôts, RIB...) : gardez-la dans un endroit sûr et ne l\'envoyez à personne.'));
+      root.appendChild(box);
     }
     // double appui pour confirmer, sans boîte de dialogue
     function confirmDel(b) {

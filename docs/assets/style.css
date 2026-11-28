@@ -112,3 +112,78 @@ footer a:hover{color:var(--brand)}
 .preview{background:#fff;border:1px solid var(--line);border-radius:6px;padding:22px 24px;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;box-shadow:inset 0 0 0 6px #f3f5fa;max-height:460px;overflow:auto}
 .preview .pv-title{text-align:center;font-weight:700;font-size:17px;margin:10px 0 16px}
 .preview .pv-to{margin-left:50%}
+
+/* ===== Refonte du 28 nov 2026 (Jeremy) : identité « dossier administratif »
+   Encre #172033, papier #EEF1F4, chemise kraft #E8C77A, tampon vert #17784A, liens #2350B8.
+   Police Atkinson Hyperlegible (conçue pour la lisibilité), hébergée sur le site. ===== */
+@font-face{font-family:"Atkinson";src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson";src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--ink:#172033;--muted:#4F5A6E;--bg:#EEF1F4;--card:#fff;--line:#D9DEE6;--brand:#2350B8;--brand2:#183C8F;--ok:#17784A;--okbg:#E3F2EA;--kraft:#E8C77A;--kraft2:#D7AE57;--kraftink:#5A4310;--r:16px}
+body{font-family:"Atkinson",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.6}
+h1,h2,h3,.logo,summary,.card b{font-weight:700}
+h1{font-size:clamp(30px,5.4vw,46px);line-height:1.12;letter-spacing:-.015em;margin:18px 0 12px;max-width:22ch}
+h2{font-size:clamp(22px,3vw,27px);letter-spacing:-.01em}
+.lead{font-size:19px;color:var(--ink);max-width:62ch}
+.lead b{background:linear-gradient(transparent 62%,#F3DFA9 62%)}
+a{color:var(--brand);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--kraft2);outline-offset:2px;border-radius:6px}
+/* en-tête */
+header.top{background:var(--ink);border-bottom:0}
+header.top .wrap{min-height:64px}
+.logo{color:#fff;font-size:19px;gap:10px;letter-spacing:-.01em}
+.logo svg{width:34px;height:34px}
+.logo small{display:block;font-size:12px;font-weight:400;color:#C9D1DE;letter-spacing:.02em;line-height:1}
+.logo span{line-height:1.15}
+nav.main a{color:#D7DEE9;font-weight:700}
+nav.main a:hover{color:#fff}
+nav.main a[href*="mes-documents"]{color:var(--ink);background:var(--kraft);border-radius:999px;padding:4px 12px}
+.crumbs,.crumbs a{color:var(--muted)}
+/* l'outil : une chemise cartonnée, avec son onglet */
+.tool,.formbox,.mydocs{position:relative;border:0;border-radius:4px var(--r) var(--r) var(--r);box-shadow:0 1px 0 var(--line),0 14px 34px -18px rgba(23,32,51,.35);margin-top:34px;border-top:6px solid var(--kraft)}
+.tool[data-label]::before{content:"Pour " attr(data-label);position:absolute;left:0;top:-34px;height:28px;display:flex;align-items:center;padding:0 16px 0 14px;background:var(--kraft);color:var(--kraftink);font-weight:700;font-size:14px;border-radius:10px 14px 0 0}
+.tool:not([data-label])::before,.formbox::before,.mydocs::before{content:"Mon dossier";position:absolute;left:0;top:-34px;height:28px;display:flex;align-items:center;padding:0 16px 0 14px;background:var(--kraft);color:var(--kraftink);font-weight:700;font-size:14px;border-radius:10px 14px 0 0}
+.tab{border-color:var(--line);color:var(--muted)}
+.tab.on{background:var(--ink);border-color:var(--ink)}
+.drop{border-color:#B8C2D3;background:#F7F9FB;border-radius:12px}
+.drop:hover,.drop.over{border-color:var(--ok);background:var(--okbg)}
+.drop-text b{background:var(--ink);border-radius:10px}
+.go{background:var(--ok);border-radius:12px;font-size:18px}
+.go:not(:disabled):hover{background:#115E39}
+/* le résultat : un coup de tampon */
+.res.ok{background:#fff;border:1px solid var(--line)}
+.res.ok .badge{display:inline-block;color:var(--ok);border:3px double var(--ok);border-radius:8px;padding:2px 12px;transform:rotate(-2deg);margin:4px 0 12px;font-size:17px}
+.res.warn .badge{display:inline-block;color:#A04A00;border:3px double #A04A00;border-radius:8px;padding:2px 12px;transform:rotate(-1.5deg)}
+.dl{background:var(--ok)}
+.dl.zip{background:var(--ink)}
+.kept{color:var(--ok)}
+.link-btn{border:0;background:none;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:0}
+/* contenu */
+.content p,.content li{font-size:17.5px}
+th{background:#F4F1E8}
+.box{border-left-color:var(--brand)}
+.box.tip{border-left-color:var(--kraft2);background:#FFFCF4}
+.steps li:before{background:var(--ink);font-size:15px}
+.card{border-radius:12px;border-color:var(--line)}
+.card:hover{border-color:var(--ink);transform:none;box-shadow:inset 4px 0 0 var(--kraft)}
+.promo{background:var(--ink);border-radius:var(--r);border-left:8px solid var(--kraft)}
+.promo a{color:var(--kraft)}
+/* Mes documents : sauvegarde */
+.docs-tools{margin-top:22px;padding-top:6px;border-top:1px dashed var(--line)}
+.docs-tools h2{margin-top:14px;font-size:21px}
+.docs-tools .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.docs-tools .row>*{flex:1 1 260px;text-align:center}
+.docs-tools .dl{border:0;font:inherit;font-weight:700;padding:12px 16px;cursor:pointer}
+.docs-tools .keep{margin:0;border-style:solid;padding:11px 14px}
+.docs li{border-radius:10px}
+/* pied de page */
+footer{background:var(--ink);color:#B9C3D3;border:0;margin-top:60px}
+footer b{color:#fff}
+footer a{color:#D7DEE9}
+footer a:hover{color:#fff}
+footer .freres{color:#D7DEE9;border-top:1px solid #2C3850;padding-top:14px}
+footer .freres a{display:inline;color:var(--kraft);margin:0}
+.disclaimer{color:#97A2B5}
+@media (max-width:560px){header.top .wrap{padding-top:10px;padding-bottom:10px}nav.main a{margin:4px 10px 4px 0}h1{font-size:30px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.limit{background:#FBF1D8;color:var(--kraftink);border:1px solid var(--kraft)}
+.tool[data-label]::before{max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
