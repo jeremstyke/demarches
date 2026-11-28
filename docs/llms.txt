@@ -11,6 +11,7 @@
 ## Outils
 - [Outils PDF (compresser, photo en PDF, fusionner, réduire une photo, HEIC, séparer)](https://demarches.cvlibre.com/)
 - [Mes documents](https://demarches.cvlibre.com/mes-documents/)
+- [Pack dossier](https://demarches.cvlibre.com/pack/): option payante facultative (2,99 € TTC, paiement unique sur Gumroad). Pour une démarche (carte grise, CAF, MDPH, logement social, France Travail, impôts), transforme tous les justificatifs en PDF bien nommés et sous la limite de taille, réunis dans un ZIP avec la liste des pièces. Traitement sur l'appareil, valable 24 h. Tous les autres outils restent gratuits.
 - [Réduire un PDF à moins de 1 Mo](https://demarches.cvlibre.com/compresser-pdf-1-mo/): Réduisez la taille d'un PDF à moins de 1 Mo en quelques secondes. Gratuit, sans inscription, sans envoi : le fichier reste sur votre appareil.
 - [Réduire un PDF à moins de 100 Ko](https://demarches.cvlibre.com/compresser-pdf-100-ko/): Réduisez la taille d'un PDF à moins de 100 Ko en quelques secondes. Gratuit, sans inscription, sans envoi : le fichier reste sur votre appareil.
 - [Réduire un PDF à moins de 2 Mo](https://demarches.cvlibre.com/compresser-pdf-2-mo/): Réduisez la taille d'un PDF à moins de 2 Mo en quelques secondes. Gratuit, sans inscription, sans envoi : le fichier reste sur votre appareil.
