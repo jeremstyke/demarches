@@ -188,3 +188,28 @@ footer .freres a{display:inline;color:var(--kraft);margin:0}
 .limit{background:#FBF1D8;color:var(--kraftink);border:1px solid var(--kraft)}
 .tool[data-label]::before{max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .docs-warn{background:#FFF4E0;border:1px solid #F0C98A;border-radius:10px;padding:10px 14px;color:#6B3E00;font-size:15px}
+
+/* 28 nov 2026 : newsletter et Pack dossier */
+.nl-box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:14px;margin:16px 0 0}
+.nl-box .nl-t{margin:0 0 10px;font-size:14px}
+.nl-box .nl-t b{display:block;font-size:16px;margin-bottom:2px}
+.nl-row{display:flex;gap:8px;flex-wrap:wrap}
+.nl-row input{flex:1 1 220px;min-width:0;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.nl-row button{border:0;background:#17784A;color:#fff;font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;cursor:pointer}
+.nl-m{margin:6px 0 0;font-size:14px;min-height:1em}
+.packs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.packs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.packs button.on{background:#14213d;color:#fff;border-color:#14213d}
+.pieces{list-style:none;margin:0;padding:0}
+.pieces li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#fff}
+.pieces .ph{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.pieces .ph b{font-size:15px}
+.pieces .ph small{display:block;color:var(--muted);font-weight:400}
+.pieces label.add{border:1px dashed #9aa3b5;border-radius:10px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pieces label.add input{display:none}
+.pieces .pf{margin:6px 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+.pieces .pf li{border:0;padding:2px 0;margin:0;display:flex;gap:8px;align-items:center}
+.pieces .pf button{border:0;background:none;color:#b42318;cursor:pointer;font:inherit;font-size:13px;padding:0}
+.pieces li.ok{border-color:#9fd3b4;background:#f3fbf6}
+.pack-sum{font-size:14px;color:var(--muted);margin:10px 0 0}
+.pack-price{font-size:13px;color:var(--muted);text-align:center;margin:6px 0 0}

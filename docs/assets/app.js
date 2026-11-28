@@ -614,4 +614,28 @@
 
   document.querySelectorAll('[data-tool]').forEach(mount);
   document.querySelectorAll('[data-mydocs]').forEach(mountDocs);
+
+  /* ---------- 28 nov 2026 : outils partagés (Pack dossier) et newsletter ---------- */
+  window.PDFDemCore = { mergeFiles: mergeFiles, getZip: getZip, cleanName: cleanName, fmt: fmt, isPdf: isPdf, isImage: isImage };
+  (function newsletter() {
+    var foot = document.querySelector('footer .freres');
+    if (!foot || document.querySelector('.nl-box')) return;
+    var API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-pack';
+    var box = document.createElement('form');
+    box.className = 'nl-box';
+    box.innerHTML = '<p class="nl-t"><b>Prévenu quand une règle change</b> CAF, ANTS, France Travail, impôts : une limite de taille ou une pièce demandée change, on vous le dit. 2 e-mails par mois au maximum, désinscription en un clic.</p>' +
+      '<div class="nl-row"><input type="email" required placeholder="Votre adresse e-mail" aria-label="Votre adresse e-mail" autocomplete="email"><button type="submit">Je m\'inscris</button></div><p class="nl-m" role="status"></p>';
+    foot.parentNode.insertBefore(box, foot);
+    box.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var i = box.querySelector('input'), b = box.querySelector('button'), m = box.querySelector('.nl-m');
+      b.disabled = true; m.textContent = 'Envoi...';
+      fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'nl_inscrire', email: i.value, src: location.pathname.slice(0, 60) }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          b.disabled = false;
+          m.textContent = j.deja ? 'Vous êtes déjà inscrit, merci !' : j.ok ? 'Presque fini : cliquez sur le lien reçu par e-mail pour confirmer.' : j.raison === 'limite' ? 'Trop d\'essais, réessayez dans une heure.' : j.raison === 'email' ? 'Cette adresse e-mail ne semble pas valide.' : 'Oups, réessayez dans un instant.';
+          if (j.ok) { i.value = ''; try { window.dmHit && window.dmHit('lead', 'newsletter'); } catch (x) {} }
+        }).catch(function () { b.disabled = false; m.textContent = 'Pas de connexion, réessayez.'; });
+    });
+  })();
 })();
