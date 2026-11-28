@@ -27,5 +27,5 @@
     var a = e.target.closest && e.target.closest('a[href*="go.nordvpn.net"]');
     if (a) hit('vpn', location.pathname);
   }, true);
-  try { var ps = document.createElement('script'); ps.src = '/assets/partner.js?v=20261121'; document.head.appendChild(ps); } catch(e) {}
+  // 28 nov 2026 (Jeremy) : plus d encart NordVPN sur PDF Démarches (assets/partner.js n est plus chargé)
 })();
