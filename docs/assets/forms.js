@@ -99,6 +99,263 @@
           annex: 'Pièces jointes : copie de la décision contestée, justificatifs.'
         };
       }
+    },
+    resiliation: {
+      name: 'lettre-resiliation', letter: true,
+      fields: [
+        ['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'],
+        ['dest', 'Entreprise et adresse du service clients', 'textarea', null, 'Nom de l\'entreprise\nService résiliation\nAdresse'],
+        ['contrat', 'Contrat ou abonnement concerné', 'text', null, 'Abonnement internet, salle de sport, assurance habitation...'],
+        ['ref', 'Numéro de contrat ou de client', 'text'],
+        ['motif', 'Motif ou base légale (facultatif)', 'textarea', null, 'Exemple : à l\'échéance annuelle de mon contrat, ou suite à mon déménagement'],
+        ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        return {
+          from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')),
+          to: v(o, 'dest', '[entreprise]\n[adresse]').split('\n'),
+          object: 'Objet : résiliation de mon contrat ' + v(o, 'contrat', '[contrat]') + ' (référence ' + v(o, 'ref', '[numéro]') + ')',
+          body: [
+            'Madame, Monsieur,',
+            'Par la présente, je vous informe de ma décision de résilier le contrat ' + v(o, 'contrat', '[contrat]') + ' référencé ' + v(o, 'ref', '[numéro]') + '.' + ((o.motif || '').trim() ? ' ' + o.motif.trim() : ''),
+            'Je vous remercie de bien vouloir prendre en compte cette résiliation dans les délais prévus par le contrat et la loi, de cesser tout prélèvement à compter de sa date d\'effet, et de m\'adresser une confirmation écrite de la résiliation ainsi que de sa date d\'effet.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'
+          ],
+          place: v(o, 'ville', '[ville]')
+        };
+      }
+    },
+    congelogement: {
+      name: 'preavis-depart-logement', letter: true,
+      fields: [
+        ['nom', 'Prénom et nom du ou des locataires', 'text'], ['adresse', 'Adresse du logement loué', 'textarea'],
+        ['proprio', 'Propriétaire ou agence : nom et adresse', 'textarea'],
+        ['preavis', 'Durée du préavis', 'select', ['3 mois (logement vide)', '1 mois (logement meublé)', '1 mois (logement vide en zone tendue)', '1 mois (logement vide, motif de préavis réduit)']],
+        ['motif', 'Motif du préavis réduit, si c\'est votre cas', 'textarea', null, 'Exemple : obtention d\'un premier emploi, mutation professionnelle, perte d\'emploi, état de santé, bénéficiaire du RSA ou de l\'AAH, attribution d\'un logement social'],
+        ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        var p = v(o, 'preavis'), court = /^1 mois/.test(p), d = (o.motif || '').trim();
+        return {
+          from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')),
+          to: v(o, 'proprio', '[propriétaire]\n[adresse]').split('\n'),
+          object: 'Objet : congé du logement situé ' + v(o, 'adresse', '[adresse]').replace(/\n/g, ', '),
+          body: [
+            'Madame, Monsieur,',
+            'Par la présente, je vous donne congé du logement que je loue à l\'adresse ci-dessus.',
+            'Mon préavis est de ' + p.replace(/ \(.*/, '') + ' à compter de la réception de cette lettre.' + (court && d ? ' Je bénéficie d\'un préavis réduit pour le motif suivant : ' + d + '. Vous trouverez le justificatif ci-joint.' : ''),
+            'Je vous propose de convenir ensemble de la date de l\'état des lieux de sortie et de la remise des clés. Je vous remercie de me restituer le dépôt de garantie dans les délais prévus par la loi, à l\'adresse que je vous communiquerai.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'
+          ],
+          place: v(o, 'ville', '[ville]'),
+          annex: court && d ? 'Pièce jointe : justificatif du motif de préavis réduit.' : ''
+        };
+      }
+    },
+    depotgarantie: {
+      name: 'restitution-depot-de-garantie', letter: true,
+      fields: [
+        ['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre nouvelle adresse', 'textarea'],
+        ['proprio', 'Propriétaire ou agence : nom et adresse', 'textarea'],
+        ['logement', 'Adresse du logement quitté', 'textarea'],
+        ['remise', 'Date de remise des clés', 'date'], ['montant', 'Montant du dépôt de garantie (euros)', 'text', null, '850'],
+        ['edl', 'État des lieux de sortie', 'select', ['conforme à l\'état des lieux d\'entrée', 'avec des différences par rapport à l\'entrée']],
+        ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        var conf = /^conforme/.test(v(o, 'edl'));
+        return {
+          from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')),
+          to: v(o, 'proprio', '[propriétaire]\n[adresse]').split('\n'),
+          object: 'Objet : demande de restitution du dépôt de garantie',
+          body: [
+            'Madame, Monsieur,',
+            'J\'ai quitté le logement situé ' + v(o, 'logement', '[adresse du logement]').replace(/\n/g, ', ') + ' et vous en ai remis les clés le ' + (fdate(o.remise) || '[date]') + '. L\'état des lieux de sortie est ' + v(o, 'edl') + '.',
+            'Conformément à l\'article 22 de la loi du 6 juillet 1989, le dépôt de garantie de ' + v(o, 'montant', '[montant]') + ' euros doit m\'être restitué dans un délai ' + (conf ? 'd\'un mois' : 'de deux mois, déduction faite des sommes dûment justifiées') + ' à compter de la remise des clés. À défaut, la somme due est majorée de 10 % du loyer mensuel hors charges pour chaque mois de retard commencé.',
+            'Je vous remercie de bien vouloir procéder à ce remboursement par virement ou par chèque à l\'adresse indiquée ci-dessus.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'
+          ],
+          place: v(o, 'ville', '[ville]')
+        };
+      }
+    },
+    changementadresse: {
+      name: 'changement-adresse', letter: true,
+      fields: [
+        ['nom', 'Prénom et nom', 'text'], ['ref', 'Votre numéro (client, allocataire, sécurité sociale...)', 'text'],
+        ['dest', 'Organisme ou entreprise : nom et adresse', 'textarea'],
+        ['ancienne', 'Ancienne adresse', 'textarea'], ['nouvelle', 'Nouvelle adresse', 'textarea'],
+        ['date', 'Date du déménagement', 'date'], ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        return {
+          from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'nouvelle', '[nouvelle adresse]').split('\n')).concat(['Référence : ' + v(o, 'ref', '[numéro]')]),
+          to: v(o, 'dest', '[organisme]\n[adresse]').split('\n'),
+          object: 'Objet : changement d\'adresse',
+          body: [
+            'Madame, Monsieur,',
+            'Je vous informe de mon changement d\'adresse à compter du ' + (fdate(o.date) || '[date]') + '.',
+            'Ancienne adresse : ' + v(o, 'ancienne', '[ancienne adresse]').replace(/\n/g, ', ') + '.',
+            'Nouvelle adresse : ' + v(o, 'nouvelle', '[nouvelle adresse]').replace(/\n/g, ', ') + '.',
+            'Je vous remercie de mettre à jour mon dossier et d\'adresser désormais tous vos courriers à ma nouvelle adresse.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'
+          ],
+          place: v(o, 'ville', '[ville]'),
+          annex: 'Pièce jointe : justificatif de domicile à la nouvelle adresse, si l\'organisme le demande.'
+        };
+      }
+    },
+    remisedettecaf: {
+      name: 'remise-de-dette-caf', letter: true,
+      fields: [
+        ['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['num', 'Numéro d\'allocataire', 'text'],
+        ['caf', 'Adresse de votre Caf', 'textarea', null, 'Monsieur le Directeur\nCaf de ...\nAdresse'],
+        ['montant', 'Montant réclamé (euros)', 'text'], ['date_not', 'Date de la notification de l\'indu', 'date'],
+        ['situation', 'Votre situation (ressources, charges, difficultés)', 'textarea', null, 'Exemple : je vis seule avec deux enfants, mes ressources sont de 1 150 euros par mois et mon loyer de 620 euros...'],
+        ['demande', 'Ce que vous demandez', 'select', ['une remise totale de la dette', 'une remise partielle de la dette', 'un échéancier de remboursement adapté']],
+        ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        return {
+          from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')).concat(['N° allocataire : ' + v(o, 'num', '[numéro]')]),
+          to: v(o, 'caf', 'Monsieur le Directeur\nCaf de [département]').split('\n'),
+          object: 'Objet : demande de remise de dette (indu de ' + v(o, 'montant', '[montant]') + ' euros notifié le ' + (fdate(o.date_not) || '[date]') + ')',
+          body: [
+            'Madame, Monsieur le Directeur,',
+            'Par courrier du ' + (fdate(o.date_not) || '[date]') + ', vous m\'avez notifié un trop-perçu de ' + v(o, 'montant', '[montant]') + ' euros. Je ne conteste pas ici le calcul de cette somme, mais ma situation ne me permet pas de la rembourser.',
+            v(o, 'situation', '[votre situation]'),
+            'Je sollicite donc ' + v(o, 'demande') + ', à titre gracieux, compte tenu de ma bonne foi et de la précarité de ma situation. Vous trouverez ci-joint les justificatifs de mes ressources et de mes charges.',
+            'Je vous prie d\'agréer, Madame, Monsieur le Directeur, l\'expression de mes salutations distinguées.'
+          ],
+          place: v(o, 'ville', '[ville]'),
+          annex: 'Pièces jointes : copie de la notification de l\'indu, justificatifs de ressources et de charges.'
+        };
+      }
+    },
+    demission: {
+      name: 'lettre-de-demission', letter: true,
+      fields: [
+        ['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'],
+        ['employeur', 'Employeur : nom de l\'entreprise et adresse', 'textarea'],
+        ['poste', 'Votre poste', 'text'], ['preavis', 'Préavis', 'select', ['j\'effectuerai mon préavis', 'je vous demande de me dispenser de tout ou partie de mon préavis']],
+        ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        var disp = /dispenser/.test(v(o, 'preavis'));
+        return {
+          from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')),
+          to: v(o, 'employeur', '[entreprise]\n[adresse]').split('\n'),
+          object: 'Objet : démission',
+          body: [
+            'Madame, Monsieur,',
+            'Par la présente, je vous informe de ma décision de démissionner du poste de ' + v(o, 'poste', '[poste]') + ' que j\'occupe au sein de votre entreprise.',
+            disp ? 'Je vous demande de bien vouloir me dispenser de tout ou partie de mon préavis. Je vous remercie de me faire connaître votre réponse par écrit.' : 'J\'effectuerai le préavis prévu par mon contrat de travail ou la convention collective applicable, à compter de la remise de cette lettre.',
+            'À l\'issue de mon contrat, je vous remercie de me remettre mon certificat de travail, l\'attestation destinée à France Travail et mon solde de tout compte.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'
+          ],
+          place: v(o, 'ville', '[ville]')
+        };
+      }
+    },
+    delaiimpots: {
+      name: 'demande-delai-paiement-impots', letter: true,
+      fields: [
+        ['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['fiscal', 'Numéro fiscal', 'text'],
+        ['sip', 'Votre service des impôts (SIP) : adresse', 'textarea', null, 'Service des impôts des particuliers de ...\nAdresse'],
+        ['impot', 'Impôt concerné', 'text', null, 'Impôt sur le revenu 2026, taxe foncière 2026...'],
+        ['montant', 'Montant (euros)', 'text'], ['echeances', 'Échéancier proposé', 'text', null, 'Exemple : 6 mensualités de 150 euros à partir du 15 janvier'],
+        ['raison', 'Pourquoi vous ne pouvez pas payer en une fois', 'textarea', null, 'Exemple : perte d\'emploi en septembre, baisse importante de mes revenus...'],
+        ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        return {
+          from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')).concat(['N° fiscal : ' + v(o, 'fiscal', '[numéro]')]),
+          to: v(o, 'sip', 'Service des impôts des particuliers\n[adresse]').split('\n'),
+          object: 'Objet : demande de délai de paiement (' + v(o, 'impot', '[impôt]') + ', ' + v(o, 'montant', '[montant]') + ' euros)',
+          body: [
+            'Madame, Monsieur,',
+            'Je suis redevable de ' + v(o, 'montant', '[montant]') + ' euros au titre de ' + v(o, 'impot', '[impôt]') + '. Je souhaite régler cette somme, mais je ne suis pas en mesure de le faire en une seule fois.',
+            v(o, 'raison', '[votre situation]'),
+            'Je sollicite donc un délai de paiement et vous propose l\'échéancier suivant : ' + v(o, 'echeances', '[échéancier]') + '. Vous trouverez ci-joint les justificatifs de ma situation.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'
+          ],
+          place: v(o, 'ville', '[ville]'),
+          annex: 'Pièces jointes : avis d\'imposition concerné, justificatifs de ressources et de charges.'
+        };
+      }
+    },
+    viecommune: {
+      name: 'attestation-vie-commune',
+      fields: [
+        ['a_civ', 'Personne 1 : civilité', 'select', ['Madame', 'Monsieur']], ['a_nom', 'Personne 1 : prénom et nom', 'text'], ['a_naiss', 'Personne 1 : date de naissance', 'date'], ['a_lieu', 'Personne 1 : lieu de naissance', 'text'],
+        ['b_civ', 'Personne 2 : civilité', 'select', ['Monsieur', 'Madame']], ['b_nom', 'Personne 2 : prénom et nom', 'text'], ['b_naiss', 'Personne 2 : date de naissance', 'date'], ['b_lieu', 'Personne 2 : lieu de naissance', 'text'],
+        ['adresse', 'Adresse commune', 'textarea'], ['depuis', 'Vie commune depuis le', 'date'], ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        return {
+          title: 'ATTESTATION SUR L\'HONNEUR DE VIE COMMUNE',
+          body: [
+            'Nous soussignés,',
+            v(o, 'a_civ') + ' ' + v(o, 'a_nom', '[prénom et nom]') + ', né(e) le ' + (fdate(o.a_naiss) || '[date]') + ' à ' + v(o, 'a_lieu', '[lieu]') + ',',
+            v(o, 'b_civ') + ' ' + v(o, 'b_nom', '[prénom et nom]') + ', né(e) le ' + (fdate(o.b_naiss) || '[date]') + ' à ' + v(o, 'b_lieu', '[lieu]') + ',',
+            'attestons sur l\'honneur vivre en union libre (concubinage) de manière stable et continue depuis le ' + (fdate(o.depuis) || '[date]') + ', à l\'adresse suivante : ' + v(o, 'adresse', '[adresse]').replace(/\n/g, ', ') + '.',
+            'Nous sommes informés qu\'une fausse déclaration nous expose aux sanctions prévues par l\'article 441-7 du Code pénal (un an d\'emprisonnement et 15 000 euros d\'amende).',
+            'Fait pour servir et valoir ce que de droit.'
+          ],
+          place: v(o, 'ville', '[ville]'),
+          sig2: 'Signature de la personne 2',
+          annex: 'Pièces jointes : copie des pièces d\'identité des deux personnes et un justificatif de domicile commun (selon l\'organisme).'
+        };
+      }
+    },
+    relance: {
+      name: 'relance-dossier-administration', letter: true,
+      fields: [
+        ['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['ref', 'Numéro de dossier ou d\'usager', 'text'],
+        ['dest', 'Administration : service et adresse', 'textarea'],
+        ['demande', 'Votre demande', 'text', null, 'Demande d\'aide au logement, demande de carte grise, dossier MDPH...'],
+        ['date_dep', 'Date du dépôt', 'date'], ['urgence', 'Pourquoi c\'est urgent (facultatif)', 'textarea', null, 'Exemple : je n\'ai plus de ressources depuis deux mois'],
+        ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        var u = (o.urgence || '').trim();
+        return {
+          from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')).concat(['Dossier : ' + v(o, 'ref', '[numéro]')]),
+          to: v(o, 'dest', '[service]\n[adresse]').split('\n'),
+          object: 'Objet : relance concernant ma ' + v(o, 'demande', '[demande]').replace(/^./, function (c) { return c.toLowerCase(); }) + ' (dossier ' + v(o, 'ref', '[numéro]') + ')',
+          body: [
+            'Madame, Monsieur,',
+            'Le ' + (fdate(o.date_dep) || '[date]') + ', j\'ai déposé auprès de vos services une ' + v(o, 'demande', '[demande]').replace(/^./, function (c) { return c.toLowerCase(); }) + ', enregistrée sous la référence ' + v(o, 'ref', '[numéro]') + '. À ce jour, je n\'ai reçu aucune réponse.',
+            u ? 'Ma situation rend cette réponse urgente : ' + u : 'Je me permets donc de vous relancer.',
+            'Je vous remercie de bien vouloir m\'indiquer où en est l\'instruction de mon dossier, s\'il manque une pièce, et dans quel délai une décision peut être attendue.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'
+          ],
+          place: v(o, 'ville', '[ville]'),
+          annex: 'Pièce jointe : copie de l\'accusé de réception ou de la preuve de dépôt, si vous l\'avez.'
+        };
+      }
+    },
+    autorisationparentale: {
+      name: 'autorisation-parentale',
+      fields: [
+        ['p_civ', 'Parent : civilité', 'select', ['Madame', 'Monsieur']], ['p_nom', 'Parent : prénom et nom', 'text'], ['p_adresse', 'Parent : adresse', 'textarea'], ['p_tel', 'Parent : téléphone', 'tel'],
+        ['e_nom', 'Enfant : prénom et nom', 'text'], ['e_naiss', 'Enfant : date de naissance', 'date'],
+        ['objet', 'Ce que vous autorisez', 'textarea', null, 'Exemple : participer à la sortie scolaire au musée de Lyon le 12 décembre, accompagné de ...'],
+        ['du', 'Du', 'date'], ['au', 'Au', 'date'], ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        return {
+          title: 'AUTORISATION PARENTALE',
+          body: [
+            'Je soussigné(e) ' + v(o, 'p_civ') + ' ' + v(o, 'p_nom', '[prénom et nom]') + ', demeurant ' + v(o, 'p_adresse', '[adresse]').replace(/\n/g, ', ') + ', agissant en qualité de titulaire de l\'autorité parentale,',
+            'autorise mon enfant ' + v(o, 'e_nom', '[prénom et nom]') + ', né(e) le ' + (fdate(o.e_naiss) || '[date]') + ', à : ' + v(o, 'objet', '[ce que vous autorisez]'),
+            'Cette autorisation est valable du ' + (fdate(o.du) || '[date]') + ' au ' + (fdate(o.au) || '[date]') + '.',
+            'En cas de besoin, je peux être joint(e) au ' + v(o, 'p_tel', '[téléphone]') + '.'
+          ],
+          place: v(o, 'ville', '[ville]'),
+          annex: 'Pièce jointe : copie de la pièce d\'identité du parent signataire. Pour une sortie du territoire sans parent, utilisez le formulaire officiel AST (Cerfa 15646).'
+        };
+      }
     }
   };
 
@@ -136,7 +393,7 @@
           if (img) { var w = 170, h = w * img.height / img.width; if (y - h < M) newPage(); page.drawImage(img, { x: M, y: y - h + 6, width: w, height: h }); y -= h; }
           else y -= 60;
           if (d.sig2) { y -= 10; line(d.sig2 + ' :'); y -= 60; }
-          if (d.annex) { y -= 10; para(d.annex, { size: 9.5 }); }
+          if (d.annex && d.annex.length) { y -= 10; para(d.annex, { size: 9.5 }); }
           return doc.save();
         });
       });
@@ -150,7 +407,7 @@
     M.fields.forEach(function (f) {
       var id = 'f_' + f[0], lab = el('label', { class: 'ff', for: id }, '<span>' + esc(f[1]) + '</span>'), inp;
       if (f[2] === 'select') { inp = el('select', { id: id }); f[3].forEach(function (o) { inp.appendChild(el('option', { value: o }, esc(o))); }); vals[f[0]] = f[3][0]; }
-      else if (f[2] === 'textarea') { inp = el('textarea', { id: id, rows: f[0] === 'motif' || f[0] === 'objet' || f[0] === 'acte' ? '4' : '2' }); if (f[4]) inp.placeholder = f[4]; }
+      else if (f[2] === 'textarea') { inp = el('textarea', { id: id, rows: /^(motif|objet|acte|situation|raison|urgence)$/.test(f[0]) ? '4' : '2' }); if (f[4]) inp.placeholder = f[4]; }
       else { inp = el('input', { id: id, type: f[2] }); if (f[4]) inp.placeholder = f[4]; }
       inp.addEventListener('input', function () { vals[f[0]] = inp.value; preview(); });
       lab.appendChild(inp); form.appendChild(lab);
