@@ -356,6 +356,125 @@
           annex: 'Pièce jointe : copie de la pièce d\'identité du parent signataire. Pour une sortie du territoire sans parent, utilisez le formulaire officiel AST (Cerfa 15646).'
         };
       }
+    },
+    recourscpam: {
+      name: 'recours-cpam', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['nir', 'Numéro de sécurité sociale', 'text'],
+        ['cpam', 'Adresse de votre CPAM (commission de recours amiable)', 'textarea', null, 'Commission de recours amiable\nCPAM de ...\nAdresse'],
+        ['date_dec', 'Date de la décision contestée', 'date'], ['objet', 'Décision contestée', 'text', null, 'Refus d\'indemnités journalières, remboursement refusé...'],
+        ['motif', 'Pourquoi vous contestez', 'textarea', null, 'Expliquez simplement, avec les dates et les documents que vous avez'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')).concat(['N° de sécurité sociale : ' + v(o, 'nir', '[numéro]')]),
+          to: v(o, 'cpam', 'Commission de recours amiable\nCPAM de [département]').split('\n'),
+          object: 'Objet : recours amiable contre la décision du ' + (fdate(o.date_dec) || '[date]'),
+          body: ['Madame, Monsieur les membres de la commission de recours amiable,',
+            'Par la présente, je conteste la décision du ' + (fdate(o.date_dec) || '[date]') + ' concernant : ' + v(o, 'objet', '[décision contestée]') + ', et je saisis votre commission dans le délai de deux mois prévu.',
+            v(o, 'motif', '[vos raisons]'),
+            'Je vous demande de bien vouloir réexaminer mon dossier. Vous trouverez ci-joint une copie de la décision contestée et les justificatifs utiles.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: 'Pièces jointes : copie de la décision contestée, justificatifs.' };
+      }
+    },
+    retractation: {
+      name: 'retractation-achat', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['vendeur', 'Vendeur : nom et adresse', 'textarea'],
+        ['commande', 'Numéro de commande', 'text'], ['produit', 'Produit ou service acheté', 'text'], ['date_cmd', 'Date de la commande', 'date'], ['date_rec', 'Date de réception du produit', 'date'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'vendeur', '[vendeur]\n[adresse]').split('\n'),
+          object: 'Objet : exercice du droit de rétractation (commande ' + v(o, 'commande', '[numéro]') + ')',
+          body: ['Madame, Monsieur,',
+            'Je vous notifie par la présente ma rétractation du contrat portant sur : ' + v(o, 'produit', '[produit ou service]') + ', commandé le ' + (fdate(o.date_cmd) || '[date]') + ' et reçu le ' + (fdate(o.date_rec) || '[date]') + ' (commande n° ' + v(o, 'commande', '[numéro]') + ').',
+            'J\'exerce ce droit dans le délai de quatorze jours prévu par l\'article L221-18 du Code de la consommation. Je vous remercie de me rembourser la totalité des sommes versées, y compris les frais de livraison initiaux, dans un délai de quatorze jours à compter de la réception de cette lettre, et de m\'indiquer les modalités de retour du produit.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]') };
+      }
+    },
+    travaux: {
+      name: 'demande-travaux-proprietaire', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Adresse du logement loué', 'textarea'], ['proprio', 'Propriétaire ou agence : nom et adresse', 'textarea'],
+        ['probleme', 'Le problème constaté', 'textarea', null, 'Exemple : fuite d\'eau sous l\'évier depuis le 3 novembre, chaudière en panne...'], ['depuis', 'Constaté depuis le', 'date'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'proprio', '[propriétaire]\n[adresse]').split('\n'),
+          object: 'Objet : demande de réparations dans le logement loué',
+          body: ['Madame, Monsieur,',
+            'Je suis locataire du logement situé ' + v(o, 'adresse', '[adresse]').replace(/\n/g, ', ') + '. Depuis le ' + (fdate(o.depuis) || '[date]') + ', je constate le problème suivant : ' + v(o, 'probleme', '[problème]'),
+            'Ces réparations ne relèvent pas de l\'entretien courant à la charge du locataire. Je vous remercie de bien vouloir faire intervenir un professionnel dans les meilleurs délais et de me tenir informé de la date d\'intervention.',
+            'Je reste disponible pour permettre l\'accès au logement. Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: 'Pièces jointes : photos du problème, si vous en avez.' };
+      }
+    },
+    echeancierloyer: {
+      name: 'echeancier-loyer', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Adresse du logement loué', 'textarea'], ['proprio', 'Propriétaire ou agence : nom et adresse', 'textarea'],
+        ['montant', 'Montant dû (euros)', 'text'], ['echeances', 'Échéancier proposé', 'text', null, 'Exemple : 100 euros par mois en plus du loyer, à partir de janvier'],
+        ['raison', 'Pourquoi vous avez du retard', 'textarea', null, 'Exemple : arrêt maladie, baisse de revenus, retard de versement de la CAF...'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'proprio', '[propriétaire]\n[adresse]').split('\n'),
+          object: 'Objet : demande d\'échéancier pour un retard de loyer de ' + v(o, 'montant', '[montant]') + ' euros',
+          body: ['Madame, Monsieur,',
+            'Je vous écris au sujet du retard de paiement de mon loyer, d\'un montant de ' + v(o, 'montant', '[montant]') + ' euros. ' + v(o, 'raison', '[votre situation]'),
+            'Je souhaite régulariser ma situation au plus vite et vous propose l\'échéancier suivant : ' + v(o, 'echeances', '[échéancier]') + ', en plus du loyer courant que je continuerai à payer.',
+            'Je vous remercie de bien vouloir me confirmer votre accord par écrit. Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]') };
+      }
+    },
+    reclamation: {
+      name: 'lettre-reclamation', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['dest', 'Entreprise : nom et adresse du service clients', 'textarea'],
+        ['ref', 'Numéro de client, de commande ou de contrat', 'text'], ['probleme', 'Le problème', 'textarea', null, 'Exemple : facture de 180 euros alors que mon forfait est à 25 euros...'],
+        ['demande', 'Ce que vous demandez', 'text', null, 'Un remboursement, une réparation, un geste commercial...'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'dest', '[entreprise]\n[adresse]').split('\n'),
+          object: 'Objet : réclamation (référence ' + v(o, 'ref', '[numéro]') + ')',
+          body: ['Madame, Monsieur,', 'Je vous adresse une réclamation concernant mon dossier ' + v(o, 'ref', '[numéro]') + '. ' + v(o, 'probleme', '[problème]'),
+            'Je vous demande : ' + v(o, 'demande', '[votre demande]') + '. Je vous remercie de me répondre par écrit dans un délai raisonnable. Sans solution, je me réserve la possibilité de saisir le médiateur de la consommation compétent.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: 'Pièces jointes : copies des factures ou échanges utiles.' };
+      }
+    },
+    documentsfin: {
+      name: 'demande-documents-fin-contrat', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['employeur', 'Employeur : nom et adresse', 'textarea'],
+        ['poste', 'Poste occupé', 'text'], ['fin', 'Date de fin du contrat', 'date'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'employeur', '[employeur]\n[adresse]').split('\n'),
+          object: 'Objet : demande de mes documents de fin de contrat',
+          body: ['Madame, Monsieur,', 'J\'ai occupé le poste de ' + v(o, 'poste', '[poste]') + ' dans votre entreprise jusqu\'au ' + (fdate(o.fin) || '[date]') + '. À ce jour, je n\'ai pas reçu l\'ensemble de mes documents de fin de contrat.',
+            'Je vous remercie de bien vouloir me remettre ou m\'envoyer au plus vite mon certificat de travail, l\'attestation destinée à France Travail et mon reçu pour solde de tout compte, documents que l\'employeur doit remettre au salarié à la fin du contrat. Ils me sont nécessaires pour faire valoir mes droits.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]') };
+      }
+    },
+    congeparental: {
+      name: 'demande-conge-parental', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['employeur', 'Employeur : nom et adresse', 'textarea'],
+        ['type', 'Ce que vous demandez', 'select', ['un congé parental d\'éducation à temps plein', 'un passage à temps partiel dans le cadre du congé parental d\'éducation']],
+        ['enfant', 'Date de naissance ou d\'arrivée de l\'enfant', 'date'], ['du', 'Début souhaité', 'date'], ['au', 'Fin souhaitée', 'date'], ['temps', 'Durée du travail souhaitée (si temps partiel)', 'text', null, 'Exemple : 24 heures par semaine'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        var tp = /partiel/.test(v(o, 'type'));
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'employeur', '[employeur]\n[adresse]').split('\n'),
+          object: 'Objet : demande de congé parental d\'éducation',
+          body: ['Madame, Monsieur,', 'Suite à la naissance ou à l\'arrivée de mon enfant le ' + (fdate(o.enfant) || '[date]') + ', je vous informe de ma décision de bénéficier d\'' + v(o, 'type').replace(/^un /, 'un ') + ', du ' + (fdate(o.du) || '[date]') + ' au ' + (fdate(o.au) || '[date]') + '.' + (tp ? ' Je souhaite travailler ' + v(o, 'temps', '[durée]') + '.' : ''),
+            'Cette demande est faite dans les conditions prévues par le Code du travail. Je vous remercie de bien vouloir en prendre acte.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]') };
+      }
+    },
+    reclamationimpots: {
+      name: 'reclamation-impots', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['fiscal', 'Numéro fiscal', 'text'],
+        ['sip', 'Votre service des impôts (SIP) : adresse', 'textarea'], ['impot', 'Impôt et année concernés', 'text', null, 'Impôt sur le revenu 2025, taxe foncière 2026...'],
+        ['ref', 'Référence de l\'avis', 'text'], ['motif', 'L\'erreur constatée', 'textarea', null, 'Exemple : mes frais de garde d\'enfant n\'ont pas été pris en compte...'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')).concat(['N° fiscal : ' + v(o, 'fiscal', '[numéro]')]),
+          to: v(o, 'sip', 'Service des impôts des particuliers\n[adresse]').split('\n'),
+          object: 'Objet : réclamation concernant ' + v(o, 'impot', '[impôt et année]') + ' (avis ' + v(o, 'ref', '[référence]') + ')',
+          body: ['Madame, Monsieur,', 'Je conteste l\'imposition suivante : ' + v(o, 'impot', '[impôt et année]') + ', avis référencé ' + v(o, 'ref', '[référence]') + '.',
+            v(o, 'motif', '[l\'erreur constatée]'),
+            'Je vous demande de bien vouloir corriger cette imposition et, le cas échéant, de me rembourser les sommes payées en trop. Vous trouverez ci-joint une copie de l\'avis et les justificatifs.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: 'Pièces jointes : copie de l\'avis d\'imposition, justificatifs.' };
+      }
     }
   };
 
@@ -412,7 +531,15 @@
     remisedettecaf: ['Demande de remise de dette (trop-perçu) à la CAF', 'Demande de remise gracieuse ou d\'échéancier adressée au directeur de la Caf, en raison de la précarité et de la bonne foi.'],
     demission: ['Lettre de démission d\'un CDI', 'Pas de motif obligatoire. Préavis selon le contrat, la convention collective ou les usages.'],
     delaiimpots: ['Demande de délai de paiement au service des impôts des particuliers', ''],
-    relance: ['Relance d\'un dossier administratif sans réponse', '']
+    relance: ['Relance d\'un dossier administratif sans réponse', ''],
+    recourscpam: ['Recours amiable contre une décision de la CPAM (Assurance Maladie)', 'Recours devant la commission de recours amiable de la CPAM, dans les deux mois qui suivent la notification de la décision.'],
+    retractation: ['Exercice du droit de rétractation après un achat à distance', 'Article L221-18 du Code de la consommation : 14 jours pour se rétracter ; le vendeur rembourse dans les 14 jours, frais de livraison initiaux compris.'],
+    travaux: ['Demande de réparations au propriétaire du logement loué', ''],
+    echeancierloyer: ['Demande d\'échéancier au propriétaire pour un retard de loyer', ''],
+    reclamation: ['Réclamation auprès du service clients d\'une entreprise', 'En cas d\'échec, le consommateur peut saisir gratuitement le médiateur de la consommation de l\'entreprise.'],
+    documentsfin: ['Demande des documents de fin de contrat à un ancien employeur', 'Certificat de travail, attestation France Travail et reçu pour solde de tout compte, à remettre par l\'employeur à la fin du contrat.'],
+    congeparental: ['Demande de congé parental d\'éducation à l\'employeur', ''],
+    reclamationimpots: ['Réclamation au service des impôts des particuliers', '']
   };
   function iaTok() { var t = null; try { t = localStorage.getItem('dm_ia_t'); } catch (e) {} if (!t || !/^[A-Za-z0-9]{20,64}$/.test(t)) { var a = new Uint8Array(16); crypto.getRandomValues(a); t = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(36)).slice(-2); }).join('').replace(/[^a-z0-9]/gi, '').slice(0, 28); try { localStorage.setItem('dm_ia_t', t); } catch (e) {} } return t; }
   function iaCheck() { return fetch(DM_API + '?p=courrier&t=' + encodeURIComponent(iaTok()), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { paye: false }; }); }
