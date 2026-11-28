@@ -435,7 +435,7 @@
       var docId = null;
       Docs.add(nameIn.value || name, blob).then(function (id) {
         docId = id;
-        kept.innerHTML = '✓ Gardé sur cet appareil, dans <a href="' + HOME + 'mes-documents/">Mes documents</a>. Rien n\'est envoyé sur Internet. ';
+        kept.innerHTML = '✓ Gardé sur cet appareil, dans <a href="' + HOME + 'mes-documents/">Mes documents</a>. Rien n\'est envoyé sur Internet. Attention : si vous supprimez les cookies et les données de ce site, ce document s\'efface. ';
         var undo = el('button', { type: 'button', class: 'link-btn' }, 'Ne pas garder');
         undo.onclick = function () { Docs.del(docId).then(function () { kept.textContent = 'Retiré de Mes documents.'; refreshPick(); }); };
         kept.appendChild(undo);
@@ -519,6 +519,7 @@
         }
         var total = a.reduce(function (t, d) { return t + d.size; }, 0);
         root.appendChild(el('p', { class: 'docs-sum' }, a.length + ' document(s), ' + fmt(total) + ' au total, gardés sur cet appareil.'));
+        root.appendChild(el('p', { class: 'docs-warn' }, '⚠️ <b>Si vous supprimez les cookies et les données de navigation de ce site, tous ces documents s\'effacent.</b> Pensez à télécharger une sauvegarde ci-dessous.'));
         var ul = el('ul', { class: 'docs' });
         a.forEach(function (d) {
           var li = el('li');

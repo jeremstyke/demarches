@@ -192,7 +192,7 @@
         if (window.PDFDemDocs) {
           // 28 nov 2026 (Jeremy) : gardé automatiquement dans Mes documents
           var kept = el('p', { class: 'kept' }, '⏳ Enregistrement dans Mes documents...'); box.appendChild(kept);
-          window.PDFDemDocs.add(name, blob).then(function () { kept.innerHTML = '✓ Gardé sur cet appareil, dans <a href="' + HOME + 'mes-documents/">Mes documents</a>.'; }).catch(function () { kept.textContent = 'Ce navigateur ne permet pas de garder le document : téléchargez-le.'; });
+          window.PDFDemDocs.add(name, blob).then(function () { kept.innerHTML = '✓ Gardé sur cet appareil, dans <a href="' + HOME + 'mes-documents/">Mes documents</a>. Attention : si vous supprimez les cookies et les données de ce site, ce document s\'efface.'; }).catch(function () { kept.textContent = 'Ce navigateur ne permet pas de garder le document : téléchargez-le.'; });
           try { window.dmHit && window.dmHit('pdf', 'modele:' + M.name); } catch (e) {}
         }
         box.appendChild(el('p', { class: 'note' }, 'Besoin de joindre une pièce d\'identité dans le même fichier ? Utilisez <a href="/">Fusionner des PDF</a>.'));

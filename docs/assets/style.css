@@ -187,3 +187,4 @@ footer .freres a{display:inline;color:var(--kraft);margin:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .limit{background:#FBF1D8;color:var(--kraftink);border:1px solid var(--kraft)}
 .tool[data-label]::before{max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.docs-warn{background:#FFF4E0;border:1px solid #F0C98A;border-radius:10px;padding:10px 14px;color:#6B3E00;font-size:15px}
