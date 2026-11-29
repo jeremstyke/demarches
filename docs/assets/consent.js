@@ -8,7 +8,7 @@
     // Garde une copie chiffrée d'une lettre ou d'une explication IA dans le compte (chargé seulement si la personne est connectée).
     window.dmGarder = function (kind, obj) { try { if (!localStorage.getItem("dm_s") || !localStorage.getItem("dm_k") || !abo) return; } catch (e) { return; }
       function go() { if (window.DMC) window.DMC.garder(kind, obj); }
-      if (window.DMC) return go(); var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=1"; sc.onload = go; document.head.appendChild(sc); };
+      if (window.DMC) return go(); var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=2"; sc.onload = go; document.head.appendChild(sc); };
     var K = "pdfdem.consent", c = null;
     try { var v = JSON.parse(localStorage.getItem(K) || "null"); if (v && v.t && Date.now() - v.t < 15552000000) c = v.v; } catch (e) {}
     var A = window.adsbygoogle = window.adsbygoogle || [];

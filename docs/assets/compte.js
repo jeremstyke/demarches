@@ -24,13 +24,37 @@
     var s = ls('dm_s'); if (!s || !ls('dm_abo')) return Promise.resolve(false);
     return cleLocale().then(function (key) { if (!key) return false; obj.date = new Date().toISOString(); return chiffrer(key, obj).then(function (d) { return api({ action: 'garder', s: s, kind: kind, data: d }).then(function (j) { return !!j.ok; }); }); });
   }
-  window.DMC = { garder: garder };
-
-  /* ---------- Page /compte/ ---------- */
-  var root = document.querySelector('[data-compte]'); if (!root) return;
   function el(t, a, h) { var e = document.createElement(t); if (a) Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); if (h != null) e.innerHTML = h; return e; }
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function jour(d) { try { return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
+  function liste(key, box) {
+    api({ action: 'liste', s: ls('dm_s') }).then(function (j) {
+      if (!j.ok) { box.innerHTML = '<p>Impossible de charger vos documents.</p>'; return; }
+      if (!j.items.length) { box.innerHTML = '<p>Aucun document pour l\'instant. Vos prochaines lettres et explications IA seront gardées ici.</p>'; return; }
+      box.innerHTML = '';
+      j.items.forEach(function (it) {
+        var d = el('details', { class: 'cpt-doc' }); box.appendChild(d);
+        dechiffrer(key, it.data).then(function (o) {
+          var titre = it.kind === 'explication' ? '📩 ' + (o.type || 'Courrier expliqué') : '✉️ ' + (o.titre || 'Lettre');
+          var txt = it.kind === 'explication' ? [o.resume, (o.points || []).map(function (x) { return '- ' + x; }).join('\n'), (o.a_faire || []).map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'), o.reponse ? 'Réponse proposée :\n' + (o.reponse.objet ? 'Objet : ' + o.reponse.objet + '\n\n' : '') + o.reponse.paragraphes.join('\n\n') : ''].filter(Boolean).join('\n\n') : (o.objet ? 'Objet : ' + o.objet + '\n\n' : '') + (o.texte || '');
+          d.innerHTML = '<summary><b>' + esc(titre) + '</b><span>' + jour(o.date || it.created_at) + '</span></summary><textarea rows="12" readonly>' + esc(txt) + '</textarea>';
+          var r = el('div', { class: 'cpt-row' }), cp = el('button', { type: 'button', class: 'cpt-sec' }, 'Copier'), rm = el('button', { type: 'button', class: 'cpt-sec' }, 'Supprimer');
+          r.appendChild(cp); r.appendChild(rm); d.appendChild(r);
+          cp.onclick = function () { try { navigator.clipboard.writeText(txt).then(function () { cp.textContent = '✓ Copié'; }); } catch (e) {} };
+          rm.onclick = function () { api({ action: 'retirer', s: ls('dm_s'), id: it.id }).then(function () { d.remove(); }); };
+        }).catch(function () { d.innerHTML = '<summary>Document illisible avec cette clé</summary>'; });
+      });
+    });
+  }
+  // Page « Mes documents » : affiche les documents gardés dans le compte (si connecté avec la clé).
+  function afficher(box) {
+    if (!ls('dm_s')) return Promise.resolve(false);
+    return cleLocale().then(function (key) { if (!key) return false; box.innerHTML = '<p>⏳ Chargement...</p>'; liste(key, box); return true; });
+  }
+  window.DMC = { garder: garder, afficher: afficher };
+
+  /* ---------- Page /compte/ ---------- */
+  var root = document.querySelector('[data-compte]'); if (!root) return;
   function hit(t) { try { window.dmHit && window.dmHit('pdf', 'compte:' + t); } catch (e) {} }
   var C = null, emailEnCours = '';
 
@@ -141,27 +165,7 @@
       if (!arm) { arm = true; del.textContent = 'Confirmer la suppression définitive'; dm.textContent = 'Tout sera effacé : compte et documents gardés.' + (C.abonne ? ' Pensez aussi à résilier votre abonnement sur Gumroad (lien ci-dessus), sinon il continue.' : ''); return; }
       api({ action: 'supprimer_compte', s: ls('dm_s') }).then(function (j) { if (j.ok) { ['dm_s', 'dm_k', 'dm_abo'].forEach(function (k) { ls(k, null); }); C = null; root.innerHTML = '<div class="cpt-card"><p>✓ Votre compte et vos données ont été supprimés.</p></div>'; hit('supprime'); } });
     };
-    if (key && (C.abonne || C.nb)) liste(key);
-  }
-  function liste(key) {
-    var box = document.getElementById('cpt-liste');
-    api({ action: 'liste', s: ls('dm_s') }).then(function (j) {
-      if (!j.ok) { box.innerHTML = '<p>Impossible de charger vos documents.</p>'; return; }
-      if (!j.items.length) { box.innerHTML = '<p>Aucun document pour l\'instant. Vos prochaines lettres et explications IA seront gardées ici.</p>'; return; }
-      box.innerHTML = '';
-      j.items.forEach(function (it) {
-        var d = el('details', { class: 'cpt-doc' }); box.appendChild(d);
-        dechiffrer(key, it.data).then(function (o) {
-          var titre = it.kind === 'explication' ? '📩 ' + (o.type || 'Courrier expliqué') : '✉️ ' + (o.titre || 'Lettre');
-          var txt = it.kind === 'explication' ? [o.resume, (o.points || []).map(function (x) { return '- ' + x; }).join('\n'), (o.a_faire || []).map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'), o.reponse ? 'Réponse proposée :\n' + (o.reponse.objet ? 'Objet : ' + o.reponse.objet + '\n\n' : '') + o.reponse.paragraphes.join('\n\n') : ''].filter(Boolean).join('\n\n') : (o.objet ? 'Objet : ' + o.objet + '\n\n' : '') + (o.texte || '');
-          d.innerHTML = '<summary><b>' + esc(titre) + '</b><span>' + jour(o.date || it.created_at) + '</span></summary><textarea rows="12" readonly>' + esc(txt) + '</textarea>';
-          var r = el('div', { class: 'cpt-row' }), cp = el('button', { type: 'button', class: 'cpt-sec' }, 'Copier'), rm = el('button', { type: 'button', class: 'cpt-sec' }, 'Supprimer');
-          r.appendChild(cp); r.appendChild(rm); d.appendChild(r);
-          cp.onclick = function () { try { navigator.clipboard.writeText(txt).then(function () { cp.textContent = '✓ Copié'; }); } catch (e) {} };
-          rm.onclick = function () { api({ action: 'retirer', s: ls('dm_s'), id: it.id }).then(function () { d.remove(); }); };
-        }).catch(function () { d.innerHTML = '<summary>Document illisible avec cette clé</summary>'; });
-      });
-    });
+    if (key && (C.abonne || C.nb)) liste(key, document.getElementById('cpt-liste'));
   }
   function rafraichir() { var s = ls('dm_s'); if (!s) return Promise.resolve(null); return api({ action: 'moi', s: s }).then(function (j) { if (!j.ok) { if (j.raison === 'session') ['dm_s', 'dm_abo'].forEach(function (k) { ls(k, null); }); return null; } memoAbo(j.compte); return j.compte; }); }
   // Retour de Gumroad : on revérifie l'abonnement quand la page revient au premier plan.
