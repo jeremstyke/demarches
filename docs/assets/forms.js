@@ -541,6 +541,26 @@
     congeparental: ['Demande de congé parental d\'éducation à l\'employeur', ''],
     reclamationimpots: ['Réclamation au service des impôts des particuliers', '']
   };
+  // 29 nov 2026 : exemple de situation adapté à chaque lettre, affiché dans le champ de l'IA.
+  var IA_EX = {
+    recourscaf: 'Exemple : la Caf a supprimé ma prime d\'activité en octobre car elle pense que je vis en couple. C\'est faux, mon ex-conjoint est parti en juin, j\'ai le bail à mon seul nom.',
+    resiliation: 'Exemple : je veux résilier mon abonnement à la salle de sport Fitness Plus, contrat n° 4521, car je déménage à Lyon le 15 janvier.',
+    congelogement: 'Exemple : je quitte mon appartement de Grenoble car j\'ai trouvé un CDI à Nantes qui commence le 5 janvier. C\'est mon premier emploi, j\'ai droit à un préavis d\'un mois.',
+    depotgarantie: 'Exemple : j\'ai rendu les clés le 30 septembre, l\'état des lieux était identique à celui d\'entrée, et le propriétaire ne m\'a toujours pas rendu mes 750 euros de caution.',
+    changementadresse: 'Exemple : je préviens ma banque que j\'ai déménagé le 1er décembre, du 12 rue des Lilas à Lyon au 4 avenue Jean Jaurès à Villeurbanne.',
+    remisedettecaf: 'Exemple : la Caf me demande de rembourser 1 200 euros d\'APL. Je n\'ai pas déclaré à temps la baisse de mes revenus en mars, après ma perte d\'emploi. Je vis seule avec mon fils et je touche 980 euros par mois.',
+    demission: 'Exemple : je démissionne de mon poste de vendeur chez Sport Deal pour un nouvel emploi. J\'aimerais partir avant la fin de mon préavis d\'un mois si possible.',
+    delaiimpots: 'Exemple : je dois 1 450 euros d\'impôt sur le revenu pour le 15 décembre. J\'ai été en arrêt maladie 3 mois et je ne peux pas tout payer, je propose 6 mensualités.',
+    relance: 'Exemple : j\'ai déposé ma demande de carte mobilité inclusion à la MDPH le 3 juin, dossier n° 87452, et je n\'ai aucune réponse. J\'en ai besoin pour me garer près de mon travail.',
+    recourscpam: 'Exemple : la CPAM refuse de me payer mes indemnités journalières d\'arrêt maladie de septembre, car elle dit avoir reçu mon arrêt en retard. Je l\'ai pourtant envoyé le lendemain par courrier.',
+    retractation: 'Exemple : j\'ai commandé un aspirateur sur le site MaisonPro le 10 novembre, reçu le 14. Il ne me convient pas et je veux le renvoyer et être remboursé.',
+    travaux: 'Exemple : depuis le 3 novembre, il y a une fuite sous l\'évier de la cuisine et le placard est moisi. J\'ai prévenu l\'agence par téléphone deux fois sans réponse.',
+    echeancierloyer: 'Exemple : j\'ai 2 mois de loyer de retard, soit 1 300 euros, car la Caf a suspendu mes APL pendant l\'examen de mon dossier. Je peux rembourser 150 euros par mois en plus du loyer.',
+    reclamation: 'Exemple : mon opérateur internet me facture 49 euros par mois au lieu des 25 euros promis lors de la souscription en août. Je veux le remboursement de la différence.',
+    documentsfin: 'Exemple : mon CDD de serveur au restaurant Le Bistrot s\'est terminé le 31 octobre et je n\'ai toujours pas mon attestation France Travail ni mon certificat de travail.',
+    congeparental: 'Exemple : mon fils est né le 2 octobre. Je veux passer à 24 heures par semaine du 1er février au 31 décembre, dans le cadre du congé parental.',
+    reclamationimpots: 'Exemple : sur mon avis d\'impôt 2026, les frais de garde de ma fille à la crèche (2 400 euros) n\'ont pas été pris en compte alors que je les avais déclarés.'
+  };
   function iaTok() { var t = null; try { t = localStorage.getItem('dm_ia_t'); } catch (e) {} if (!t || !/^[A-Za-z0-9]{20,64}$/.test(t)) { var a = new Uint8Array(16); crypto.getRandomValues(a); t = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(36)).slice(-2); }).join('').replace(/[^a-z0-9]/gi, '').slice(0, 28); try { localStorage.setItem('dm_ia_t', t); } catch (e) {} } return t; }
   function iaCheck() { return fetch(DM_API + '?p=courrier&t=' + encodeURIComponent(iaTok()), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { paye: false }; }); }
   // 28 nov 2026 : ouvert (clé IA réparée). Passer IA_ON à false pour masquer le bouton IA.
@@ -549,7 +569,7 @@
     var info = IA[key]; if (!info || !IA_ON) return null;
     var box = el('div', { class: 'ia-box' });
     box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">Votre première lettre est offerte.</span> Ensuite, 2,99 € TTC pour 5 lettres pendant 24 h : chaque rédaction a un coût pour nous (le service d\'IA est payant), c\'est ce qui permet de garder le reste du site gratuit.</p>';
-    var ta = el('textarea', { rows: '5', placeholder: 'Exemple : la Caf me demande de rembourser 1 200 euros d\'APL. Je n\'ai pas déclaré à temps la baisse de mes revenus en mars, après ma perte d\'emploi. Je vis seule avec mon fils et je touche 980 euros par mois.', 'aria-label': 'Votre situation' });
+    var ta = el('textarea', { rows: '5', placeholder: IA_EX[key] || 'Racontez votre situation : ce qui s\'est passé, les dates, les montants et ce que vous demandez.', 'aria-label': 'Votre situation' });
     var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ma lettre avec l\'IA');
     var msg = el('p', { class: 'ia-m', role: 'status' });
     box.appendChild(ta); box.appendChild(btn); box.appendChild(msg);
