@@ -234,3 +234,7 @@ footer .freres a{display:inline;color:var(--kraft);margin:0}
 .calc-alerte{background:#FFF7E6;border-left:4px solid #C98A1B;padding:8px 12px;border-radius:8px}
 .calc-res .go{display:inline-block;margin-top:4px}
 .calc-lien{margin:14px 0;padding:10px 14px;background:#F1F7F3;border-radius:10px;font-weight:600}
+/* 29 nov 2026 : champs de date sur iPhone (Safari les élargit quand ils sont vides) */
+.formbox input[type=date]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;min-height:48px;text-align:left;background:#fff}
+.formbox input[type=date]::-webkit-date-and-time-value{text-align:left}
+.formbox .ff{min-width:0}
