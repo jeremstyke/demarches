@@ -1,5 +1,5 @@
 /* PDF Démarches - Pack dossier (28 nov 2026). Tout est préparé sur l'appareil, aucun fichier n'est envoyé.
-   Paiement à l'acte sur Gumroad (2,99 € TTC). Le jeton aléatoire passé à Gumroad (?dm=) est vérifié par la fonction dm-pack. */
+   Gratuit depuis le 29 nov 2026. */
 (function () {
   'use strict';
   var API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-pack';
@@ -35,11 +35,11 @@
   var list = el('ul', { class: 'pieces' });
   var sum = el('p', { class: 'pack-sum' });
   var go = el('button', { type: 'button', class: 'go' }, 'Préparer mon dossier');
-  var price = el('p', { class: 'pack-price' }, 'Paiement unique de 2,99 € TTC par carte sur Gumroad. Le pack reste ouvert 24 h sur cet appareil.');
+  var price = el('p', { class: 'pack-price' }, 'Gratuit, sans inscription. Vos fichiers restent sur votre appareil.');
   var out = el('div', { class: 'results' });
   root.innerHTML = '';
   [bar, info, list, sum, go, price, out].forEach(function (x) { root.appendChild(x); });
-  root.appendChild(el('p', { class: 'privacy' }, '🔒 Vos documents ne quittent jamais votre appareil : seul le paiement passe par Gumroad.'));
+  root.appendChild(el('p', { class: 'privacy' }, '🔒 Vos documents ne quittent jamais votre appareil.'));
 
   PACKS.forEach(function (p) {
     var b = el('button', { type: 'button' }, esc(p.t));
@@ -81,7 +81,6 @@
     });
     sum.textContent = n + ' pièce' + (n > 1 ? 's' : '') + ' ajoutée' + (n > 1 ? 's' : '') + (req ? ', ' + okReq + ' sur ' + req + ' obligatoire' + (req > 1 ? 's' : '') : '') + '. Plusieurs fichiers pour une même pièce (recto et verso, pages) sont réunis dans un seul PDF.';
     go.disabled = !n || busy;
-    if (typeof payA !== 'undefined') { payA.href = payUrl(); payA.classList.toggle('off', !n); }
   }
 
   /* ---------- paiement ---------- */
@@ -89,25 +88,8 @@
   function check() {
     return fetch(API + '?t=' + encodeURIComponent(token()), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { paye: false }; });
   }
-  // 29 nov 2026 : le paiement s'ouvre directement au clic (lien Gumroad), sinon Safari sur iPhone bloque la fenêtre.
-  if (!window.__grLoaded) { window.__grLoaded = 1; var sc = document.createElement('script'); sc.src = 'https://gumroad.com/js/gumroad.js'; document.head.appendChild(sc); }
-  var paid = false, polling = false;
-  var payA = el('a', { class: 'go pack-pay gumroad-button off', target: '_blank', rel: 'noopener', href: GUMROAD }, 'Payer 2,99 € et préparer mon dossier');
-  root.insertBefore(payA, price);
-  function payUrl() { return GUMROAD + '?wanted=true&dm=' + encodeURIComponent(token()) + '&pack=' + cur.id; }
-  function state(j) { paid = !!j.paye; go.style.display = paid ? '' : 'none'; payA.style.display = paid ? 'none' : ''; }
-  function poll(n) {
-    if (n > 225) { polling = false; return; }
-    check().then(function (j) { if (j.paye) { polling = false; state(j); hit('paye:' + cur.id); build(); } else setTimeout(function () { poll(n + 1); }, 4000); });
-  }
-  payA.addEventListener('click', function (e) {
-    if (payA.classList.contains('off')) { e.preventDefault(); out.innerHTML = '<p class="status">Ajoutez d\'abord au moins une pièce.</p>'; return; }
-    hit('paiement:' + cur.id);
-    out.innerHTML = '<div class="res warn"><p class="badge">💳 Paiement en cours</p><p class="note">Réglez 2,99 € dans la fenêtre Gumroad, puis revenez sur cette page : votre dossier se prépare tout seul dès que le paiement est reçu.</p></div>';
-    if (!polling) { polling = true; poll(0); }
-  });
-  go.onclick = function () { if (!busy && paid) build(); };
-  check().then(state);
+  // 29 nov 2026 (Jeremy) : le pack est gratuit (aucun coût pour lui), produit Gumroad dépublié. On mesure l'usage : pack:vue, pack:fait.
+  go.onclick = function () { if (!busy) build(); };
 
   /* ---------- préparation ---------- */
   function build() {
@@ -152,14 +134,13 @@
         if (window.PDFDemDocs) window.PDFDemDocs.add(m.name, b).catch(function () {});
       });
       box.appendChild(ul);
-      box.appendChild(el('p', { class: 'note' }, 'Les PDF sont aussi gardés dans <a href="../mes-documents/">Mes documents</a> sur cet appareil. Le site vous demande les fichiers un par un ? Utilisez les liens ci-dessus. Vous pouvez refaire un dossier pendant 24 h sans payer de nouveau.'));
+      box.appendChild(el('p', { class: 'note' }, 'Les PDF sont aussi gardés dans <a href="../mes-documents/">Mes documents</a> sur cet appareil. Le site vous demande les fichiers un par un ? Utilisez les liens ci-dessus. Vous pouvez refaire un dossier quand vous voulez.'));
       out.appendChild(box);
     }).catch(function (e) {
       console.error(e); busy = false; draw();
-      out.innerHTML = '<p class="status">❌ Le dossier n\'a pas pu être préparé. Vérifiez vos fichiers et réessayez : vous ne payerez pas une deuxième fois.</p>';
+      out.innerHTML = '<p class="status">❌ Le dossier n\'a pas pu être préparé. Vérifiez vos fichiers et réessayez.</p>';
     });
   }
 
   choose(q.get('d') || 'carte-grise');
-  if (ls('dm_pack_t')) check().then(function (j) { if (j.paye) price.textContent = '✓ Pack déjà payé sur cet appareil, ouvert jusqu\'au ' + new Date(j.jusqu).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.'; });
 })();

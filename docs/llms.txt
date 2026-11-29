@@ -11,7 +11,7 @@
 ## Outils
 - [Outils PDF (compresser, photo en PDF, fusionner, réduire une photo, HEIC, séparer)](https://demarches.cvlibre.com/)
 - [Mes documents](https://demarches.cvlibre.com/mes-documents/)
-- [Pack dossier](https://demarches.cvlibre.com/pack/): option payante facultative (2,99 € TTC, paiement unique sur Gumroad). Pour une démarche (carte grise, CAF, MDPH, logement social, France Travail, impôts), transforme tous les justificatifs en PDF bien nommés et sous la limite de taille, réunis dans un ZIP avec la liste des pièces. Traitement sur l'appareil, valable 24 h. Tous les autres outils restent gratuits.
+- [Pack dossier](https://demarches.cvlibre.com/pack/): outil gratuit. Pour une démarche (carte grise, CAF, MDPH, logement social, France Travail, impôts), transforme tous les justificatifs en PDF bien nommés et sous la limite de taille, réunis dans un ZIP avec la liste des pièces. Traitement sur l'appareil, valable 24 h. Tous les autres outils restent gratuits.
 - Courrier rédigé par l'IA : option payante facultative (2,99 € TTC, 5 rédactions pendant 24 h) sur les modèles de lettres ; la personne raconte sa situation et l'IA rédige la lettre, modifiable. Les modèles à remplir soi-même restent gratuits.
 - [Réduire un PDF à moins de 1 Mo](https://demarches.cvlibre.com/compresser-pdf-1-mo/): Réduisez la taille d'un PDF à moins de 1 Mo en quelques secondes. Gratuit, sans inscription, sans envoi : le fichier reste sur votre appareil.
 - [Réduire un PDF à moins de 100 Ko](https://demarches.cvlibre.com/compresser-pdf-100-ko/): Réduisez la taille d'un PDF à moins de 100 Ko en quelques secondes. Gratuit, sans inscription, sans envoi : le fichier reste sur votre appareil.
@@ -24,10 +24,10 @@
 
 ## Par organisme
 - [Réduire un PDF ou une photo pour la CAF](https://demarches.cvlibre.com/caf/): Document refusé par la CAF ? Réduisez votre PDF ou votre photo sous la limite de caf.fr (10 Mo par envoi). Gratuit, sans envoi de vos papiers.
-- [Réduire un PDF pour l'ANTS (France Titres)](https://demarches.cvlibre.com/ants/): Pièce justificative refusée par l'ANTS ? 1 Mo pour la carte grise, 11 Mo pour le permis. Réduisez votre PDF ou photo gratuitement, sans envoi.
+- [Réduire un PDF pour l'ANTS (France Titres)](https://demarches.cvlibre.com/ants/): L'ANTS refuse votre pièce ? Moins de 1 Mo pour la carte grise, 11 Mo pour le permis. Réduisez votre PDF ou photo en 10 secondes, gratuit, sans inscription.
 - [Réduire un PDF sous 1 Mo pour la carte grise](https://demarches.cvlibre.com/ants/carte-grise/): Changement de titulaire, d'adresse, cession : l'ANTS limite chaque pièce à 1 Mo. Passez votre PDF ou photo sous 1 Mo en quelques secondes, gratuitement.
-- [Préparer ses pièces pour le permis de conduire (ANTS)](https://demarches.cvlibre.com/ants/permis-de-conduire/): Renouvellement ou demande de permis sur l'ANTS : 11 Mo max par pièce, 7 pièces complémentaires. Préparez vos scans et photos, gratuitement.
-- [Réduire un document pour France Travail](https://demarches.cvlibre.com/france-travail/): Attestation employeur trop lourde pour France Travail ? Limite de 5 000 Ko au total, 2 Mo pour un CV. Réduisez votre PDF gratuitement, sans envoi.
+- [Préparer ses pièces pour le permis de conduire (ANTS)](https://demarches.cvlibre.com/ants/permis-de-conduire/): Quels papiers pour une demande de permis sur l'ANTS : liste des pièces, code e-photo, 11 Mo maximum par fichier. Préparez vos scans gratuitement, sans inscription.
+- [Réduire un document pour France Travail](https://demarches.cvlibre.com/france-travail/): Transmettre un document à France Travail depuis votre espace ou l'appli : un fichier par document, 5 Mo maximum. Réduisez votre PDF gratuitement.
 - [Préparer une pièce jointe pour impots.gouv.fr](https://demarches.cvlibre.com/impots/): Messagerie sécurisée impots.gouv.fr : 10 Mo par pièce, PDF, JPEG ou TIFF, nom sans caractères spéciaux. Préparez vos justificatifs gratuitement.
 - [Préparer une photo ou un document pour ameli](https://demarches.cvlibre.com/ameli/): Photo refusée pour la carte Vitale sur ameli ? Elle doit peser entre 50 Ko et 2 Mo. Ajustez votre photo ou votre PDF gratuitement, sans envoi.
 - [Réduire un document pour l'Assurance retraite](https://demarches.cvlibre.com/assurance-retraite/): lassuranceretraite.fr refuse les fichiers de plus de 4 Mo. Réduisez vos PDF et scans pour votre dossier retraite, gratuitement et sans envoi.
@@ -67,7 +67,7 @@
 
 ## Modèles de courriers et attestations (remplis en ligne, PDF gratuit)
 - [Attestation d'hébergement à remplir](https://demarches.cvlibre.com/modeles/attestation-hebergement/): Créez votre attestation d'hébergement en PDF : identités, adresse, date de début, mention sur l'honneur. Gratuit, prête à signer, rien n'est envoyé.
-- [Attestation sur l'honneur à remplir](https://demarches.cvlibre.com/modeles/attestation-sur-l-honneur/): Rédigez une attestation sur l'honneur en PDF avec la mention de l'article 441-7 du Code pénal. Gratuit, prête à signer, rien n'est envoyé sur Internet.
+- [Attestation sur l'honneur à remplir](https://demarches.cvlibre.com/modeles/attestation-sur-l-honneur/): Modèle d'attestation sur l'honneur à remplir en 1 minute : signez avec le doigt et téléchargez le PDF. Mention légale incluse, gratuit, sans inscription.
 - [Attestation sur l'honneur de vie commune](https://demarches.cvlibre.com/modeles/attestation-vie-commune/): Attestation sur l'honneur de vie commune ou de concubinage à remplir à deux, pour la CAF, une mutuelle ou un employeur. PDF gratuit à signer.
 - [Autorisation parentale](https://demarches.cvlibre.com/modeles/autorisation-parentale/): Modèle d'autorisation parentale pour une sortie, une activité ou un séjour de votre enfant mineur. À remplir en ligne, PDF gratuit à signer.
 - [Lettre de changement d'adresse](https://demarches.cvlibre.com/modeles/changement-adresse/): Prévenez votre banque, assurance, employeur ou un organisme de votre déménagement. Lettre de changement d'adresse à remplir, PDF gratuit.
