@@ -240,3 +240,11 @@ footer .freres a{display:inline;color:var(--kraft);margin:0}
 .formbox .ff{min-width:0}
 .calc-tab{width:100%;border-collapse:collapse;margin:10px 0}.calc-tab td{padding:7px 8px;border-bottom:1px solid var(--line)}.calc-tab td:last-child{text-align:right;white-space:nowrap}
 .calc-check{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.calc-check input{width:22px;height:22px;flex:0 0 auto}
+
+nav.main a.nav-cpt{color:#fff;border:1.5px solid #D7DEE9;border-radius:999px;padding:3px 12px}
+nav.main a.nav-cpt:hover{background:#fff;color:var(--ink)}
+.cpt-pub{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:28px 0 8px;padding:18px 20px;border:2px solid var(--ink);border-radius:14px;background:#fff}
+.cpt-pub b{font-size:18px}.cpt-pub p{margin:6px 0 0;color:var(--muted)}
+.cpt-pub .btn{white-space:nowrap;background:#17784A;color:#fff;font-weight:700;text-decoration:none;padding:11px 18px;border-radius:10px}
+.cpt-pub .btn:hover{background:#12623c}
+.cpt-pub .cpt-fac{display:block;margin-top:6px;font-size:14px}
