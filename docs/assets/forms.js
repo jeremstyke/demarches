@@ -568,7 +568,7 @@
   function iaBlock(key, M, vals, onText) {
     var info = IA[key]; if (!info || !IA_ON) return null;
     var box = el('div', { class: 'ia-box' });
-    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">Votre première lettre est offerte.</span> Ensuite, 2,99 € TTC pour 5 lettres pendant 24 h : chaque rédaction a un coût pour nous (le service d\'IA est payant), c\'est ce qui permet de garder le reste du site gratuit.</p>';
+    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">2,99 € TTC pour 5 lettres pendant 24 h.</span> Pourquoi c\'est payant : chaque rédaction a un coût pour nous (le service d\'IA est payant). Le modèle à remplir vous-même reste gratuit.</p>';
     var ta = el('textarea', { rows: '5', placeholder: IA_EX[key] || 'Racontez votre situation : ce qui s\'est passé, les dates, les montants et ce que vous demandez.', 'aria-label': 'Votre situation' });
     var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ma lettre avec l\'IA');
     var msg = el('p', { class: 'ia-m', role: 'status' });
@@ -595,7 +595,7 @@
     var paid = false, polling = false;
     function state(j) {
       paid = !!(j.paye && j.reste > 0);
-      free = !paid && !!j.gratuit;
+      free = false; // 29 nov 2026 (Jeremy) : plus de lettre offerte, payant directement
       btn.textContent = free ? 'Rédiger ma lettre gratuitement' : 'Rédiger ma lettre avec l\'IA';
       btn.style.display = (paid || free) ? '' : 'none';
       payA.style.display = (paid || free) ? 'none' : '';
