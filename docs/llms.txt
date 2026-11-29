@@ -26,10 +26,10 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Compresser une photo ou une image](https://pdfdemarches.fr/compresser-photo/): Réduisez le poids d'une photo ou d'une image à la taille voulue (100 Ko, 200 Ko, 1 Mo...). JPG, PNG et HEIC acceptés. Gratuit, sans inscription, sans envoi.
 
 ## Comprendre un courrier reçu
-- [Comprendre un courrier administratif](https://pdfdemarches.fr/comprendre-un-courrier/): option payante (1,99 € TTC, paiement unique) : la personne colle le texte d'un courrier reçu (CAF, impôts, France Travail...) et l'IA explique ce qu'il veut dire, la date limite, quoi faire, et prépare la réponse.
+- [Comprendre un courrier administratif](https://pdfdemarches.fr/comprendre-un-courrier/): option payante (1,99 € TTC, paiement unique) : la personne colle le texte d'un courrier reçu (CAF, impôts, France Travail...) ou le prend en photo (jusqu'à 5 photos, ou un PDF) et l'IA explique ce qu'il veut dire, la date limite, quoi faire, et prépare la réponse.
 
 ## Compte (facultatif, payant)
-- [Compte PDF Démarches](https://pdfdemarches.fr/compte/): abonnement facultatif, 7 jours gratuits puis 4,99 € TTC par mois (-50 % à vie pour un abonnement pris avant le 31 décembre 2026) : IA sans limite (lettres et explications de courriers), pas de publicité, lettres et explications gardées et chiffrées avec la clé secrète de la personne. Le site et ses outils restent gratuits sans compte.
+- [Compte PDF Démarches](https://pdfdemarches.fr/compte/): abonnement facultatif, 7 jours gratuits puis 4,99 € TTC par mois (-50 % à vie pour un abonnement pris avant le 31 décembre 2026) : IA sans limite (lettres et explications de courriers), pas de publicité, fichiers de « Mes documents », lettres et explications sauvegardés sur tous ses appareils, chiffrés avec la clé secrète de la personne. Le site et ses outils restent gratuits et sans inscription.
 
 ## Par organisme
 - [Réduire un PDF ou une photo pour la CAF](https://pdfdemarches.fr/caf/): Document refusé par la CAF ? Réduisez votre PDF ou votre photo sous la limite de caf.fr (10 Mo par envoi). Gratuit, sans envoi de vos papiers.
@@ -58,7 +58,7 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Contacter France Travail (ex Pôle emploi)](https://pdfdemarches.fr/guides/contacter-france-travail/): Joindre France Travail (ex Pôle emploi) : le 3949 (gratuit), le 3995 pour les employeurs, la messagerie de l'espace personnel et les numéros qui vous rappellent.
 - [Contacter la CAF : téléphone, messagerie et rendez-vous](https://pdfdemarches.fr/guides/contacter-la-caf/): Comment joindre la CAF : le 3230 (gratuit), les horaires, la messagerie de Mon Compte, le rendez-vous en agence et les astuces pour attendre moins.
 - [Contacter la MDPH de son département](https://pdfdemarches.fr/guides/contacter-la-mdph/): Comment joindre la MDPH : une MDPH par département, l'annuaire officiel par code postal, le suivi du dossier, le délai de 4 mois et les recours possibles.
-- [Contacter la MSA (Mutualité sociale agricole)](https://pdfdemarches.fr/guides/contacter-la-msa/): Comment joindre la MSA : pas de numéro national, le numéro de votre caisse sur msa.fr, la messagerie « Mes messages, mes réponses », l'envoi de documents et l'accueil.
+- [Contacter la MSA (Mutualité sociale agricole)](https://pdfdemarches.fr/guides/contacter-la-msa/): Contacter la MSA : trouver le numéro de sa caisse, écrire par la messagerie de son espace et envoyer ses justificatifs au bon format.
 - [Contacter les impôts (impots.gouv.fr)](https://pdfdemarches.fr/guides/contacter-les-impots/): Joindre l'administration fiscale : le 0 809 401 401 (gratuit), la messagerie sécurisée de l'espace particulier, le rendez-vous au centre des finances publiques.
 - [Contacter l'URSSAF](https://pdfdemarches.fr/guides/contacter-urssaf/): Joindre l'URSSAF : le 3957 pour les employeurs, le 3698 pour les indépendants et micro-entrepreneurs, la messagerie sécurisée et le seul numéro de rappel officiel.
 - [Quels documents pour faire une carte grise d'un véhicule d'occasion ?](https://pdfdemarches.fr/guides/documents-carte-grise/): Achat d'un véhicule d'occasion : carte grise barrée, code de cession, justificatif de domicile, permis. La liste des documents pour l'ANTS et les pièges à éviter.
@@ -84,7 +84,7 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Quelle taille maximum pour les fichiers d'un dossier MDPH en ligne ?](https://pdfdemarches.fr/guides/taille-max-fichier-mdph/): MDPH en ligne : 10 Mo par fichier et 20 Mo au total, d'après les MDPH de Paris et de Haute-Garonne. Formats acceptés, pièces obligatoires, comment réduire.
 
 ## Modèles de courriers et attestations (remplis en ligne, PDF gratuit)
-- [Attestation d'hébergement : modèle gratuit à remplir](https://pdfdemarches.fr/modeles/attestation-hebergement/): Attestation d'hébergement gratuite à remplir en ligne et à télécharger en PDF. Mentions obligatoires, pièces à joindre (carte d'identité, titre de séjour, CAF), exemple de texte.
+- [Attestation d'hébergement : modèle gratuit à remplir](https://pdfdemarches.fr/modeles/attestation-hebergement/): Modèle d'attestation d'hébergement à remplir en ligne : PDF gratuit, prêt à signer, avec la liste des justificatifs à joindre.
 - [Attestation sur l'honneur : modèle gratuit à remplir](https://pdfdemarches.fr/modeles/attestation-sur-l-honneur/): Modèle d'attestation sur l'honneur gratuit : remplissez, signez avec le doigt et téléchargez le PDF. Mentions légales, exemples par usage et règles à connaître.
 - [Attestation sur l'honneur de vie commune](https://pdfdemarches.fr/modeles/attestation-vie-commune/): Attestation sur l'honneur de vie commune ou de concubinage à remplir à deux, pour la CAF, une mutuelle ou un employeur. PDF gratuit à signer.
 - [Autorisation parentale](https://pdfdemarches.fr/modeles/autorisation-parentale/): Modèle d'autorisation parentale pour une sortie, une activité ou un séjour de votre enfant mineur. À remplir en ligne, PDF gratuit à signer.
