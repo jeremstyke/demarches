@@ -548,18 +548,21 @@
   function iaBlock(key, M, vals, onText) {
     var info = IA[key]; if (!info || !IA_ON) return null;
     var box = el('div', { class: 'ia-box' });
-    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. 2,99 € TTC, jusqu\'à 5 rédactions pendant 24 h.</p>';
+    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">Votre première lettre est offerte.</span> Ensuite, 2,99 € TTC pour 5 lettres pendant 24 h : chaque rédaction a un coût pour nous (le service d\'IA est payant), c\'est ce qui permet de garder le reste du site gratuit.</p>';
     var ta = el('textarea', { rows: '5', placeholder: 'Exemple : la Caf me demande de rembourser 1 200 euros d\'APL. Je n\'ai pas déclaré à temps la baisse de mes revenus en mars, après ma perte d\'emploi. Je vis seule avec mon fils et je touche 980 euros par mois.', 'aria-label': 'Votre situation' });
     var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ma lettre avec l\'IA');
     var msg = el('p', { class: 'ia-m', role: 'status' });
     box.appendChild(ta); box.appendChild(btn); box.appendChild(msg);
     function hit(t) { try { window.dmHit && window.dmHit('pdf', 'courrier-ia:' + t + ':' + M.name); } catch (e) {} }
+    var free = false;
     function write() {
-      msg.textContent = '⏳ L\'IA rédige votre lettre...'; btn.disabled = true;
-      fetch(IA_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: iaTok(), titre: info[0], regle: info[1], situation: ta.value, champs: (function () { var o = {}; M.fields.forEach(function (f) { if (vals[f[0]]) o[f[1]] = vals[f[0]]; }); return o; })() }) })
+      msg.textContent = '⏳ L\'IA rédige votre lettre...'; btn.disabled = true; hit(free ? 'demande-gratuite' : 'demande');
+      fetch(IA_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: iaTok(), gratuit: free, modele: M.name, titre: info[0], regle: info[1], situation: ta.value, champs: (function () { var o = {}; M.fields.forEach(function (f) { if (vals[f[0]]) o[f[1]] = vals[f[0]]; }); return o; })() }) })
         .then(function (r) { return r.json(); }).then(function (j) {
           btn.disabled = false;
-          if (j.paragraphes) { onText(j.objet, j.paragraphes); hit('ok'); msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' rédaction' + (j.reste > 1 ? 's' : '') + '.' : ''); return; }
+          if (j.paragraphes) { onText(j.objet, j.paragraphes); hit(free ? 'ok-gratuit' : 'ok'); if (free) { free = false; state({ paye: false, gratuit: false }); msg.textContent = '✓ Votre lettre offerte est rédigée. Relisez-la et modifiez-la ci-dessous si besoin. Pour une autre lettre : 2,99 € (5 lettres pendant 24 h), à cause du coût de l\'IA.'; return; } msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' rédaction' + (j.reste > 1 ? 's' : '') + '.' : ''); return; }
+          if (j.error === 'gratuit_fini') { hit('gratuit-refus'); free = false; state({ paye: false, gratuit: false }); msg.textContent = 'La lettre offerte a déjà été utilisée sur cet appareil (ou le quota du jour est atteint). Vous pouvez continuer pour 2,99 €.'; return; }
+          hit('erreur');
           msg.textContent = j.error === 'court' ? 'Racontez votre situation en quelques phrases (au moins une vingtaine de caractères).' : j.error === 'epuise' ? 'Vous avez utilisé vos 5 rédactions. Un nouvel achat en redonne 5.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré sur cet appareil.' : 'L\'IA n\'a pas pu rédiger la lettre. Réessayez dans un instant.';
         }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; });
     }
@@ -572,13 +575,16 @@
     var paid = false, polling = false;
     function state(j) {
       paid = !!(j.paye && j.reste > 0);
-      btn.style.display = paid ? '' : 'none';
-      payA.style.display = paid ? 'none' : '';
+      free = !paid && !!j.gratuit;
+      btn.textContent = free ? 'Rédiger ma lettre gratuitement' : 'Rédiger ma lettre avec l\'IA';
+      btn.style.display = (paid || free) ? '' : 'none';
+      payA.style.display = (paid || free) ? 'none' : '';
       if (j.paye && !j.reste) msg.textContent = 'Vous avez utilisé vos 5 rédactions. Un nouvel achat en redonne 5.';
     }
     function okText() { return ta.value.trim().length >= 20; }
     ta.addEventListener('input', function () { payA.classList.toggle('off', !okText()); });
-    iaCheck().then(state);
+    iaCheck().then(state); hit('vue');
+    var tape = false; ta.addEventListener('input', function () { if (!tape) { tape = true; hit('saisie'); } });
     function poll(n) {
       if (n > 225) { polling = false; msg.textContent = 'Paiement non reçu pour l\'instant. Si vous avez payé, rechargez la page.'; return; }
       iaCheck().then(function (j) { if (j.paye && j.reste > 0) { polling = false; state(j); hit('paye'); write(); } else setTimeout(function () { poll(n + 1); }, 4000); });
@@ -591,7 +597,7 @@
     });
     btn.onclick = function () {
       if (!okText()) { msg.textContent = 'Racontez votre situation en quelques phrases.'; ta.focus(); return; }
-      if (paid) write();
+      if (paid || free) write();
     };
     return box;
   }
@@ -642,6 +648,7 @@
     go.onclick = function () {
       go.disabled = true; out.innerHTML = '<p class="status">⏳ Création du PDF...</p>';
       (has ? new Promise(function (r) { c.toBlob(r, 'image/png'); }) : Promise.resolve(null)).then(function (sig) { return build(D(), sig); }).then(function (bytes) {
+        if (iaObj !== null) { try { window.dmHit && window.dmHit('pdf', 'courrier-ia:pdf:' + M.name); } catch (e) {} }
         var blob = new Blob([bytes], { type: 'application/pdf' }), name = M.name + '.pdf';
         out.innerHTML = '';
         var box = el('div', { class: 'res ok' }, '<p class="badge">✅ Votre document est prêt</p>');
