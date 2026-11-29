@@ -89,6 +89,20 @@
       });
     });
   }
+  // 29 nov 2026 (Jeremy) : classement des documents par catégories, pour tout le monde (sur l'appareil). Catégorie devinée d'après le nom et la page, modifiable.
+  var CATS = [['identite', '🪪 Identité'], ['logement', '🏠 Logement'], ['caf', '👨‍👩‍👧 CAF'], ['mdph', '♿ MDPH'], ['impots', '💶 Impôts'], ['travail', '💼 Travail'], ['sante', '🩺 Santé'], ['vehicule', '🚗 Véhicule'], ['autre', '📁 Autres']];
+  var CATN = {}; CATS.forEach(function (c) { CATN[c[0]] = c[1]; });
+  function devinerCat(name) {
+    var n = (String(name || '') + ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), p = location.pathname;
+    var R = [['vehicule', /carte.?grise|immatricul|certificat.?de.?cession|vehicule|controle.?technique|assurance.?auto/], ['identite', /identite|\bcni\b|passeport|titre.?de.?sejour|livret.?de.?famille|acte.?de.?naissance|permis/],
+      ['caf', /\bcaf\b|allocation|\bapl\b|\brsa\b|prime.?d.?activite/], ['mdph', /mdph|handicap|\baah\b|\bpch\b|\brqth\b|certificat.?medical/], ['impots', /impot|imposition|fiscal|\btaxe\b|dgfip/],
+      ['travail', /paie|salaire|bulletin|contrat.?de.?travail|france.?travail|pole.?emploi|attestation.?employeur|\bcv\b|demission/], ['sante', /ameli|vitale|mutuelle|ordonnance|\bcpam\b|sante|medical/],
+      ['logement', /domicile|quittance|loyer|\bbail\b|edf|engie|electricite|\bgaz\b|internet|facture|logement|hebergement|proprietaire/]];
+    for (var i = 0; i < R.length; i++) if (R[i][1].test(n)) return R[i][0];
+    var P = [['caf', /^\/caf\//], ['mdph', /^\/mdph\//], ['impots', /^\/impots\//], ['travail', /^\/france-travail\//], ['sante', /^\/ameli\//], ['vehicule', /carte-grise|permis-de-conduire/], ['identite', /^\/ants\/|anef/], ['logement', /logement-social|maprimerenov/]];
+    for (var j = 0; j < P.length; j++) if (P[j][1].test(p)) return P[j][0];
+    return 'autre';
+  }
   var Docs = {
     list: function () {
       return store('readonly', function (s) { return s.getAll(); }).then(function (a) {
@@ -100,7 +114,7 @@
       return readBuf(blob).then(function (buf) {
         var id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
         return store('readwrite', function (s) {
-          return s.put({ id: id, name: name, type: blob.type || 'application/pdf', size: blob.size, date: Date.now(), buf: buf });
+          return s.put({ id: id, name: name, type: blob.type || 'application/pdf', size: blob.size, date: Date.now(), buf: buf, cat: devinerCat(name) });
         }).then(function () { try { window.dmSyncDocs && window.dmSyncDocs(); } catch (e) {} return id; });
       });
     },
@@ -127,6 +141,7 @@
     },
     blob: function (d) { return new Blob([d.buf], { type: d.type }); }
   };
+  Docs.cats = CATS; Docs.devinerCat = devinerCat;
   window.PDFDemDocs = Docs;
 
   /* ---------- lecture des sources en images de page ---------- */
@@ -520,7 +535,7 @@
   }
 
   function mountDocs(root) {
-    var synchro = false;
+    var synchro = false, filtre = 'tous';
     function draw() {
       Docs.list().then(function (a) {
         root.innerHTML = '';
@@ -535,17 +550,34 @@
         root.appendChild(el('p', { class: 'docs-sum' }, a.length + ' document(s), ' + fmt(total) + ' au total, gardés sur cet appareil' + (nc ? ', dont ' + nc + ' sauvegardé(s) dans votre compte ☁️' : '') + '.'));
         var connecte = false; try { connecte = !!(localStorage.getItem('dm_s') && localStorage.getItem('dm_k')); } catch (e) {}
         root.appendChild(el('p', { class: 'docs-warn' }, '⚠️ <b>Si vous supprimez les cookies et les données de navigation de ce site, tous ces documents s\'effacent.</b> Pensez à télécharger une sauvegarde ci-dessous' + (connecte ? '.' : ', ou créez un compte (facultatif) : vos documents sont alors sauvegardés, chiffrés, et vous les retrouvez sur tous vos appareils. <a class="docs-cpt" href="/compte/">Créer mon compte</a>')));
-        var ul = el('ul', { class: 'docs' });
-        a.forEach(function (d) {
-          var li = el('li');
-          var date = new Date(d.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-          li.appendChild(el('span', { class: 'd-name' }, (/pdf/.test(d.type) ? '📄 ' : '🖼️ ') + d.name.replace(/</g, '&lt;') + '<small>' + fmt(d.size) + ' · ' + date + (d.cloud ? ' · ☁️ dans le compte' : '') + '</small>'));
-          var dl = el('a', { class: 'dl', href: URL.createObjectURL(Docs.blob(d)), download: d.name }, 'Télécharger');
-          var del = el('button', { type: 'button', class: 'del', 'aria-label': 'Supprimer' }, 'Supprimer');
-          del.onclick = function () { if (confirmDel(del)) Docs.del(d.id).then(draw); };
-          li.appendChild(dl); li.appendChild(del); ul.appendChild(li);
+        a.forEach(function (d) { if (!CATN[d.cat]) d.cat = devinerCat(d.name); });
+        var nb = {}; a.forEach(function (d) { nb[d.cat] = (nb[d.cat] || 0) + 1; });
+        if (filtre !== 'tous' && !nb[filtre]) filtre = 'tous';
+        var chips = el('div', { class: 'docs-cats', role: 'tablist' });
+        [['tous', 'Tous']].concat(CATS.filter(function (c) { return nb[c[0]]; })).forEach(function (c) {
+          var b = el('button', { type: 'button', class: 'dc' + (filtre === c[0] ? ' on' : ''), 'aria-pressed': filtre === c[0] ? 'true' : 'false' }, c[1] + ' <span>' + (c[0] === 'tous' ? a.length : nb[c[0]]) + '</span>');
+          b.onclick = function () { filtre = c[0]; draw(); }; chips.appendChild(b);
         });
-        root.appendChild(ul);
+        root.appendChild(chips);
+        CATS.forEach(function (c) {
+          var lot = a.filter(function (d) { return d.cat === c[0] && (filtre === 'tous' || filtre === c[0]); });
+          if (!lot.length) return;
+          root.appendChild(el('h3', { class: 'docs-h' }, c[1]));
+          var ul = el('ul', { class: 'docs' });
+          lot.forEach(function (d) {
+            var li = el('li');
+            var date = new Date(d.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+            li.appendChild(el('span', { class: 'd-name' }, (/pdf/.test(d.type) ? '📄 ' : '🖼️ ') + d.name.replace(/</g, '&lt;') + '<small>' + fmt(d.size) + ' · ' + date + (d.cloud ? ' · ☁️ dans le compte' : '') + '</small>'));
+            var sel = el('select', { class: 'd-cat', 'aria-label': 'Catégorie de ' + d.name.replace(/"/g, '') });
+            CATS.forEach(function (k) { var o = el('option', { value: k[0] }, k[1]); if (k[0] === d.cat) o.selected = true; sel.appendChild(o); });
+            sel.onchange = function () { d.cat = sel.value; Docs.put(d).then(draw); };
+            var dl = el('a', { class: 'dl', href: URL.createObjectURL(Docs.blob(d)), download: d.name }, 'Télécharger');
+            var del = el('button', { type: 'button', class: 'del', 'aria-label': 'Supprimer' }, 'Supprimer');
+            del.onclick = function () { if (confirmDel(del)) Docs.del(d.id).then(draw); };
+            li.appendChild(sel); li.appendChild(dl); li.appendChild(del); ul.appendChild(li);
+          });
+          root.appendChild(ul);
+        });
         var all = el('button', { type: 'button', class: 'del all' }, 'Tout supprimer');
         all.onclick = function () { if (confirmDel(all)) Docs.clear().then(draw); };
         root.appendChild(all);
@@ -575,7 +607,7 @@
             a.forEach(function (d) {
               var n = d.name || 'document', k = 1, base = n;
               while (seen[n]) { n = base.replace(/(\.[a-z0-9]+)?$/i, '-' + (++k) + '$1'); }
-              seen[n] = 1; z.file(n, d.buf); man.push({ file: n, name: d.name, type: d.type, date: d.date });
+              seen[n] = 1; z.file(n, d.buf); man.push({ file: n, name: d.name, type: d.type, date: d.date, cat: d.cat });
             });
             z.file('mes-documents.json', JSON.stringify({ site: 'pdfdemarches.fr', version: 1, docs: man }));
             return z.generateAsync({ type: 'blob' });
@@ -607,7 +639,7 @@
                       var zf = z.file(d.file); if (!zf) return;
                       return zf.async('arraybuffer').then(function (buf) {
                         var t = d.type || (/\.pdf$/i.test(d.name) ? 'application/pdf' : /\.png$/i.test(d.name) ? 'image/png' : 'image/jpeg');
-                        n++; return Docs.put({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), name: d.name, type: t, size: buf.byteLength, date: d.date || Date.now(), buf: buf });
+                        n++; return Docs.put({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), name: d.name, type: t, size: buf.byteLength, date: d.date || Date.now(), buf: buf, cat: CATN[d.cat] ? d.cat : devinerCat(d.name) });
                       });
                     });
                   }, Promise.resolve());

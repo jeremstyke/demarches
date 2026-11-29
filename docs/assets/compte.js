@@ -74,7 +74,7 @@
           if (aboActif()) locaux.forEach(function (d) {
             if (parLocal[d.id]) { if (!d.cloud) { d.cloud = parLocal[d.id].cid; chaine = chaine.then(function () { return D.put(d); }); } return; }
             chaine = chaine.then(function () {
-              return chiffrer(key, { l: d.id, n: d.name, t: d.type, d: d.date, z: d.size }).then(function (meta) {
+              return chiffrer(key, { l: d.id, n: d.name, t: d.type, d: d.date, z: d.size, c: d.cat }).then(function (meta) {
                 return chiffrerBuf(key, d.buf).then(function (blob) {
                   return api({ action: 'fichier_envoi', s: s, meta: meta, taille: blob.byteLength }).then(function (e) {
                     if (!e.ok) return;
@@ -93,7 +93,7 @@
               return api({ action: 'fichier_lien', s: s, id: m.cid }).then(function (e) {
                 if (!e.ok) return;
                 return fetch(e.url).then(function (rp) { return rp.arrayBuffer(); }).then(function (ab) { return dechiffrerBuf(key, new Uint8Array(ab)); }).then(function (buf) {
-                  down++; return D.put({ id: m.l, name: m.n, type: m.t, size: m.z || buf.byteLength, date: m.d || Date.now(), buf: buf, cloud: m.cid });
+                  down++; return D.put({ id: m.l, name: m.n, type: m.t, size: m.z || buf.byteLength, date: m.d || Date.now(), buf: buf, cloud: m.cid, cat: m.c || (D.devinerCat ? D.devinerCat(m.n) : 'autre') });
                 });
               }).catch(function () {});
             });
@@ -200,8 +200,8 @@
     root.innerHTML = '';
     var lanc = Date.now() < Date.parse('2027-01-01T00:00:00+01:00');
     var h = '<div class="cpt-card"><p class="cpt-email">Connecté avec <b>' + esc(C.email) + '</b></p>';
-    if (C.abonne) h += '<p class="cpt-ok">✓ Abonnement actif jusqu\'au ' + jour(C.jusqu) + ' (renouvelé automatiquement chaque mois)</p><ul class="cpt-av"><li>L\'IA sans limite : lettres et explications de courriers</li><li>Pas de publicité sur le site</li><li>Vos lettres et explications gardées ici</li></ul><p><a href="' + esc(C.gerer) + '" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a></p>';
-    else h += '<h2>Passez au compte complet</h2><ul class="cpt-av"><li><b>L\'IA sans limite</b> : toutes vos lettres rédigées et tous vos courriers expliqués, sans payer à chaque fois</li><li><b>Pas de publicité</b> sur le site</li><li><b>Vos documents gardés</b> et lisibles par vous seul, sur tous vos appareils</li></ul>'
+    if (C.abonne) h += '<p class="cpt-ok">✓ Abonnement actif jusqu\'au ' + jour(C.jusqu) + ' (renouvelé automatiquement chaque mois)</p><ul class="cpt-av"><li>🔒 Sauvegarde chiffrée de vos documents</li><li>📱 Accès depuis tous vos appareils</li><li>🗂️ Documents prêts pour vos prochaines démarches</li><li>✨ L\'IA sans limite et pas de publicité</li></ul><p><a href="' + esc(C.gerer) + '" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a></p>';
+    else h += '<h2>Passez au compte complet</h2><ul class="cpt-av"><li><b>🔒 Sauvegarde sécurisée de vos documents</b> : chiffrés sur votre appareil avec votre clé secrète avant l\'envoi. Personne d\'autre que vous ne peut les lire, pas même nous.</li><li><b>📱 Accès depuis plusieurs appareils</b> : téléphone, ordinateur, tablette</li><li><b>🗂️ Classés par catégories</b> (identité, logement, CAF, MDPH, impôts...) et <b>prêts pour vos prochaines démarches</b></li><li><b>✨ L\'IA sans limite</b> pour vos lettres et vos courriers, et <b>pas de publicité</b></li></ul>'
       + '<p class="cpt-prix"><b>7 jours gratuits</b>, puis ' + (lanc ? '<s>4,99 €</s> <b>2,49 € TTC par mois</b>' : '<b>4,99 € TTC par mois</b>') + '. Sans engagement, résiliable à tout moment.</p>'
       + (lanc ? '<p class="cpt-lanc">🎉 Offre de lancement : <b>-50 % à vie</b> pour tout abonnement pris avant le 31 décembre (code LANCEMENT, déjà appliqué). Le prix réduit reste le vôtre tant que vous gardez l\'abonnement.</p>' : '')
       + '<p><a class="go" id="cpt-abo" href="' + esc(C.sabonner) + '" target="_blank" rel="noopener">Commencer mes 7 jours gratuits</a></p><p class="cpt-petit">Le paiement se fait sur Gumroad. Utilisez de préférence la même adresse e-mail. Revenez ensuite sur cette page : votre compte se met à jour tout seul.</p>';
