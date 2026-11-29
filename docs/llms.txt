@@ -93,7 +93,10 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Lettre de rétractation d'un achat à distance](https://pdfdemarches.fr/modeles/retractation-achat/): Modèle de lettre de rétractation pour un achat sur Internet ou à distance : délai de 14 jours, remboursement sous 14 jours. À remplir en ligne, PDF gratuit.
 
 ## Calculateurs (dates limites et montants, calcul sur l'appareil)
+- [Calculer un âge exact](https://pdfdemarches.fr/calculateurs/calcul-age/): Calculez un âge exact à partir de la date de naissance : années, mois, jours, nombre de jours vécus et date du prochain anniversaire. Gratuit et instantané.
 - [Calculer la date limite d'un recours CAF, CPAM ou MSA](https://pdfdemarches.fr/calculateurs/delai-recours-caf/): Calculez la date limite pour contester une décision de la Caf, de la CPAM ou de la MSA devant la commission de recours amiable : deux mois après la notification.
+- [Calculer son indemnité de rupture conventionnelle](https://pdfdemarches.fr/calculateurs/indemnite-rupture-conventionnelle/): Calculez le minimum légal de votre indemnité de rupture conventionnelle selon votre ancienneté et votre salaire : 1/4 de mois par an puis 1/3 après 10 ans. Gratuit.
+- [Calculer le nombre de jours entre deux dates](https://pdfdemarches.fr/calculateurs/jours-entre-deux-dates/): Calculez le nombre de jours entre deux dates, en jours calendaires, ouvrés et ouvrables, avec les jours fériés français. Gratuit, instantané, sans inscription.
 - [Calculer la pénalité de retard du dépôt de garantie](https://pdfdemarches.fr/calculateurs/penalite-depot-de-garantie/): Votre propriétaire tarde à rendre la caution ? Calculez la date limite de restitution et la pénalité de 10 % du loyer hors charges par mois de retard commencé.
 - [Calculer la fin de son préavis de logement](https://pdfdemarches.fr/calculateurs/preavis-logement/): Calculez la date de fin de votre préavis de locataire : 3 mois pour un logement vide, 1 mois en meublé, zone tendue ou motif réduit. Loyer du dernier mois inclus.
 

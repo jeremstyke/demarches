@@ -170,7 +170,7 @@
       }
       var h = '<p class="calc-big"><b>' + plur(n, 'jour') + '</b>' + (inv ? ' (la date de fin est avant la date de début)' : '') + '</p>';
       h += '<p>Du ' + fmt(x, true) + ' au ' + fmt(y, true) + ' : ' + ymdTxt(diffYMD(x, y)) + ', soit ' + nb(Math.floor(n / 7)) + ' semaine' + (Math.floor(n / 7) > 1 ? 's' : '') + (n % 7 ? ' et ' + plur(n % 7, 'jour') : '') + '.</p>';
-      h += '<table class="calc-tab"><tbody><tr><td>Jours ouvrés (du lundi au vendredi, hors fériés)</td><td><b>' + nb(ouvres) + '</b></td></tr><tr><td>Jours ouvrables (du lundi au samedi, hors fériés)</td><td><b>' + nb(ouvrables) + '</b></td></tr><tr><td>Jours de week-end</td><td>' + nb(we) + '</td></tr><tr><td>Jours fériés (hors week-end compris)</td><td>' + nb(fer) + '</td></tr><tr><td>Heures</td><td>' + nb(n * 24) + '</td></tr></tbody></table>';
+      h += '<table class="calc-tab"><tbody><tr><td>Jours ouvrés (du lundi au vendredi, hors fériés)</td><td><b>' + nb(ouvres) + '</b></td></tr><tr><td>Jours ouvrables (du lundi au samedi, hors fériés)</td><td><b>' + nb(ouvrables) + '</b></td></tr><tr><td>Jours de week-end</td><td>' + nb(we) + '</td></tr><tr><td>Jours fériés</td><td>' + nb(fer) + '</td></tr><tr><td>Heures</td><td>' + nb(n * 24) + '</td></tr></tbody></table>';
       h += '<p class="calc-note">' + (incl.checked ? 'Le premier et le dernier jour sont comptés.' : 'Le premier jour est compté, pas le dernier : c\'est le calcul habituel d\'une durée (du 1er au 2 = 1 jour).') + ' Jours fériés de France métropolitaine (hors Alsace-Moselle).</p>';
       out.innerHTML = h;
       if (!vu) { vu = true; hit('jours:fait'); }
