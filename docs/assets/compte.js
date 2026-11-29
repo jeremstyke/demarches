@@ -206,7 +206,8 @@
       + (lanc ? '<p class="cpt-lanc">🎉 Offre de lancement : <b>-50 % à vie</b> pour tout abonnement pris avant le 31 décembre (code LANCEMENT, déjà appliqué). Le prix réduit reste le vôtre tant que vous gardez l\'abonnement.</p>' : '')
       + '<p><a class="go" id="cpt-abo" href="' + esc(C.sabonner) + '" target="_blank" rel="noopener">Commencer mes 7 jours gratuits</a></p><p class="cpt-petit">Le paiement se fait sur Gumroad. Utilisez de préférence la même adresse e-mail. Revenez ensuite sur cette page : votre compte se met à jour tout seul.</p>';
     h += '<label class="cpt-chk"><input type="checkbox" id="cpt-nl"' + (C.lettre ? ' checked' : '') + '><span>Recevoir les nouveautés du site et les infos utiles sur les administrations</span></label></div>';
-    h += '<div class="cpt-card"><h2>Lettres et explications gardées</h2><p class="cpt-petit">Vos fichiers sont sauvegardés depuis <a href="/mes-documents/">Mes documents</a> (☁️).</p><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Avec l\'abonnement, chaque lettre rédigée et chaque courrier expliqué par l\'IA est gardé ici, et vos fichiers de Mes documents sont sauvegardés automatiquement.</p>') + '</div></div>';
+    if (C.abonne || C.nf) h += '<div class="cpt-card"><h2>Mes fichiers sauvegardés</h2><p class="cpt-petit">Les fichiers de <a href="/mes-documents/">Mes documents</a> sont sauvegardés ici automatiquement, chiffrés. Pour en supprimer un, utilisez Mes documents.</p><div id="cpt-fich">' + (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les voir.</p>') + '</div></div>';
+    h += '<div class="cpt-card"><h2>Lettres et explications gardées</h2><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Avec l\'abonnement, chaque lettre rédigée et chaque courrier expliqué par l\'IA est gardé ici, et vos fichiers de Mes documents sont sauvegardés automatiquement.</p>') + '</div></div>';
     h += '<div class="cpt-card cpt-bas"><button type="button" class="cpt-sec" id="cpt-out">Se déconnecter</button> <button type="button" class="cpt-danger" id="cpt-del">Supprimer mon compte</button><p class="cpt-m" id="cpt-dm" role="status"></p></div>';
     root.innerHTML = h;
     var ab = document.getElementById('cpt-abo'); if (ab) ab.onclick = function () { hit('abonnement'); ls('dm_abo_att', String(Date.now())); };
@@ -220,6 +221,33 @@
       api({ action: 'supprimer_compte', s: ls('dm_s') }).then(function (j) { if (j.ok) { ['dm_s', 'dm_k', 'dm_abo'].forEach(function (k) { ls(k, null); }); C = null; root.innerHTML = '<div class="cpt-card"><p>✓ Votre compte et vos données ont été supprimés.</p></div>'; hit('supprime'); } });
     };
     if (key && (C.abonne || C.nb)) liste(key, document.getElementById('cpt-liste'));
+    var bf = document.getElementById('cpt-fich'); if (key && bf) mesFichiers(key, bf);
+  }
+  function taille(n) { return n < 1024 ? n + ' o' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo'; }
+  function mesFichiers(key, box) {
+    var s = ls('dm_s');
+    api({ action: 'fichiers', s: s }).then(function (j) {
+      if (!j.ok) { box.innerHTML = '<p>Impossible de charger vos fichiers.</p>'; return; }
+      if (!j.items.length) { box.innerHTML = '<p>Aucun fichier pour l\'instant. Chaque fichier préparé avec un outil du site sera sauvegardé ici.</p>'; return; }
+      box.innerHTML = '';
+      j.items.forEach(function (it) {
+        var d = el('div', { class: 'cpt-doc cpt-f' }); box.appendChild(d);
+        dechiffrer(key, it.meta).then(function (m) {
+          d.innerHTML = '<div class="cpt-fl"><b>' + (/pdf/.test(m.t) ? '📄 ' : '🖼️ ') + esc(m.n) + '</b><span>' + taille(m.z || it.taille) + ' · ' + jour(m.d || it.created_at) + '</span></div>';
+          var b = el('button', { type: 'button', class: 'cpt-sec' }, 'Télécharger'); d.appendChild(b);
+          b.onclick = function () {
+            b.disabled = true; b.textContent = '⏳';
+            api({ action: 'fichier_lien', s: s, id: it.id }).then(function (e) {
+              if (!e.ok) throw 0;
+              return fetch(e.url).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return dechiffrerBuf(key, new Uint8Array(ab)); });
+            }).then(function (buf) {
+              var a = el('a', { href: URL.createObjectURL(new Blob([buf], { type: m.t })), download: m.n }); document.body.appendChild(a); a.click(); a.remove();
+              b.disabled = false; b.textContent = 'Télécharger';
+            }).catch(function () { b.disabled = false; b.textContent = 'Échec, réessayez'; });
+          };
+        }).catch(function () { d.innerHTML = '<p>Fichier illisible avec cette clé</p>'; });
+      });
+    });
   }
   function rafraichir() { var s = ls('dm_s'); if (!s) return Promise.resolve(null); return api({ action: 'moi', s: s }).then(function (j) { if (!j.ok) { if (j.raison === 'session') ['dm_s', 'dm_abo'].forEach(function (k) { ls(k, null); }); return null; } memoAbo(j.compte); return j.compte; }); }
   // Retour de Gumroad : on revérifie l'abonnement quand la page revient au premier plan.

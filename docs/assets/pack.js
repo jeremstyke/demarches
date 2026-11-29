@@ -39,7 +39,7 @@
   var out = el('div', { class: 'results' });
   root.innerHTML = '';
   [bar, info, list, sum, go, price, out].forEach(function (x) { root.appendChild(x); });
-  root.appendChild(el('p', { class: 'privacy' }, '🔒 Vos documents ne quittent jamais votre appareil.'));
+  root.appendChild(el('p', { class: 'privacy' }, '🔒 Vos documents sont traités sur votre appareil, rien n\'est envoyé pendant la préparation.'));
 
   PACKS.forEach(function (p) {
     var b = el('button', { type: 'button' }, esc(p.t));
