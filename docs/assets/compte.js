@@ -51,7 +51,61 @@
     if (!ls('dm_s')) return Promise.resolve(false);
     return cleLocale().then(function (key) { if (!key) return false; box.innerHTML = '<p>⏳ Chargement...</p>'; liste(key, box); return true; });
   }
-  window.DMC = { garder: garder, afficher: afficher };
+  // 29 nov 2026 (Jeremy) : fichiers de « Mes documents » sauvegardés dans le compte, chiffrés sur l'appareil, sans limite totale.
+  // Sans compte, rien ne change : les fichiers restent sur l'appareil. Le compte ajoute la copie chiffrée et la synchro entre appareils.
+  function chiffrerBuf(key, buf) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, buf).then(function (ct) { var o = new Uint8Array(12 + ct.byteLength); o.set(iv, 0); o.set(new Uint8Array(ct), 12); return o; }); }
+  function dechiffrerBuf(key, u8) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12) }, key, u8.slice(12)); }
+  function aboActif() { try { var a = JSON.parse(ls('dm_abo') || 'null'); return !!(a && a.jusqu && new Date(a.jusqu) > new Date()); } catch (e) { return false; } }
+  var enCours = null;
+  function sync() {
+    if (enCours) return enCours;
+    var D = window.PDFDemDocs, s = ls('dm_s');
+    if (!D || !s) return Promise.resolve({ up: 0, down: 0, ok: false });
+    enCours = cleLocale().then(function (key) {
+      if (!key) return { up: 0, down: 0, ok: false };
+      return Promise.all([api({ action: 'fichiers', s: s }), D.list()]).then(function (r) {
+        var j = r[0], locaux = r[1] || [];
+        if (!j.ok) return { up: 0, down: 0, ok: false };
+        return Promise.all(j.items.map(function (it) { return dechiffrer(key, it.meta).then(function (m) { m.cid = it.id; return m; }).catch(function () { return null; }); })).then(function (nuage) {
+          nuage = nuage.filter(Boolean);
+          var parLocal = {}; nuage.forEach(function (m) { parLocal[m.l] = m; });
+          var ids = {}; locaux.forEach(function (d) { ids[d.id] = 1; });
+          var up = 0, down = 0, chaine = Promise.resolve();
+          if (aboActif()) locaux.forEach(function (d) {
+            if (parLocal[d.id]) { if (!d.cloud) { d.cloud = parLocal[d.id].cid; chaine = chaine.then(function () { return D.put(d); }); } return; }
+            chaine = chaine.then(function () {
+              return chiffrer(key, { l: d.id, n: d.name, t: d.type, d: d.date, z: d.size }).then(function (meta) {
+                return chiffrerBuf(key, d.buf).then(function (blob) {
+                  return api({ action: 'fichier_envoi', s: s, meta: meta, taille: blob.byteLength }).then(function (e) {
+                    if (!e.ok) return;
+                    return fetch(e.url, { method: 'PUT', headers: { 'content-type': 'application/octet-stream', 'x-upsert': 'true' }, body: blob }).then(function (rp) {
+                      if (!rp.ok) { api({ action: 'fichier_retirer', s: s, id: e.id }); return; }
+                      return api({ action: 'fichier_pret', s: s, id: e.id }).then(function () { d.cloud = e.id; up++; return D.put(d); });
+                    });
+                  });
+                });
+              }).catch(function () {});
+            });
+          });
+          nuage.forEach(function (m) {
+            if (ids[m.l]) return;
+            chaine = chaine.then(function () {
+              return api({ action: 'fichier_lien', s: s, id: m.cid }).then(function (e) {
+                if (!e.ok) return;
+                return fetch(e.url).then(function (rp) { return rp.arrayBuffer(); }).then(function (ab) { return dechiffrerBuf(key, new Uint8Array(ab)); }).then(function (buf) {
+                  down++; return D.put({ id: m.l, name: m.n, type: m.t, size: m.z || buf.byteLength, date: m.d || Date.now(), buf: buf, cloud: m.cid });
+                });
+              }).catch(function () {});
+            });
+          });
+          return chaine.then(function () { return { up: up, down: down, ok: true, total: nuage.length + up }; });
+        });
+      });
+    }).catch(function () { return { up: 0, down: 0, ok: false }; }).then(function (r) { enCours = null; return r; });
+    return enCours;
+  }
+  function retirerFichier(cid) { var s = ls('dm_s'); if (!s || !cid) return Promise.resolve(); return api({ action: 'fichier_retirer', s: s, id: cid }); }
+  window.DMC = { garder: garder, afficher: afficher, sync: sync, retirerFichier: retirerFichier };
 
   /* ---------- Page /compte/ ---------- */
   var root = document.querySelector('[data-compte]'); if (!root) return;
@@ -152,7 +206,7 @@
       + (lanc ? '<p class="cpt-lanc">🎉 Offre de lancement : <b>-50 % à vie</b> pour tout abonnement pris avant le 31 décembre (code LANCEMENT, déjà appliqué). Le prix réduit reste le vôtre tant que vous gardez l\'abonnement.</p>' : '')
       + '<p><a class="go" id="cpt-abo" href="' + esc(C.sabonner) + '" target="_blank" rel="noopener">Commencer mes 7 jours gratuits</a></p><p class="cpt-petit">Le paiement se fait sur Gumroad. Utilisez de préférence la même adresse e-mail. Revenez ensuite sur cette page : votre compte se met à jour tout seul.</p>';
     h += '<label class="cpt-chk"><input type="checkbox" id="cpt-nl"' + (C.lettre ? ' checked' : '') + '><span>Recevoir les nouveautés du site et les infos utiles sur les administrations</span></label></div>';
-    h += '<div class="cpt-card"><h2>Mes documents gardés</h2><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Avec le compte complet, chaque lettre rédigée et chaque courrier expliqué par l\'IA est gardé ici automatiquement.</p>') + '</div></div>';
+    h += '<div class="cpt-card"><h2>Lettres et explications gardées</h2><p class="cpt-petit">Vos fichiers sont sauvegardés depuis <a href="/mes-documents/">Mes documents</a> (☁️).</p><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Avec l\'abonnement, chaque lettre rédigée et chaque courrier expliqué par l\'IA est gardé ici, et vos fichiers de Mes documents sont sauvegardés automatiquement.</p>') + '</div></div>';
     h += '<div class="cpt-card cpt-bas"><button type="button" class="cpt-sec" id="cpt-out">Se déconnecter</button> <button type="button" class="cpt-danger" id="cpt-del">Supprimer mon compte</button><p class="cpt-m" id="cpt-dm" role="status"></p></div>';
     root.innerHTML = h;
     var ab = document.getElementById('cpt-abo'); if (ab) ab.onclick = function () { hit('abonnement'); ls('dm_abo_att', String(Date.now())); };

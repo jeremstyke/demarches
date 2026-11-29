@@ -101,10 +101,16 @@
         var id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
         return store('readwrite', function (s) {
           return s.put({ id: id, name: name, type: blob.type || 'application/pdf', size: blob.size, date: Date.now(), buf: buf });
-        }).then(function () { return id; });
+        }).then(function () { try { window.dmSyncDocs && window.dmSyncDocs(); } catch (e) {} return id; });
       });
     },
-    del: function (id) { return store('readwrite', function (s) { return s.delete(id); }); },
+    // Si le fichier a une copie dans le compte (facultatif), on la retire aussi.
+    del: function (id) {
+      return store('readonly', function (s) { return s.get(id); }).then(function (d) {
+        if (d && d.cloud) try { window.dmCloudDel && window.dmCloudDel(d.cloud); } catch (e) {}
+        return store('readwrite', function (s) { return s.delete(id); });
+      });
+    },
     rename: function (id, name) {
       return store('readwrite', function (s) {
         var g = s.get(id);
@@ -113,7 +119,12 @@
       });
     },
     put: function (d) { return store('readwrite', function (s) { return s.put(d); }); },
-    clear: function () { return store('readwrite', function (s) { return s.clear(); }); },
+    clear: function () {
+      return Docs.list().then(function (a) {
+        a.forEach(function (d) { if (d.cloud) try { window.dmCloudDel && window.dmCloudDel(d.cloud); } catch (e) {} });
+        return store('readwrite', function (s) { return s.clear(); });
+      });
+    },
     blob: function (d) { return new Blob([d.buf], { type: d.type }); }
   };
   window.PDFDemDocs = Docs;
@@ -509,22 +520,26 @@
   }
 
   function mountDocs(root) {
+    var synchro = false;
     function draw() {
       Docs.list().then(function (a) {
         root.innerHTML = '';
         if (!a.length) {
           root.innerHTML = '<p class="empty">Aucun document pour l\'instant. Chaque fichier que vous préparez avec un outil est gardé ici automatiquement, sur cet appareil.</p>';
           tools([]);
+          quandFini();
           return;
         }
         var total = a.reduce(function (t, d) { return t + d.size; }, 0);
-        root.appendChild(el('p', { class: 'docs-sum' }, a.length + ' document(s), ' + fmt(total) + ' au total, gardés sur cet appareil.'));
-        root.appendChild(el('p', { class: 'docs-warn' }, '⚠️ <b>Si vous supprimez les cookies et les données de navigation de ce site, tous ces documents s\'effacent.</b> Pensez à télécharger une sauvegarde ci-dessous.'));
+        var nc = a.filter(function (d) { return d.cloud; }).length;
+        root.appendChild(el('p', { class: 'docs-sum' }, a.length + ' document(s), ' + fmt(total) + ' au total, gardés sur cet appareil' + (nc ? ', dont ' + nc + ' sauvegardé(s) dans votre compte ☁️' : '') + '.'));
+        var connecte = false; try { connecte = !!(localStorage.getItem('dm_s') && localStorage.getItem('dm_k')); } catch (e) {}
+        root.appendChild(el('p', { class: 'docs-warn' }, '⚠️ <b>Si vous supprimez les cookies et les données de navigation de ce site, tous ces documents s\'effacent.</b> Pensez à télécharger une sauvegarde ci-dessous' + (connecte ? '.' : ', ou créez un compte (facultatif) : vos documents sont alors sauvegardés, chiffrés, et vous les retrouvez sur tous vos appareils. <a class="docs-cpt" href="/compte/">Créer mon compte</a>')));
         var ul = el('ul', { class: 'docs' });
         a.forEach(function (d) {
           var li = el('li');
           var date = new Date(d.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-          li.appendChild(el('span', { class: 'd-name' }, (/pdf/.test(d.type) ? '📄 ' : '🖼️ ') + d.name.replace(/</g, '&lt;') + '<small>' + fmt(d.size) + ' · ' + date + '</small>'));
+          li.appendChild(el('span', { class: 'd-name' }, (/pdf/.test(d.type) ? '📄 ' : '🖼️ ') + d.name.replace(/</g, '&lt;') + '<small>' + fmt(d.size) + ' · ' + date + (d.cloud ? ' · ☁️ dans le compte' : '') + '</small>'));
           var dl = el('a', { class: 'dl', href: URL.createObjectURL(Docs.blob(d)), download: d.name }, 'Télécharger');
           var del = el('button', { type: 'button', class: 'del', 'aria-label': 'Supprimer' }, 'Supprimer');
           del.onclick = function () { if (confirmDel(del)) Docs.del(d.id).then(draw); };
@@ -535,11 +550,17 @@
         all.onclick = function () { if (confirmDel(all)) Docs.clear().then(draw); };
         root.appendChild(all);
         tools(a);
+        quandFini();
       }).catch(function () {
         root.innerHTML = '<p class="empty">Votre navigateur ne permet pas d\'enregistrer des documents (navigation privée ?). Les outils restent utilisables normalement.</p>';
       });
     }
-    // 28 nov 2026 (Jeremy) : sauvegarde complète (un .zip avec tous les documents) et restauration, toujours sans rien envoyer sur Internet
+    // Avec un compte (facultatif) : synchro chiffrée une fois par affichage de la page, puis on redessine si des fichiers sont arrivés.
+    function quandFini() {
+      if (synchro || !window.dmSyncDocs) return; synchro = true;
+      try { window.dmSyncDocs().then(function (r) { if (r && (r.down || r.up)) draw(); }); } catch (e) {}
+    }
+        // 28 nov 2026 (Jeremy) : sauvegarde complète (un .zip avec tous les documents) et restauration, toujours sans rien envoyer sur Internet
     function tools(a) {
       var box = el('div', { class: 'docs-tools' });
       box.appendChild(el('h2', {}, 'Sauvegarder ou récupérer vos documents'));

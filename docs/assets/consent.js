@@ -6,9 +6,16 @@
     var abo = false; try { var ab = JSON.parse(localStorage.getItem("dm_abo") || "null"); abo = !!(ab && ab.jusqu && Date.parse(ab.jusqu) > Date.now()); } catch (e) {}
     window.dmAbonne = abo;
     // Garde une copie chiffrée d'une lettre ou d'une explication IA dans le compte (chargé seulement si la personne est connectée).
-    window.dmGarder = function (kind, obj) { try { if (!localStorage.getItem("dm_s") || !localStorage.getItem("dm_k") || !abo) return; } catch (e) { return; }
-      function go() { if (window.DMC) window.DMC.garder(kind, obj); }
-      if (window.DMC) return go(); var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=2"; sc.onload = go; document.head.appendChild(sc); };
+    var dmcP = null;
+    // Charge compte.js une seule fois, seulement si la personne est connectée avec sa clé (compte facultatif).
+    window.dmLoadDMC = function () { try { if (!localStorage.getItem("dm_s") || !localStorage.getItem("dm_k")) return Promise.resolve(null); } catch (e) { return Promise.resolve(null); }
+      if (window.DMC) return Promise.resolve(window.DMC);
+      if (!dmcP) dmcP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=3"; sc.onload = function () { res(window.DMC || null); }; sc.onerror = function () { dmcP = null; res(null); }; document.head.appendChild(sc); });
+      return dmcP; };
+    function dmc(f) { return window.dmLoadDMC().then(function (D) { return D ? f(D) : null; }); }
+    window.dmGarder = function (kind, obj) { if (!abo) return; dmc(function (D) { return D.garder(kind, obj); }); };
+    window.dmSyncDocs = function () { return dmc(function (D) { return D.sync(); }); };
+    window.dmCloudDel = function (cid) { return dmc(function (D) { return D.retirerFichier(cid); }); };
     var K = "pdfdem.consent", c = null;
     try { var v = JSON.parse(localStorage.getItem(K) || "null"); if (v && v.t && Date.now() - v.t < 15552000000) c = v.v; } catch (e) {}
     var A = window.adsbygoogle = window.adsbygoogle || [];

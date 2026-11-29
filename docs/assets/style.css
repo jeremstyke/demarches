@@ -251,3 +251,4 @@ header.top .wrap{position:relative}.hd-cpt{position:absolute;top:12px;right:18px
 .cpt-pub .btn{white-space:nowrap;background:#17784A;color:#fff;font-weight:700;text-decoration:none;padding:11px 18px;border-radius:10px}
 .cpt-pub .btn:hover{background:#12623c}
 .cpt-pub .cpt-fac{display:block;margin-top:6px;font-size:14px}
+.docs-warn .docs-cpt{display:table;margin-top:10px;background:#17784A;color:#fff;font-weight:700;text-decoration:none;padding:8px 14px;border-radius:10px}
