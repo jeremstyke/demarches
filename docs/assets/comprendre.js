@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var API = 'https://cvlibre-ai-production.up.railway.app/comprendre', DM_API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-pack', GR = 'https://jeremstyke.gumroad.com/l/zgaamy';
+  var PROMO = Date.now() < Date.parse('2027-01-01T00:00:00+01:00'), PRIX = PROMO ? '1 €' : '1,99 €'; // code LANCEMENT (-50 %) jusqu'au 31 décembre 2026
   var SK = 'dm_ia_sit_comprendre', PK = 'dm_ia_pend_comprendre', RK = 'dm_cmp_res';
   var LIENS = { caf: 'contacter-la-caf', ameli: 'contacter-ameli', 'france-travail': 'contacter-france-travail', impots: 'contacter-les-impots', 'assurance-retraite': 'contacter-assurance-retraite', ants: 'contacter-ants', urssaf: 'contacter-urssaf', msa: 'contacter-la-msa', mdph: 'contacter-la-mdph' };
   function el(t, a, h) { var e = document.createElement(t); if (a) Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); if (h != null) e.innerHTML = h; return e; }
@@ -26,7 +27,7 @@
     var fi = el('input', { type: 'file', accept: 'image/*,application/pdf', multiple: 'multiple', class: 'cmp-file', 'aria-label': 'Photo ou PDF du courrier' }), fl = el('p', { class: 'cmp-files' }), pj = { images: [], pdf: null };
     var q = el('input', { type: 'text', class: 'cmp-q', maxlength: '300', 'aria-label': 'Votre question', placeholder: 'Facultatif : votre question (exemple : est-ce que je peux contester ?)' });
     var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Expliquer mon courrier');
-    var pay = el('a', { href: GR + '?wanted=true&dm=' + encodeURIComponent(tok()) + '&pack=comprendre', class: 'go ia-go ia-pay off', target: '_blank', rel: 'noopener' }, 'Payer 1,99 € et comprendre mon courrier');
+    var pay = el('a', { href: GR + (PROMO ? '/LANCEMENT' : '') + '?wanted=true&dm=' + encodeURIComponent(tok()) + '&pack=comprendre', class: 'go ia-go ia-pay off', target: '_blank', rel: 'noopener' }, 'Payer ' + PRIX + ' et comprendre mon courrier');
     var msg = el('p', { class: 'ia-m', role: 'status' }), out = el('div', { class: 'cmp-out', 'aria-live': 'polite' });
     root.innerHTML = '';
     var up = el('label', { class: 'cmp-up' }, '<b>📷 Prendre en photo ou choisir le courrier</b><span>Photo de chaque page (5 au plus) ou un PDF</span>'); up.appendChild(fi);
@@ -35,7 +36,7 @@
     root.appendChild(el('label', { class: 'ff' }, '<span>Votre question (facultatif)</span>')).appendChild(q);
     root.appendChild(btn); root.appendChild(pay); root.appendChild(msg);
     if (!abo()) root.appendChild(el('p', { class: 'ia-abo', style: 'font-size:.92rem;margin:8px 0 0' }, 'Ou <a href="/compte/">sans limite avec le compte</a> : 7 jours gratuits, sans pub.'));
-    root.appendChild(el('p', { class: 'privacy' }, '🔒 Le courrier est envoyé à notre service d\'IA uniquement pour l\'explication : il n\'est ni conservé ni revendu. Vous pouvez cacher votre nom et vos numéros avec le doigt sur la photo. 1,99 € TTC, 3 explications pendant 24 h sur cet appareil.'));
+    root.appendChild(el('p', { class: 'privacy' }, '🔒 Le courrier est envoyé à notre service d\'IA uniquement pour l\'explication : il n\'est ni conservé ni revendu. Vous pouvez cacher votre nom et vos numéros avec le doigt sur la photo. ' + (PROMO ? 'Offre de lancement : 1 € TTC au lieu de 1,99 €' : '1,99 € TTC') + ', 3 explications pendant 24 h sur cet appareil.'));
     root.appendChild(out);
     btn.style.display = 'none';
     var s0 = lsGet(SK); if (s0) { ta.value = s0.t || ''; q.value = s0.q || ''; }
@@ -106,7 +107,7 @@
     pay.addEventListener('click', function (e) {
       if (!ok()) { e.preventDefault(); msg.textContent = 'Ajoutez d\'abord une photo du courrier ou collez son texte.'; return; }
       hit('paiement'); save(); lsSet(PK, 1); lsSet('dm_ia_last', location.pathname);
-      msg.textContent = '💳 Réglez 1,99 € dans la fenêtre Gumroad, puis revenez sur cette page : l\'explication se lance toute seule dès que le paiement est reçu.';
+      msg.textContent = '💳 Réglez ' + PRIX + ' dans la fenêtre Gumroad, puis revenez sur cette page : l\'explication se lance toute seule dès que le paiement est reçu.';
       if (!polling) { polling = true; poll(0); }
     });
     check().then(function (j) {

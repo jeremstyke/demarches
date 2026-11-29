@@ -522,6 +522,8 @@
 
   /* ---------- 28 nov 2026 : Courrier rédigé par l'IA (1,99 € la lettre, 3 versions pendant 24 h) ---------- */
   var IA_API = 'https://cvlibre-ai-production.up.railway.app/demarche', DM_API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-pack', GR_IA = 'https://jeremstyke.gumroad.com/l/snwwwm';
+  // 29 nov 2026 (Jeremy) : offre de lancement, code LANCEMENT (-50 %) appliqué automatiquement jusqu'au 31 décembre 2026.
+  var PROMO = Date.now() < Date.parse('2027-01-01T00:00:00+01:00'), PRIX = PROMO ? '1 €' : '1,99 €';
   var IA = {
     recourscaf: ['Recours amiable contre une décision de la CAF', 'Recours devant la commission de recours amiable de la Caf, dans les deux mois qui suivent la notification de la décision.'],
     resiliation: ['Résiliation d\'un contrat ou d\'un abonnement', ''],
@@ -574,7 +576,7 @@
   function iaBlock(key, M, vals, onText) {
     var info = IA[key]; if (!info || !IA_ON) return null;
     var box = el('div', { class: 'ia-box' });
-    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">1,99 € TTC la lettre, jusqu\'à 3 versions si la première ne vous convient pas.</span> Pourquoi c\'est payant : chaque rédaction a un coût pour nous (le service d\'IA est payant). Le modèle à remplir vous-même reste gratuit.</p>';
+    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">' + (PROMO ? '<b>Offre de lancement : 1 € TTC au lieu de 1,99 €</b> la lettre' : '1,99 € TTC la lettre') + ', jusqu\'à 3 versions si la première ne vous convient pas.</span> Pourquoi c\'est payant : chaque rédaction a un coût pour nous (le service d\'IA est payant). Le modèle à remplir vous-même reste gratuit.</p>';
     var ta = el('textarea', { rows: '5', placeholder: IA_EX[key] || 'Racontez votre situation : ce qui s\'est passé, les dates, les montants et ce que vous demandez.', 'aria-label': 'Votre situation' });
     var SK = 'dm_ia_sit_' + M.name, PK = 'dm_ia_pend_' + M.name;
     if (lsGet(SK)) ta.value = lsGet(SK);
@@ -599,8 +601,8 @@
         }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; });
     }
     // 29 nov 2026 : le paiement s'ouvre directement au clic (lien Gumroad), sinon Safari sur iPhone bloque la fenêtre.
-    var url = GR_IA + '?wanted=true&dm=' + encodeURIComponent(iaTok()) + '&pack=' + M.name.replace(/[^a-z-]/g, '');
-    var payA = el('a', { href: url, class: 'go ia-go ia-pay off', target: '_blank', rel: 'noopener' }, 'Payer 1,99 € et rédiger ma lettre');
+    var url = GR_IA + (PROMO ? '/LANCEMENT' : '') + '?wanted=true&dm=' + encodeURIComponent(iaTok()) + '&pack=' + M.name.replace(/[^a-z-]/g, '');
+    var payA = el('a', { href: url, class: 'go ia-go ia-pay off', target: '_blank', rel: 'noopener' }, 'Payer ' + PRIX + ' et rédiger ma lettre');
     payA.style.display = 'none'; btn.style.display = 'none';
     box.insertBefore(payA, msg);
     if (!iaAbo()) box.insertBefore(el('p', { class: 'ia-abo', style: 'font-size:.92rem;margin:8px 0 0' }, 'Ou <a href="/compte/">sans limite avec le compte</a> : 7 jours gratuits, sans pub.'), msg);
@@ -632,7 +634,7 @@
     payA.addEventListener('click', function (e) {
       if (!okText()) { e.preventDefault(); msg.textContent = 'Racontez d\'abord votre situation en quelques phrases.'; ta.focus(); return; }
       hit('paiement'); lsSet(PK, 1); lsSet('dm_ia_last', location.pathname); lsSet(SK, ta.value);
-      msg.textContent = '💳 Réglez 1,99 € dans la fenêtre Gumroad, puis revenez sur cette page : votre lettre se rédige toute seule dès que le paiement est reçu.';
+      msg.textContent = '💳 Réglez ' + PRIX + ' dans la fenêtre Gumroad, puis revenez sur cette page : votre lettre se rédige toute seule dès que le paiement est reçu.';
       if (!polling) { polling = true; poll(0); }
     });
     btn.onclick = function () {
