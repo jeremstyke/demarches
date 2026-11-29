@@ -1,4 +1,4 @@
-/* PDF Démarches - Pack dossier (28 nov 2026). Tout est préparé sur l'appareil, aucun fichier n'est envoyé.
+/* PDF Démarches - Préparer mon dossier (28 nov 2026). Tout est préparé sur l'appareil, aucun fichier n'est envoyé.
    Gratuit depuis le 29 nov 2026. */
 (function () {
   'use strict';

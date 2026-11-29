@@ -615,7 +615,7 @@
   document.querySelectorAll('[data-tool]').forEach(mount);
   document.querySelectorAll('[data-mydocs]').forEach(mountDocs);
 
-  /* ---------- 28 nov 2026 : outils partagés (Pack dossier) et newsletter ---------- */
+  /* ---------- 28 nov 2026 : outils partagés (Préparer mon dossier) et newsletter ---------- */
   window.PDFDemCore = { mergeFiles: mergeFiles, getZip: getZip, cleanName: cleanName, fmt: fmt, isPdf: isPdf, isImage: isImage };
   (function newsletter() {
     var foot = document.querySelector('footer .freres');
