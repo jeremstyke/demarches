@@ -66,7 +66,7 @@
 - [Quelle taille maximum pour les fichiers d'un dossier MDPH en ligne ?](https://pdfdemarches.fr/guides/taille-max-fichier-mdph/): MDPH en ligne : 10 Mo par fichier et 20 Mo au total, d'après les MDPH de Paris et de Haute-Garonne. Formats acceptés, pièces obligatoires, comment réduire.
 
 ## Modèles de courriers et attestations (remplis en ligne, PDF gratuit)
-- [Attestation d'hébergement à remplir](https://pdfdemarches.fr/modeles/attestation-hebergement/): Créez votre attestation d'hébergement en PDF : identités, adresse, date de début, mention sur l'honneur. Gratuit, prête à signer, rien n'est envoyé.
+- [Attestation d'hébergement : modèle gratuit à remplir](https://pdfdemarches.fr/modeles/attestation-hebergement/): Attestation d'hébergement gratuite à remplir en ligne et à télécharger en PDF. Mentions obligatoires, pièces à joindre (carte d'identité, titre de séjour, CAF), exemple de texte.
 - [Attestation sur l'honneur à remplir](https://pdfdemarches.fr/modeles/attestation-sur-l-honneur/): Modèle d'attestation sur l'honneur à remplir en 1 minute : signez avec le doigt et téléchargez le PDF. Mention légale incluse, gratuit, sans inscription.
 - [Attestation sur l'honneur de vie commune](https://pdfdemarches.fr/modeles/attestation-vie-commune/): Attestation sur l'honneur de vie commune ou de concubinage à remplir à deux, pour la CAF, une mutuelle ou un employeur. PDF gratuit à signer.
 - [Autorisation parentale](https://pdfdemarches.fr/modeles/autorisation-parentale/): Modèle d'autorisation parentale pour une sortie, une activité ou un séjour de votre enfant mineur. À remplir en ligne, PDF gratuit à signer.
