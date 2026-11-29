@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://demarches.cvlibre.com/sitemap.xml
+Sitemap: https://pdfdemarches.fr/sitemap.xml

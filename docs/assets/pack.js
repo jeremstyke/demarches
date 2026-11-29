@@ -111,7 +111,7 @@
       });
     }
     next().then(function () { return C.getZip(); }).then(function (Z) {
-      var z = new Z(), lines = ['DOSSIER ' + cur.t.toUpperCase() + ' - préparé avec PDF Démarches (demarches.cvlibre.com)', '', 'Où le déposer : ' + cur.ou, 'Règle appliquée : ' + cur.note, '', 'Pièces :'];
+      var z = new Z(), lines = ['DOSSIER ' + cur.t.toUpperCase() + ' - préparé avec PDF Démarches (pdfdemarches.fr)', '', 'Où le déposer : ' + cur.ou, 'Règle appliquée : ' + cur.note, '', 'Pièces :'];
       made.forEach(function (m) { z.file(m.name, m.bytes); lines.push('[x] ' + m.pc[1] + ' : ' + m.name + ' (' + C.fmt(m.bytes.length) + ')' + (m.ok ? '' : ' ATTENTION : encore au-dessus de la limite')); });
       cur.pieces.forEach(function (pc) { if (!(files[pc[0]] || []).length) lines.push('[ ] ' + pc[1] + (pc[2] ? ' : MANQUANTE (obligatoire)' : ' : non fournie')); });
       lines.push('', 'Vérifiez que chaque document est lisible avant de l\'envoyer. La consigne affichée par l\'organisme au moment de l\'envoi fait foi.');

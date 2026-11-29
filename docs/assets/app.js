@@ -556,7 +556,7 @@
               while (seen[n]) { n = base.replace(/(\.[a-z0-9]+)?$/i, '-' + (++k) + '$1'); }
               seen[n] = 1; z.file(n, d.buf); man.push({ file: n, name: d.name, type: d.type, date: d.date });
             });
-            z.file('mes-documents.json', JSON.stringify({ site: 'demarches.cvlibre.com', version: 1, docs: man }));
+            z.file('mes-documents.json', JSON.stringify({ site: 'pdfdemarches.fr', version: 1, docs: man }));
             return z.generateAsync({ type: 'blob' });
           }).then(function (zb) {
             var l = document.createElement('a'); l.href = URL.createObjectURL(zb);

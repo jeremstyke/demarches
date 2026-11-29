@@ -1,4 +1,4 @@
-/* 15 nov 2026 (Jeremy) : repris de CVLibre pour demarches.cvlibre.com. 12 nov 2026 (Jeremy) : consentement aux cookies publicitaires (Google AdSense). Aucune pub n'est demandée avant le choix.
+/* 15 nov 2026 (Jeremy) : repris de CVLibre pour pdfdemarches.fr. 12 nov 2026 (Jeremy) : consentement aux cookies publicitaires (Google AdSense). Aucune pub n'est demandée avant le choix.
    Refus : annonces non personnalisées. Choix gardé 6 mois. Le lien « Cookies » en bas de page rouvre la fenêtre. */
 (function () {
   try {
