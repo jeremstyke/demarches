@@ -23,6 +23,7 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Réduire un PDF à moins de 5 Mo](https://pdfdemarches.fr/compresser-pdf-5-mo/): Réduisez la taille d'un PDF à moins de 5 Mo en quelques secondes. Gratuit, sans inscription, sans envoi : le fichier reste sur votre appareil.
 - [Réduire un PDF à moins de 500 Ko](https://pdfdemarches.fr/compresser-pdf-500-ko/): Réduisez la taille d'un PDF à moins de 500 Ko en quelques secondes. Gratuit, sans inscription, sans envoi : le fichier reste sur votre appareil.
 - [Convertir HEIC en JPG](https://pdfdemarches.fr/heic-en-jpg/): Convertissez les photos HEIC de votre iPhone en JPG accepté partout, avec la taille de votre choix. Gratuit, sans installation, sans envoi.
+- [Compresser une photo ou une image](https://pdfdemarches.fr/compresser-photo/): Réduisez le poids d'une photo ou d'une image à la taille voulue (100 Ko, 200 Ko, 1 Mo...). JPG, PNG et HEIC acceptés. Gratuit, sans inscription, sans envoi.
 
 ## Par organisme
 - [Réduire un PDF ou une photo pour la CAF](https://pdfdemarches.fr/caf/): Document refusé par la CAF ? Réduisez votre PDF ou votre photo sous la limite de caf.fr (10 Mo par envoi). Gratuit, sans envoi de vos papiers.
