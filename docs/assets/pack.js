@@ -136,12 +136,6 @@
       box.appendChild(ul);
       box.appendChild(el('p', { class: 'note' }, 'Les PDF sont aussi gardés dans <a href="../mes-documents/">Mes documents</a> sur cet appareil. Le site vous demande les fichiers un par un ? Utilisez les liens ci-dessus. Vous pouvez refaire un dossier quand vous voulez.'));
       out.appendChild(box);
-      // 29 nov 2026 : pack gratuit financé par la pub, emplacement sous le résultat (une seule fois par page).
-      if (!out.querySelector('.ad-in')) {
-        var ad = el('div', { class: 'ad-in' }, '<ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8638687738606649" data-ad-slot="8709881953"></ins>');
-        out.appendChild(ad);
-        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
-      }
     }).catch(function (e) {
       console.error(e); busy = false; draw();
       out.innerHTML = '<p class="status">❌ Le dossier n\'a pas pu être préparé. Vérifiez vos fichiers et réessayez.</p>';
