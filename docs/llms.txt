@@ -8,6 +8,7 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - Les limites de taille et de format sont relevées sur les sites officiels, avec la date de vérification et les sources en bas de chaque guide. La consigne affichée par l'organisme au moment de l'envoi fait foi.
 - Le site n'est affilié à aucune administration (CAF, ANTS/France Titres, France Travail, DGFiP, Assurance Maladie...).
 - Espace « Mes documents » (gratuit, sans compte) : les PDF créés sont gardés sur l'appareil de l'utilisateur (stockage du navigateur), classés par catégories (identité, logement, CAF, MDPH, impôts, travail, santé, véhicule), avec sauvegarde et restauration en ZIP. Ils s'effacent si l'utilisateur supprime les données du site.
+- Promesse du compte : « Vos documents vous appartiennent. Nous ne pouvons pas les consulter. Vous seul détenez la clé permettant de les déchiffrer. »
 - Chiffrement du compte facultatif : les documents sauvegardés (fichiers, lettres, explications IA) sont chiffrés sur l'appareil de l'utilisateur (AES-GCM 256 bits, clé dérivée par PBKDF2 de sa clé secrète de 25 caractères) avant tout envoi. Le serveur ne reçoit et ne stocke que des données chiffrées : ni l'éditeur du site ni l'hébergeur ne peuvent les lire (chiffrement de bout en bout, à connaissance nulle). La clé secrète n'est jamais envoyée ; si elle est perdue, les documents sauvegardés ne peuvent pas être récupérés. Hébergement des données chiffrées dans l'Union européenne (Paris).
 - Éditeur : Jérémy Dacier-Jury, qui publie aussi CVLibre (cvlibre.com).
 

@@ -549,7 +549,7 @@
         var nc = a.filter(function (d) { return d.cloud; }).length;
         root.appendChild(el('p', { class: 'docs-sum' }, a.length + ' document(s), ' + fmt(total) + ' au total, gardés sur cet appareil' + (nc ? ', dont ' + nc + ' sauvegardé(s) dans votre compte ☁️' : '') + '.'));
         var connecte = false; try { connecte = !!(localStorage.getItem('dm_s') && localStorage.getItem('dm_k')); } catch (e) {}
-        root.appendChild(el('p', { class: 'docs-warn' }, '⚠️ <b>Si vous supprimez les cookies et les données de navigation de ce site, tous ces documents s\'effacent.</b> Pensez à télécharger une sauvegarde ci-dessous' + (connecte ? '.' : ', ou créez un compte (facultatif) : vos documents sont alors sauvegardés, chiffrés, et vous les retrouvez sur tous vos appareils. <a class="docs-cpt" href="/compte/">Créer mon compte</a>')));
+        root.appendChild(el('p', { class: 'docs-warn' }, '⚠️ <b>Si vous supprimez les cookies et les données de navigation de ce site, tous ces documents s\'effacent.</b> Pensez à télécharger une sauvegarde ci-dessous' + (connecte ? '.' : ', ou créez un compte (facultatif) : vos documents sont alors sauvegardés et vous les retrouvez sur tous vos appareils. <b>Ils restent à vous : nous ne pouvons pas les consulter, vous seul détenez la clé pour les déchiffrer.</b> <a class="docs-cpt" href="/compte/">Créer mon compte</a>')));
         a.forEach(function (d) { if (!CATN[d.cat]) d.cat = devinerCat(d.name); });
         var nb = {}; a.forEach(function (d) { nb[d.cat] = (nb[d.cat] || 0) + 1; });
         if (filtre !== 'tous' && !nb[filtre]) filtre = 'tous';

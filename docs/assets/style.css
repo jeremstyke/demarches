@@ -258,3 +258,4 @@ header.top .wrap{position:relative}.hd-cpt{position:absolute;top:12px;right:18px
 .docs-cats .dc.on{background:var(--ink);color:#fff;border-color:var(--ink)}.docs-cats .dc.on span{color:#D7DEE9}
 .docs-h{margin:18px 0 4px;font-size:17px}
 .d-cat{font:inherit;font-size:14px;padding:7px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;max-width:160px}
+.cpt-pub .cpt-fac b{color:var(--ink);font-size:15px}
