@@ -520,7 +520,7 @@
   }
 
 
-  /* ---------- 28 nov 2026 : Courrier rédigé par l'IA (2,99 € à l'acte, 5 rédactions pendant 24 h) ---------- */
+  /* ---------- 28 nov 2026 : Courrier rédigé par l'IA (0,99 € à l'acte, 5 rédactions pendant 24 h) ---------- */
   var IA_API = 'https://cvlibre-ai-production.up.railway.app/demarche', DM_API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-pack', GR_IA = 'https://jeremstyke.gumroad.com/l/snwwwm';
   var IA = {
     recourscaf: ['Recours amiable contre une décision de la CAF', 'Recours devant la commission de recours amiable de la Caf, dans les deux mois qui suivent la notification de la décision.'],
@@ -568,7 +568,7 @@
   function iaBlock(key, M, vals, onText) {
     var info = IA[key]; if (!info || !IA_ON) return null;
     var box = el('div', { class: 'ia-box' });
-    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">2,99 € TTC pour 5 lettres pendant 24 h.</span> Pourquoi c\'est payant : chaque rédaction a un coût pour nous (le service d\'IA est payant). Le modèle à remplir vous-même reste gratuit.</p>';
+    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">0,99 € TTC pour 5 lettres pendant 24 h.</span> Pourquoi c\'est payant : chaque rédaction a un coût pour nous (le service d\'IA est payant). Le modèle à remplir vous-même reste gratuit.</p>';
     var ta = el('textarea', { rows: '5', placeholder: IA_EX[key] || 'Racontez votre situation : ce qui s\'est passé, les dates, les montants et ce que vous demandez.', 'aria-label': 'Votre situation' });
     var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ma lettre avec l\'IA');
     var msg = el('p', { class: 'ia-m', role: 'status' });
@@ -580,15 +580,15 @@
       fetch(IA_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: iaTok(), gratuit: free, modele: M.name, titre: info[0], regle: info[1], situation: ta.value, champs: (function () { var o = {}; M.fields.forEach(function (f) { if (vals[f[0]]) o[f[1]] = vals[f[0]]; }); return o; })() }) })
         .then(function (r) { return r.json(); }).then(function (j) {
           btn.disabled = false;
-          if (j.paragraphes) { onText(j.objet, j.paragraphes); hit(free ? 'ok-gratuit' : 'ok'); if (free) { free = false; state({ paye: false, gratuit: false }); msg.textContent = '✓ Votre lettre offerte est rédigée. Relisez-la et modifiez-la ci-dessous si besoin. Pour une autre lettre : 2,99 € (5 lettres pendant 24 h), à cause du coût de l\'IA.'; return; } msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' rédaction' + (j.reste > 1 ? 's' : '') + '.' : ''); return; }
-          if (j.error === 'gratuit_fini') { hit('gratuit-refus'); free = false; state({ paye: false, gratuit: false }); msg.textContent = 'La lettre offerte a déjà été utilisée sur cet appareil (ou le quota du jour est atteint). Vous pouvez continuer pour 2,99 €.'; return; }
+          if (j.paragraphes) { onText(j.objet, j.paragraphes); hit(free ? 'ok-gratuit' : 'ok'); if (free) { free = false; state({ paye: false, gratuit: false }); msg.textContent = '✓ Votre lettre offerte est rédigée. Relisez-la et modifiez-la ci-dessous si besoin. Pour une autre lettre : 0,99 € (5 lettres pendant 24 h), à cause du coût de l\'IA.'; return; } msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' rédaction' + (j.reste > 1 ? 's' : '') + '.' : ''); return; }
+          if (j.error === 'gratuit_fini') { hit('gratuit-refus'); free = false; state({ paye: false, gratuit: false }); msg.textContent = 'La lettre offerte a déjà été utilisée sur cet appareil (ou le quota du jour est atteint). Vous pouvez continuer pour 0,99 €.'; return; }
           hit('erreur');
           msg.textContent = j.error === 'court' ? 'Racontez votre situation en quelques phrases (au moins une vingtaine de caractères).' : j.error === 'epuise' ? 'Vous avez utilisé vos 5 rédactions. Un nouvel achat en redonne 5.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré sur cet appareil.' : 'L\'IA n\'a pas pu rédiger la lettre. Réessayez dans un instant.';
         }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; });
     }
     // 29 nov 2026 : le paiement s'ouvre directement au clic (lien Gumroad), sinon Safari sur iPhone bloque la fenêtre.
     var url = GR_IA + '?wanted=true&dm=' + encodeURIComponent(iaTok()) + '&pack=' + M.name.replace(/[^a-z-]/g, '');
-    var payA = el('a', { href: url, class: 'go ia-go ia-pay gumroad-button off', target: '_blank', rel: 'noopener' }, 'Payer 2,99 € et rédiger ma lettre');
+    var payA = el('a', { href: url, class: 'go ia-go ia-pay gumroad-button off', target: '_blank', rel: 'noopener' }, 'Payer 0,99 € et rédiger ma lettre');
     payA.style.display = 'none'; btn.style.display = 'none';
     box.insertBefore(payA, msg);
     if (!window.__grLoaded) { window.__grLoaded = 1; var sc = document.createElement('script'); sc.src = 'https://gumroad.com/js/gumroad.js'; document.head.appendChild(sc); }
@@ -612,7 +612,7 @@
     payA.addEventListener('click', function (e) {
       if (!okText()) { e.preventDefault(); msg.textContent = 'Racontez d\'abord votre situation en quelques phrases.'; ta.focus(); return; }
       hit('paiement');
-      msg.textContent = '💳 Réglez 2,99 € dans la fenêtre Gumroad, puis revenez sur cette page : votre lettre se rédige toute seule dès que le paiement est reçu.';
+      msg.textContent = '💳 Réglez 0,99 € dans la fenêtre Gumroad, puis revenez sur cette page : votre lettre se rédige toute seule dès que le paiement est reçu.';
       if (!polling) { polling = true; poll(0); }
     });
     btn.onclick = function () {
