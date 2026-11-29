@@ -572,18 +572,21 @@
     var ta = el('textarea', { rows: '5', placeholder: IA_EX[key] || 'Racontez votre situation : ce qui s\'est passé, les dates, les montants et ce que vous demandez.', 'aria-label': 'Votre situation' });
     var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ma lettre avec l\'IA');
     var msg = el('p', { class: 'ia-m', role: 'status' });
-    box.appendChild(ta); box.appendChild(btn); box.appendChild(msg);
+    var chk = el('div', { class: 'ia-chk' }); chk.style.display = 'none';
+    box.appendChild(ta); box.appendChild(btn); box.appendChild(msg); box.appendChild(chk);
+    // 29 nov 2026 : points à vérifier renvoyés par l'IA (crochets à compléter, délai, pièces à joindre).
+    function showChk(l) { l = Array.isArray(l) ? l.filter(Boolean) : []; chk.style.display = l.length ? '' : 'none'; chk.innerHTML = l.length ? '<b>À vérifier avant d\'envoyer :</b><ul>' + l.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
     function hit(t) { try { window.dmHit && window.dmHit('pdf', 'courrier-ia:' + t + ':' + M.name); } catch (e) {} }
     var free = false;
     function write() {
-      msg.textContent = '⏳ L\'IA rédige votre lettre...'; btn.disabled = true; hit(free ? 'demande-gratuite' : 'demande');
+      msg.textContent = '⏳ L\'IA rédige votre lettre (environ 20 secondes)...'; btn.disabled = true; showChk([]); hit(free ? 'demande-gratuite' : 'demande');
       fetch(IA_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: iaTok(), gratuit: free, modele: M.name, titre: info[0], regle: info[1], situation: ta.value, champs: (function () { var o = {}; M.fields.forEach(function (f) { if (vals[f[0]]) o[f[1]] = vals[f[0]]; }); return o; })() }) })
         .then(function (r) { return r.json(); }).then(function (j) {
           btn.disabled = false;
-          if (j.paragraphes) { onText(j.objet, j.paragraphes); hit(free ? 'ok-gratuit' : 'ok'); if (free) { free = false; state({ paye: false, gratuit: false }); msg.textContent = '✓ Votre lettre offerte est rédigée. Relisez-la et modifiez-la ci-dessous si besoin. Pour une autre lettre : 1,99 €, à cause du coût de l\'IA.'; return; } msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' version' + (j.reste > 1 ? 's' : '') + ' si vous voulez la refaire.' : ''); return; }
+          if (j.paragraphes) { onText(j.objet, j.paragraphes); showChk(j.a_verifier); hit(free ? 'ok-gratuit' : 'ok'); if (free) { free = false; state({ paye: false, gratuit: false }); msg.textContent = '✓ Votre lettre offerte est rédigée. Relisez-la et modifiez-la ci-dessous si besoin. Pour une autre lettre : 1,99 €, à cause du coût de l\'IA.'; return; } msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' version' + (j.reste > 1 ? 's' : '') + ' si vous voulez la refaire.' : ''); return; }
           if (j.error === 'gratuit_fini') { hit('gratuit-refus'); free = false; state({ paye: false, gratuit: false }); msg.textContent = 'La lettre offerte a déjà été utilisée sur cet appareil (ou le quota du jour est atteint). Vous pouvez continuer pour 1,99 €.'; return; }
           hit('erreur');
-          msg.textContent = j.error === 'court' ? 'Racontez votre situation en quelques phrases (au moins une vingtaine de caractères).' : j.error === 'epuise' ? 'Vous avez utilisé vos 3 versions. Un nouvel achat permet une nouvelle lettre.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré sur cet appareil.' : 'L\'IA n\'a pas pu rédiger la lettre. Réessayez dans un instant.';
+          msg.textContent = j.error === 'court' ? 'Racontez votre situation en quelques phrases (au moins une vingtaine de caractères).' : j.error === 'epuise' ? 'Vous avez utilisé vos 3 versions. Un nouvel achat permet une nouvelle lettre.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré sur cet appareil.' : 'L\'IA n\'a pas pu rédiger la lettre. Cette tentative n\'est pas décomptée : réessayez dans un instant.';
         }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; });
     }
     // 29 nov 2026 : le paiement s'ouvre directement au clic (lien Gumroad), sinon Safari sur iPhone bloque la fenêtre.
