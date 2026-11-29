@@ -605,6 +605,7 @@
     var payA = el('a', { href: url, class: 'go ia-go ia-pay off', target: '_blank', rel: 'noopener' }, 'Payer ' + PRIX + ' et rédiger ma lettre');
     payA.style.display = 'none'; btn.style.display = 'none';
     box.insertBefore(payA, msg);
+    box.insertBefore(el('p', { class: 'ia-cgv', style: 'font-size:.82rem;color:#5b6475;margin:8px 0 0' }, 'En payant, vous demandez que le service soit fourni tout de suite et renoncez au droit de rétractation une fois l\'IA utilisée. <a href="/conditions-de-vente/">Conditions de vente</a>'), msg);
     if (!iaAbo()) box.insertBefore(el('p', { class: 'ia-abo', style: 'font-size:.92rem;margin:8px 0 0' }, 'Ou <a href="/compte/">sans limite avec le compte</a> : 7 jours gratuits, sans pub.'), msg);
     // 29 nov 2026 : plus de gumroad.js (il habillait le bouton avec son logo) ; le paiement s'ouvre dans un onglet et la page détecte le retour.
     var paid = false, polling = false;

@@ -35,6 +35,7 @@
     root.appendChild(el('label', { class: 'ff' }, '<span>Ou collez le texte du courrier</span>')).appendChild(ta);
     root.appendChild(el('label', { class: 'ff' }, '<span>Votre question (facultatif)</span>')).appendChild(q);
     root.appendChild(btn); root.appendChild(pay); root.appendChild(msg);
+    root.appendChild(el('p', { class: 'ia-cgv', style: 'font-size:.82rem;color:#5b6475;margin:8px 0 0' }, 'En payant, vous demandez que le service soit fourni tout de suite et renoncez au droit de rétractation une fois l\'IA utilisée. <a href="/conditions-de-vente/">Conditions de vente</a>'));
     if (!abo()) root.appendChild(el('p', { class: 'ia-abo', style: 'font-size:.92rem;margin:8px 0 0' }, 'Ou <a href="/compte/">sans limite avec le compte</a> : 7 jours gratuits, sans pub.'));
     root.appendChild(el('p', { class: 'privacy' }, '🔒 Le courrier est envoyé à notre service d\'IA uniquement pour l\'explication : il n\'est ni conservé ni revendu. Vous pouvez cacher votre nom et vos numéros avec le doigt sur la photo. ' + (PROMO ? 'Offre de lancement : 1 € TTC au lieu de 1,99 €' : '1,99 € TTC') + ', 3 explications pendant 24 h sur cet appareil.'));
     root.appendChild(out);
