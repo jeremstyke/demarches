@@ -570,7 +570,7 @@
             li.appendChild(el('span', { class: 'd-name' }, (/pdf/.test(d.type) ? '📄 ' : '🖼️ ') + d.name.replace(/</g, '&lt;') + '<small>' + fmt(d.size) + ' · ' + date + (d.cloud ? ' · ☁️ dans le compte' : '') + '</small>'));
             var sel = el('select', { class: 'd-cat', 'aria-label': 'Catégorie de ' + d.name.replace(/"/g, '') });
             CATS.forEach(function (k) { var o = el('option', { value: k[0] }, k[1]); if (k[0] === d.cat) o.selected = true; sel.appendChild(o); });
-            sel.onchange = function () { d.cat = sel.value; Docs.put(d).then(draw); };
+            sel.onchange = function () { d.cat = sel.value; d.catAt = Date.now(); Docs.put(d).then(function () { draw(); try { window.dmSyncDocs && window.dmSyncDocs(); } catch (e) {} }); };
             var dl = el('a', { class: 'dl', href: URL.createObjectURL(Docs.blob(d)), download: d.name }, 'Télécharger');
             var del = el('button', { type: 'button', class: 'del', 'aria-label': 'Supprimer' }, 'Supprimer');
             del.onclick = function () { if (confirmDel(del)) Docs.del(d.id).then(draw); };

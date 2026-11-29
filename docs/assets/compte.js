@@ -56,9 +56,9 @@
   function chiffrerBuf(key, buf) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, buf).then(function (ct) { var o = new Uint8Array(12 + ct.byteLength); o.set(iv, 0); o.set(new Uint8Array(ct), 12); return o; }); }
   function dechiffrerBuf(key, u8) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12) }, key, u8.slice(12)); }
   function aboActif() { try { var a = JSON.parse(ls('dm_abo') || 'null'); return !!(a && a.jusqu && new Date(a.jusqu) > new Date()); } catch (e) { return false; } }
-  var enCours = null;
+  var enCours = null, encore = false;
   function sync() {
-    if (enCours) return enCours;
+    if (enCours) { encore = true; return enCours; }
     var D = window.PDFDemDocs, s = ls('dm_s');
     if (!D || !s) return Promise.resolve({ up: 0, down: 0, ok: false });
     enCours = cleLocale().then(function (key) {
@@ -72,9 +72,17 @@
           var ids = {}; locaux.forEach(function (d) { ids[d.id] = 1; });
           var up = 0, down = 0, chaine = Promise.resolve();
           if (aboActif()) locaux.forEach(function (d) {
-            if (parLocal[d.id]) { if (!d.cloud) { d.cloud = parLocal[d.id].cid; chaine = chaine.then(function () { return D.put(d); }); } return; }
+            var mc = parLocal[d.id];
+            if (mc) {
+              if (!d.cloud) d.cloud = mc.cid;
+              if ((mc.c || '') !== (d.cat || '')) {
+                if ((d.catAt || 0) > (mc.u || 0)) chaine = chaine.then(function () { return chiffrer(key, { l: d.id, n: d.name, t: d.type, d: d.date, z: d.size, c: d.cat, u: d.catAt }).then(function (meta) { return api({ action: 'fichier_meta', s: s, id: mc.cid, meta: meta }); }).then(function () { return D.put(d); }); });
+                else if (mc.c) { d.cat = mc.c; d.catAt = mc.u || 0; down++; chaine = chaine.then(function () { return D.put(d); }); }
+              } else if (!d.cloud) chaine = chaine.then(function () { return D.put(d); });
+              return;
+            }
             chaine = chaine.then(function () {
-              return chiffrer(key, { l: d.id, n: d.name, t: d.type, d: d.date, z: d.size, c: d.cat }).then(function (meta) {
+              return chiffrer(key, { l: d.id, n: d.name, t: d.type, d: d.date, z: d.size, c: d.cat, u: d.catAt || 0 }).then(function (meta) {
                 return chiffrerBuf(key, d.buf).then(function (blob) {
                   return api({ action: 'fichier_envoi', s: s, meta: meta, taille: blob.byteLength }).then(function (e) {
                     if (!e.ok) return;
@@ -93,7 +101,7 @@
               return api({ action: 'fichier_lien', s: s, id: m.cid }).then(function (e) {
                 if (!e.ok) return;
                 return fetch(e.url).then(function (rp) { return rp.arrayBuffer(); }).then(function (ab) { return dechiffrerBuf(key, new Uint8Array(ab)); }).then(function (buf) {
-                  down++; return D.put({ id: m.l, name: m.n, type: m.t, size: m.z || buf.byteLength, date: m.d || Date.now(), buf: buf, cloud: m.cid, cat: m.c || (D.devinerCat ? D.devinerCat(m.n) : 'autre') });
+                  down++; return D.put({ id: m.l, name: m.n, type: m.t, size: m.z || buf.byteLength, date: m.d || Date.now(), buf: buf, cloud: m.cid, cat: m.c || (D.devinerCat ? D.devinerCat(m.n) : 'autre'), catAt: m.u || 0 });
                 });
               }).catch(function () {});
             });
@@ -101,7 +109,7 @@
           return chaine.then(function () { return { up: up, down: down, ok: true, total: nuage.length + up }; });
         });
       });
-    }).catch(function () { return { up: 0, down: 0, ok: false }; }).then(function (r) { enCours = null; return r; });
+    }).catch(function () { return { up: 0, down: 0, ok: false }; }).then(function (r) { enCours = null; if (encore) { encore = false; return sync().then(function (r2) { return { up: r.up + r2.up, down: r.down + r2.down, ok: r2.ok }; }); } return r; });
     return enCours;
   }
   function retirerFichier(cid) { var s = ls('dm_s'); if (!s || !cid) return Promise.resolve(); return api({ action: 'fichier_retirer', s: s, id: cid }); }
