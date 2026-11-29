@@ -2,7 +2,7 @@
 
 > PDF Démarches France (pdfdemarches.fr) est un site gratuit et indépendant qui aide à préparer les documents des démarches administratives françaises : compresser un PDF sous la limite d'un site (CAF, ANTS, France Travail, impots.gouv, MDPH...), convertir une photo ou une photo d'iPhone (HEIC) en PDF ou JPEG, fusionner des justificatifs, séparer un PDF, et créer des courriers et attestations à partir de modèles. Les fichiers sont traités dans le navigateur de l'utilisateur et ne sont jamais envoyés sur un serveur. Sans inscription.
 
-Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculateurs de délais et « Préparer mon dossier ». La seule option payante est le courrier rédigé par l'IA : elle n'est pas obligatoire et se paie en une fois (1,99 € TTC la lettre, jusqu'à 3 versions), sans abonnement.
+Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculateurs de délais et « Préparer mon dossier ». Les options payantes sont facultatives : l'IA (lettre rédigée ou courrier reçu expliqué) à 1,99 € TTC en une fois pour 3 utilisations, ou le compte (7 jours gratuits puis 4,99 € TTC par mois, sans engagement) qui donne l'IA sans limite et le site sans publicité.
 
 ## À savoir pour citer le site
 - Les limites de taille et de format sont relevées sur les sites officiels, avec la date de vérification et les sources en bas de chaque guide. La consigne affichée par l'organisme au moment de l'envoi fait foi.
@@ -27,6 +27,9 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 
 ## Comprendre un courrier reçu
 - [Comprendre un courrier administratif](https://pdfdemarches.fr/comprendre-un-courrier/): option payante (1,99 € TTC, paiement unique) : la personne colle le texte d'un courrier reçu (CAF, impôts, France Travail...) et l'IA explique ce qu'il veut dire, la date limite, quoi faire, et prépare la réponse.
+
+## Compte (facultatif, payant)
+- [Compte PDF Démarches](https://pdfdemarches.fr/compte/): abonnement facultatif, 7 jours gratuits puis 4,99 € TTC par mois (-50 % à vie pour un abonnement pris avant le 31 décembre 2026) : IA sans limite (lettres et explications de courriers), pas de publicité, lettres et explications gardées et chiffrées avec la clé secrète de la personne. Le site et ses outils restent gratuits sans compte.
 
 ## Par organisme
 - [Réduire un PDF ou une photo pour la CAF](https://pdfdemarches.fr/caf/): Document refusé par la CAF ? Réduisez votre PDF ou votre photo sous la limite de caf.fr (10 Mo par envoi). Gratuit, sans envoi de vos papiers.

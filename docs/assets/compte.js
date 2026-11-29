@@ -1,0 +1,173 @@
+/* PDF Démarches : compte payant (29 nov 2026). Connexion par code e-mail, clé secrète gardée par la personne.
+   Les lettres et explications gardées sont chiffrées ici, sur l'appareil (AES-GCM, clé dérivée de la clé secrète) : le serveur ne voit que du texte chiffré. */
+(function () {
+  'use strict';
+  var API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-compte';
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function b64(buf) { var s = '', a = new Uint8Array(buf); for (var i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
+  function unb64(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function api(o) { return fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, raison: 'reseau' }; }); }
+  function norm(k) { return String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function derive(secret, sel) {
+    return crypto.subtle.importKey('raw', enc.encode(norm(secret)), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(sel), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+    });
+  }
+  function cleLocale() { var r = ls('dm_k'); if (!r) return Promise.resolve(null); return crypto.subtle.importKey('raw', unb64(r), 'AES-GCM', false, ['encrypt', 'decrypt']).catch(function () { return null; }); }
+  function chiffrer(key, obj) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(JSON.stringify(obj))).then(function (ct) { return { iv: b64(iv), ct: b64(ct) }; }); }
+  function dechiffrer(key, d) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(d.iv) }, key, unb64(d.ct)).then(function (p) { return JSON.parse(dec.decode(p)); }); }
+  function nouvelleCle() { var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = crypto.getRandomValues(new Uint8Array(25)), s = ''; for (var i = 0; i < 25; i++) { if (i && i % 5 === 0) s += '-'; s += A[a[i] % 32]; } return s; }
+  function memoAbo(c) { if (c && c.abonne && c.ia_tok) ls('dm_abo', JSON.stringify({ jusqu: c.jusqu, ia_tok: c.ia_tok })); else ls('dm_abo', null); }
+  // Appelé par les pages (lettre IA, explication) : garde une copie chiffrée si la personne est abonnée et a sa clé sur cet appareil.
+  function garder(kind, obj) {
+    var s = ls('dm_s'); if (!s || !ls('dm_abo')) return Promise.resolve(false);
+    return cleLocale().then(function (key) { if (!key) return false; obj.date = new Date().toISOString(); return chiffrer(key, obj).then(function (d) { return api({ action: 'garder', s: s, kind: kind, data: d }).then(function (j) { return !!j.ok; }); }); });
+  }
+  window.DMC = { garder: garder };
+
+  /* ---------- Page /compte/ ---------- */
+  var root = document.querySelector('[data-compte]'); if (!root) return;
+  function el(t, a, h) { var e = document.createElement(t); if (a) Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); if (h != null) e.innerHTML = h; return e; }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function jour(d) { try { return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
+  function hit(t) { try { window.dmHit && window.dmHit('pdf', 'compte:' + t); } catch (e) {} }
+  var C = null, emailEnCours = '';
+
+  function vueConnexion() {
+    root.innerHTML = '';
+    var f = el('div', { class: 'cpt-card' });
+    f.innerHTML = '<h2>Se connecter ou créer son compte</h2><p>Indiquez votre adresse e-mail : nous vous envoyons un code à 6 chiffres. Pas de mot de passe à retenir.</p>';
+    var em = el('input', { type: 'email', autocomplete: 'email', placeholder: 'votre@adresse.fr', 'aria-label': 'Adresse e-mail', class: 'cpt-in' });
+    var nl = el('label', { class: 'cpt-chk' }); var cb = el('input', { type: 'checkbox' }); nl.appendChild(cb); nl.appendChild(el('span', null, 'Je veux recevoir les nouveautés du site et les infos utiles sur les administrations (2 e-mails par mois au plus, désinscription en un clic).'));
+    var go = el('button', { type: 'button', class: 'go' }, 'Recevoir mon code'), m = el('p', { class: 'cpt-m', role: 'status' });
+    f.appendChild(em); f.appendChild(nl); f.appendChild(go); f.appendChild(m); root.appendChild(f);
+    go.onclick = function () {
+      var v = em.value.trim(); if (!/^\S+@\S+\.\S+$/.test(v)) { m.textContent = 'Adresse e-mail invalide.'; return; }
+      go.disabled = true; m.textContent = '⏳ Envoi du code...';
+      api({ action: 'code', email: v }).then(function (j) {
+        go.disabled = false;
+        if (!j.ok) { m.textContent = j.raison === 'limite' ? 'Trop de demandes, réessayez dans une heure.' : 'Le code n\'a pas pu être envoyé, réessayez.'; return; }
+        emailEnCours = v; hit('code'); vueCode(cb.checked);
+      });
+    };
+  }
+  function vueCode(newsletter) {
+    root.innerHTML = '';
+    var f = el('div', { class: 'cpt-card' });
+    f.innerHTML = '<h2>Entrez votre code</h2><p>Nous avons envoyé un code à <b>' + esc(emailEnCours) + '</b>. Pensez à regarder dans les indésirables.</p>';
+    var c = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '123456', 'aria-label': 'Code reçu par e-mail', class: 'cpt-in cpt-code' });
+    var go = el('button', { type: 'button', class: 'go' }, 'Me connecter'), m = el('p', { class: 'cpt-m', role: 'status' }), back = el('button', { type: 'button', class: 'cpt-lien' }, 'Changer d\'adresse');
+    f.appendChild(c); f.appendChild(go); f.appendChild(m); f.appendChild(back); root.appendChild(f); c.focus();
+    back.onclick = vueConnexion;
+    go.onclick = function () {
+      go.disabled = true; m.textContent = '⏳ Vérification...';
+      api({ action: 'verifier', email: emailEnCours, code: c.value, newsletter: !!newsletter }).then(function (j) {
+        go.disabled = false;
+        if (!j.ok) { m.textContent = j.raison === 'expire' ? 'Code expiré, demandez-en un nouveau.' : j.raison === 'essais' ? 'Trop d\'essais, demandez un nouveau code.' : 'Code incorrect.'; return; }
+        ls('dm_s', j.s); C = j.compte; memoAbo(C); hit(j.nouveau ? 'cree' : 'connexion'); suite();
+      });
+    };
+  }
+  function suite() {
+    if (!C) return vueConnexion();
+    if (!C.verif) return vueNouvelleCle(false);
+    cleLocale().then(function (k) { if (!k) vueEntrerCle(); else vueCompte(k); });
+  }
+  function vueNouvelleCle(remplacer) {
+    root.innerHTML = '';
+    var cle = nouvelleCle(), f = el('div', { class: 'cpt-card' });
+    f.innerHTML = '<h2>' + (remplacer ? 'Nouvelle clé secrète' : 'Votre clé secrète') + '</h2><p>Elle chiffre vos lettres et explications gardées : <b>personne d\'autre que vous ne peut les lire, pas même nous</b>. Notez-la ou téléchargez-la. Elle vous sera demandée sur un nouvel appareil.</p>'
+      + (remplacer ? '<p class="cpt-alerte">Attention : créer une nouvelle clé efface définitivement les documents gardés avec l\'ancienne.</p>' : '')
+      + '<p class="cpt-cle">' + cle + '</p>';
+    var r = el('div', { class: 'cpt-row' }), cp = el('button', { type: 'button', class: 'cpt-sec' }, 'Copier'), dl = el('button', { type: 'button', class: 'cpt-sec' }, 'Télécharger');
+    r.appendChild(cp); r.appendChild(dl); f.appendChild(r);
+    var ok = el('label', { class: 'cpt-chk' }); var cb = el('input', { type: 'checkbox' }); ok.appendChild(cb); ok.appendChild(el('span', null, 'J\'ai noté ma clé. Je sais que si je la perds, mes documents gardés sont perdus.'));
+    var go = el('button', { type: 'button', class: 'go' }, 'Continuer'), m = el('p', { class: 'cpt-m', role: 'status' });
+    f.appendChild(ok); f.appendChild(go); f.appendChild(m); root.appendChild(f);
+    cp.onclick = function () { try { navigator.clipboard.writeText(cle).then(function () { cp.textContent = '✓ Copiée'; }); } catch (e) {} };
+    dl.onclick = function () { var a = el('a', { href: URL.createObjectURL(new Blob(['Clé secrète PDF Démarches (compte ' + C.email + ') :\n' + cle + '\n\nGardez-la en lieu sûr : sans elle, vos documents gardés ne peuvent pas être lus.\n'], { type: 'text/plain' })), download: 'cle-pdf-demarches.txt' }); document.body.appendChild(a); a.click(); a.remove(); };
+    go.onclick = function () {
+      if (!cb.checked) { m.textContent = 'Cochez la case pour confirmer que vous avez noté votre clé.'; return; }
+      go.disabled = true; m.textContent = '⏳ Préparation...';
+      var sel = b64(crypto.getRandomValues(new Uint8Array(16)));
+      derive(cle, sel).then(function (key) {
+        return chiffrer(key, { ok: 'pdfdemarches' }).then(function (v) { return api({ action: 'cle', s: ls('dm_s'), sel: sel, verif: v, remplacer: !!remplacer }); }).then(function (j) {
+          if (!j.ok) { go.disabled = false; m.textContent = 'Erreur, réessayez.'; return; }
+          return crypto.subtle.exportKey('raw', key).then(function (raw) { ls('dm_k', b64(raw)); C = j.compte; hit('cle'); vueCompte(key); });
+        });
+      });
+    };
+  }
+  function vueEntrerCle() {
+    root.innerHTML = '';
+    var f = el('div', { class: 'cpt-card' });
+    f.innerHTML = '<h2>Entrez votre clé secrète</h2><p>Pour lire vos documents gardés sur cet appareil.</p>';
+    var k = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', 'aria-label': 'Clé secrète', class: 'cpt-in' });
+    var go = el('button', { type: 'button', class: 'go' }, 'Valider'), m = el('p', { class: 'cpt-m', role: 'status' }), perdu = el('button', { type: 'button', class: 'cpt-lien' }, 'Clé perdue ? Créer une nouvelle clé (efface les documents gardés)'), plus = el('button', { type: 'button', class: 'cpt-lien' }, 'Continuer sans ma clé');
+    f.appendChild(k); f.appendChild(go); f.appendChild(m); f.appendChild(plus); f.appendChild(perdu); root.appendChild(f);
+    perdu.onclick = function () { vueNouvelleCle(true); };
+    plus.onclick = function () { vueCompte(null); };
+    go.onclick = function () {
+      go.disabled = true; m.textContent = '⏳ Vérification...';
+      derive(k.value, C.sel).then(function (key) {
+        return dechiffrer(key, C.verif).then(function (o) {
+          if (!o || o.ok !== 'pdfdemarches') throw 0;
+          return crypto.subtle.exportKey('raw', key).then(function (raw) { ls('dm_k', b64(raw)); vueCompte(key); });
+        });
+      }).catch(function () { go.disabled = false; m.textContent = 'Cette clé ne correspond pas. Vérifiez les lettres et les chiffres.'; });
+    };
+  }
+  function vueCompte(key) {
+    root.innerHTML = '';
+    var lanc = Date.now() < Date.parse('2027-01-01T00:00:00+01:00');
+    var h = '<div class="cpt-card"><p class="cpt-email">Connecté avec <b>' + esc(C.email) + '</b></p>';
+    if (C.abonne) h += '<p class="cpt-ok">✓ Abonnement actif jusqu\'au ' + jour(C.jusqu) + ' (renouvelé automatiquement chaque mois)</p><ul class="cpt-av"><li>L\'IA sans limite : lettres et explications de courriers</li><li>Pas de publicité sur le site</li><li>Vos lettres et explications gardées ici</li></ul><p><a href="' + esc(C.gerer) + '" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a></p>';
+    else h += '<h2>Passez au compte complet</h2><ul class="cpt-av"><li><b>L\'IA sans limite</b> : toutes vos lettres rédigées et tous vos courriers expliqués, sans payer à chaque fois</li><li><b>Pas de publicité</b> sur le site</li><li><b>Vos documents gardés</b> et lisibles par vous seul, sur tous vos appareils</li></ul>'
+      + '<p class="cpt-prix"><b>7 jours gratuits</b>, puis ' + (lanc ? '<s>4,99 €</s> <b>2,49 € TTC par mois</b>' : '<b>4,99 € TTC par mois</b>') + '. Sans engagement, résiliable à tout moment.</p>'
+      + (lanc ? '<p class="cpt-lanc">🎉 Offre de lancement : <b>-50 % à vie</b> pour tout abonnement pris avant le 31 décembre (code LANCEMENT, déjà appliqué). Le prix réduit reste le vôtre tant que vous gardez l\'abonnement.</p>' : '')
+      + '<p><a class="go" id="cpt-abo" href="' + esc(C.sabonner) + '" target="_blank" rel="noopener">Commencer mes 7 jours gratuits</a></p><p class="cpt-petit">Le paiement se fait sur Gumroad. Utilisez de préférence la même adresse e-mail. Revenez ensuite sur cette page : votre compte se met à jour tout seul.</p>';
+    h += '<label class="cpt-chk"><input type="checkbox" id="cpt-nl"' + (C.lettre ? ' checked' : '') + '><span>Recevoir les nouveautés du site et les infos utiles sur les administrations</span></label></div>';
+    h += '<div class="cpt-card"><h2>Mes documents gardés</h2><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Avec le compte complet, chaque lettre rédigée et chaque courrier expliqué par l\'IA est gardé ici automatiquement.</p>') + '</div></div>';
+    h += '<div class="cpt-card cpt-bas"><button type="button" class="cpt-sec" id="cpt-out">Se déconnecter</button> <button type="button" class="cpt-danger" id="cpt-del">Supprimer mon compte</button><p class="cpt-m" id="cpt-dm" role="status"></p></div>';
+    root.innerHTML = h;
+    var ab = document.getElementById('cpt-abo'); if (ab) ab.onclick = function () { hit('abonnement'); ls('dm_abo_att', String(Date.now())); };
+    document.getElementById('cpt-nl').onchange = function (e) { api({ action: 'lettre', s: ls('dm_s'), oui: e.target.checked }); };
+    var kb = document.getElementById('cpt-k'); if (kb) kb.onclick = vueEntrerCle;
+    document.getElementById('cpt-out').onclick = function () { ['dm_s', 'dm_k', 'dm_abo'].forEach(function (k) { ls(k, null); }); C = null; vueConnexion(); };
+    var del = document.getElementById('cpt-del'), arm = false;
+    del.onclick = function () {
+      var dm = document.getElementById('cpt-dm');
+      if (!arm) { arm = true; del.textContent = 'Confirmer la suppression définitive'; dm.textContent = 'Tout sera effacé : compte et documents gardés.' + (C.abonne ? ' Pensez aussi à résilier votre abonnement sur Gumroad (lien ci-dessus), sinon il continue.' : ''); return; }
+      api({ action: 'supprimer_compte', s: ls('dm_s') }).then(function (j) { if (j.ok) { ['dm_s', 'dm_k', 'dm_abo'].forEach(function (k) { ls(k, null); }); C = null; root.innerHTML = '<div class="cpt-card"><p>✓ Votre compte et vos données ont été supprimés.</p></div>'; hit('supprime'); } });
+    };
+    if (key && (C.abonne || C.nb)) liste(key);
+  }
+  function liste(key) {
+    var box = document.getElementById('cpt-liste');
+    api({ action: 'liste', s: ls('dm_s') }).then(function (j) {
+      if (!j.ok) { box.innerHTML = '<p>Impossible de charger vos documents.</p>'; return; }
+      if (!j.items.length) { box.innerHTML = '<p>Aucun document pour l\'instant. Vos prochaines lettres et explications IA seront gardées ici.</p>'; return; }
+      box.innerHTML = '';
+      j.items.forEach(function (it) {
+        var d = el('details', { class: 'cpt-doc' }); box.appendChild(d);
+        dechiffrer(key, it.data).then(function (o) {
+          var titre = it.kind === 'explication' ? '📩 ' + (o.type || 'Courrier expliqué') : '✉️ ' + (o.titre || 'Lettre');
+          var txt = it.kind === 'explication' ? [o.resume, (o.points || []).map(function (x) { return '- ' + x; }).join('\n'), (o.a_faire || []).map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'), o.reponse ? 'Réponse proposée :\n' + (o.reponse.objet ? 'Objet : ' + o.reponse.objet + '\n\n' : '') + o.reponse.paragraphes.join('\n\n') : ''].filter(Boolean).join('\n\n') : (o.objet ? 'Objet : ' + o.objet + '\n\n' : '') + (o.texte || '');
+          d.innerHTML = '<summary><b>' + esc(titre) + '</b><span>' + jour(o.date || it.created_at) + '</span></summary><textarea rows="12" readonly>' + esc(txt) + '</textarea>';
+          var r = el('div', { class: 'cpt-row' }), cp = el('button', { type: 'button', class: 'cpt-sec' }, 'Copier'), rm = el('button', { type: 'button', class: 'cpt-sec' }, 'Supprimer');
+          r.appendChild(cp); r.appendChild(rm); d.appendChild(r);
+          cp.onclick = function () { try { navigator.clipboard.writeText(txt).then(function () { cp.textContent = '✓ Copié'; }); } catch (e) {} };
+          rm.onclick = function () { api({ action: 'retirer', s: ls('dm_s'), id: it.id }).then(function () { d.remove(); }); };
+        }).catch(function () { d.innerHTML = '<summary>Document illisible avec cette clé</summary>'; });
+      });
+    });
+  }
+  function rafraichir() { var s = ls('dm_s'); if (!s) return Promise.resolve(null); return api({ action: 'moi', s: s }).then(function (j) { if (!j.ok) { if (j.raison === 'session') ['dm_s', 'dm_abo'].forEach(function (k) { ls(k, null); }); return null; } memoAbo(j.compte); return j.compte; }); }
+  // Retour de Gumroad : on revérifie l'abonnement quand la page revient au premier plan.
+  function retour() { if (document.visibilityState === 'hidden' || !ls('dm_abo_att') || !C || C.abonne) return; rafraichir().then(function (c) { if (c && c.abonne) { ls('dm_abo_att', null); C = c; suite(); } }); }
+  document.addEventListener('visibilitychange', retour); window.addEventListener('focus', retour);
+  setInterval(function () { if (ls('dm_abo_att') && Date.now() - +ls('dm_abo_att') < 1800e3) retour(); }, 5000);
+  root.innerHTML = '<div class="cpt-card"><p>Chargement...</p></div>';
+  rafraichir().then(function (c) { C = c; suite(); });
+})();

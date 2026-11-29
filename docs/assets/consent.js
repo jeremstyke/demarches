@@ -2,6 +2,13 @@
    Refus : annonces non personnalisées. Choix gardé 6 mois. Le lien « Cookies » en bas de page rouvre la fenêtre. */
 (function () {
   try {
+    // 29 nov 2026 : abonnés du compte PDF Démarches : pas de publicité (les demandes d'annonces restent en pause, pas de fenêtre cookies).
+    var abo = false; try { var ab = JSON.parse(localStorage.getItem("dm_abo") || "null"); abo = !!(ab && ab.jusqu && Date.parse(ab.jusqu) > Date.now()); } catch (e) {}
+    window.dmAbonne = abo;
+    // Garde une copie chiffrée d'une lettre ou d'une explication IA dans le compte (chargé seulement si la personne est connectée).
+    window.dmGarder = function (kind, obj) { try { if (!localStorage.getItem("dm_s") || !localStorage.getItem("dm_k") || !abo) return; } catch (e) { return; }
+      function go() { if (window.DMC) window.DMC.garder(kind, obj); }
+      if (window.DMC) return go(); var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=1"; sc.onload = go; document.head.appendChild(sc); };
     var K = "pdfdem.consent", c = null;
     try { var v = JSON.parse(localStorage.getItem(K) || "null"); if (v && v.t && Date.now() - v.t < 15552000000) c = v.v; } catch (e) {}
     var A = window.adsbygoogle = window.adsbygoogle || [];
@@ -24,11 +31,16 @@
     }
     window.cvlCookies = show;
     function foot() {
+      // 29 nov 2026 : lien « Mon compte » à côté de « Cookies » ; pour un abonné, le lien Cookies disparaît (pas de pub).
+      var ck = Array.prototype.filter.call(document.querySelectorAll("footer a"), function (x) { return /cvlCookies/.test(x.getAttribute("onclick") || ""); })[0];
+      if (ck && !document.getElementById("dm-cpt")) { var mc = document.createElement("a"); mc.href = "/compte/"; mc.id = "dm-cpt"; mc.textContent = "Mon compte"; ck.parentNode.insertBefore(mc, ck); ck.parentNode.insertBefore(document.createTextNode(" "), ck); if (abo) ck.style.display = "none"; return; }
       var n = document.querySelector('.foot nav'); if (!n || document.getElementById("cvl-ckl")) return;
+      var m = document.createElement("a"); m.href = "/compte/"; m.textContent = "Mon compte"; n.appendChild(m);
+      if (abo) return;
       var a = document.createElement("a"); a.href = "#"; a.id = "cvl-ckl"; a.textContent = "Cookies";
       a.onclick = function (e) { e.preventDefault(); show(); }; n.appendChild(a);
     }
-    function init() { try { foot(); } catch (e) {} if (c) apply(c); else show(); }
+    function init() { try { foot(); } catch (e) {} if (abo) return; if (c) apply(c); else show(); }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   } catch (e) {}
 })();

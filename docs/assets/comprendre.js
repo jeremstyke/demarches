@@ -9,7 +9,8 @@
   function lsGet(k) { try { var o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && Date.now() - o.at < 1728e5) return o.v; } catch (e) {} return null; }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify({ at: Date.now(), v: v })); } catch (e) {} }
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
-  function tok() { var t = null; try { t = localStorage.getItem('dm_ia_t'); } catch (e) {} if (!t || !/^[A-Za-z0-9]{20,64}$/.test(t)) { var a = new Uint8Array(16); crypto.getRandomValues(a); t = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(36)).slice(-2); }).join('').replace(/[^a-z0-9]/g, 'x'); try { localStorage.setItem('dm_ia_t', t); } catch (e) {} } return t; }
+  function abo() { try { var o = JSON.parse(localStorage.getItem('dm_abo') || 'null'); if (o && o.ia_tok && Date.parse(o.jusqu) > Date.now()) return o.ia_tok; } catch (e) {} return null; }
+  function tok() { var ab = abo(); if (ab) return ab; var t = null; try { t = localStorage.getItem('dm_ia_t'); } catch (e) {} if (!t || !/^[A-Za-z0-9]{20,64}$/.test(t)) { var a = new Uint8Array(16); crypto.getRandomValues(a); t = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(36)).slice(-2); }).join('').replace(/[^a-z0-9]/g, 'x'); try { localStorage.setItem('dm_ia_t', t); } catch (e) {} } return t; }
   function check() { return fetch(DM_API + '?p=courrier&t=' + encodeURIComponent(tok()), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { paye: false }; }); }
   // Pièces jointes gardées sur l'appareil (IndexedDB) pour survivre au passage par Gumroad.
   function idb() { return new Promise(function (res, rej) { try { var r = indexedDB.open('dm_cmp', 1); r.onupgradeneeded = function () { r.result.createObjectStore('f'); }; r.onsuccess = function () { res(r.result); }; r.onerror = rej; } catch (e) { rej(e); } }); }
@@ -33,6 +34,7 @@
     root.appendChild(el('label', { class: 'ff' }, '<span>Ou collez le texte du courrier</span>')).appendChild(ta);
     root.appendChild(el('label', { class: 'ff' }, '<span>Votre question (facultatif)</span>')).appendChild(q);
     root.appendChild(btn); root.appendChild(pay); root.appendChild(msg);
+    if (!abo()) root.appendChild(el('p', { class: 'ia-abo', style: 'font-size:.92rem;margin:8px 0 0' }, 'Ou <a href="/compte/">sans limite avec le compte</a> : 7 jours gratuits, sans pub.'));
     root.appendChild(el('p', { class: 'privacy' }, '🔒 Le courrier est envoyé à notre service d\'IA uniquement pour l\'explication : il n\'est ni conservé ni revendu. Vous pouvez cacher votre nom et vos numéros avec le doigt sur la photo. 1,99 € TTC, jusqu\'à 3 explications ou lettres pendant 24 h sur cet appareil.'));
     root.appendChild(out);
     btn.style.display = 'none';
@@ -58,7 +60,7 @@
       paid = !!(j.paye && j.reste > 0);
       btn.style.display = paid ? '' : 'none'; pay.style.display = paid ? 'none' : '';
       if (j.paye && !j.reste) msg.textContent = 'Vous avez utilisé vos 3 utilisations. Un nouvel achat en redonne 3.';
-      else if (paid) msg.textContent = 'Il vous reste ' + j.reste + ' utilisation' + (j.reste > 1 ? 's' : '') + '.';
+      else if (paid && !j.abonne) msg.textContent = 'Il vous reste ' + j.reste + ' utilisation' + (j.reste > 1 ? 's' : '') + '.';
     }
     function li(a) { return a && a.length ? '<ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
     function show(r) {
@@ -88,7 +90,7 @@
       fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: tok(), texte: ta.value, question: q.value, images: pj.images, pdf: pj.pdf }) })
         .then(function (r) { return r.json(); }).then(function (j) {
           btn.disabled = false; lsDel(PK);
-          if (j.resume) { lsSet(RK, j); show(j); hit(j.hors_sujet ? 'hors-sujet' : 'ok'); state({ paye: true, reste: j.reste }); if (j.hors_sujet) msg.textContent = 'Cette utilisation ne vous a pas été décomptée.'; return; }
+          if (j.resume) { lsSet(RK, j); show(j); if (!j.hors_sujet) try { window.dmGarder && window.dmGarder('explication', j); } catch (e) {} hit(j.hors_sujet ? 'hors-sujet' : 'ok'); state({ paye: true, reste: j.reste }); if (j.hors_sujet) msg.textContent = 'Cette utilisation ne vous a pas été décomptée.'; return; }
           hit('erreur');
           msg.textContent = j.error === 'court' ? 'Ajoutez une photo du courrier ou collez son texte.' : j.error === 'epuise' ? 'Vous avez utilisé vos 3 utilisations. Un nouvel achat en redonne 3.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré (24 h).' : 'Le service est momentanément indisponible, réessayez dans une minute : rien n\'a été décompté.';
           check().then(state);
