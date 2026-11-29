@@ -31,3 +31,14 @@
   }, true);
   // 28 nov 2026 (Jeremy) : plus d encart NordVPN sur PDF Démarches (assets/partner.js n est plus chargé)
 })();
+
+/* 29 nov 2026 : après un paiement Gumroad, bandeau pour revenir à la lettre commencée. */
+(function () {
+  try {
+    var o = JSON.parse(localStorage.getItem('dm_ia_last') || 'null'); if (!o || Date.now() - o.at > 36e5 || !/^\/[a-z0-9\/-]*$/.test(o.v) || o.v === location.pathname) return;
+    var pend = false; for (var i = 0; i < localStorage.length; i++) if (/^dm_ia_pend_/.test(localStorage.key(i))) pend = true;
+    if (!pend) return;
+    function show() { var b = document.createElement('div'); b.setAttribute('style', 'position:sticky;top:0;z-index:50;background:#17784A;color:#fff;padding:12px 16px;text-align:center;font:600 16px/1.4 Arial,sans-serif'); b.innerHTML = 'Votre paiement est pris en compte. <a href="' + o.v + '" style="color:#fff;text-decoration:underline">Revenir à ma lettre</a>'; document.body.insertBefore(b, document.body.firstChild); }
+    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+  } catch (e) {}
+})();

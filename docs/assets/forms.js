@@ -561,6 +561,10 @@
     congeparental: 'Exemple : mon fils est né le 2 octobre. Je veux passer à 24 heures par semaine du 1er février au 31 décembre, dans le cadre du congé parental.',
     reclamationimpots: 'Exemple : sur mon avis d\'impôt 2026, les frais de garde de ma fille à la crèche (2 400 euros) n\'ont pas été pris en compte alors que je les avais déclarés.'
   };
+  // 29 nov 2026 : brouillon gardé sur l'appareil (48 h) pour retrouver sa lettre après le paiement Gumroad.
+  function lsGet(k) { try { var o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && Date.now() - o.at < 1728e5) return o.v; } catch (e) {} return null; }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify({ at: Date.now(), v: v })); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
   function iaTok() { var t = null; try { t = localStorage.getItem('dm_ia_t'); } catch (e) {} if (!t || !/^[A-Za-z0-9]{20,64}$/.test(t)) { var a = new Uint8Array(16); crypto.getRandomValues(a); t = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(36)).slice(-2); }).join('').replace(/[^a-z0-9]/gi, '').slice(0, 28); try { localStorage.setItem('dm_ia_t', t); } catch (e) {} } return t; }
   function iaCheck() { return fetch(DM_API + '?p=courrier&t=' + encodeURIComponent(iaTok()), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { paye: false }; }); }
   // 28 nov 2026 : ouvert (clé IA réparée). Passer IA_ON à false pour masquer le bouton IA.
@@ -570,6 +574,9 @@
     var box = el('div', { class: 'ia-box' });
     box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">1,99 € TTC la lettre, jusqu\'à 3 versions si la première ne vous convient pas.</span> Pourquoi c\'est payant : chaque rédaction a un coût pour nous (le service d\'IA est payant). Le modèle à remplir vous-même reste gratuit.</p>';
     var ta = el('textarea', { rows: '5', placeholder: IA_EX[key] || 'Racontez votre situation : ce qui s\'est passé, les dates, les montants et ce que vous demandez.', 'aria-label': 'Votre situation' });
+    var SK = 'dm_ia_sit_' + M.name, PK = 'dm_ia_pend_' + M.name;
+    if (lsGet(SK)) ta.value = lsGet(SK);
+    ta.addEventListener('input', function () { lsSet(SK, ta.value); });
     var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ma lettre avec l\'IA');
     var msg = el('p', { class: 'ia-m', role: 'status' });
     var chk = el('div', { class: 'ia-chk' }); chk.style.display = 'none';
@@ -583,7 +590,7 @@
       fetch(IA_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: iaTok(), gratuit: free, modele: M.name, titre: info[0], regle: info[1], situation: ta.value, champs: (function () { var o = {}; M.fields.forEach(function (f) { if (vals[f[0]]) o[f[1]] = vals[f[0]]; }); return o; })() }) })
         .then(function (r) { return r.json(); }).then(function (j) {
           btn.disabled = false;
-          if (j.paragraphes) { onText(j.objet, j.paragraphes); showChk(j.a_verifier); hit(free ? 'ok-gratuit' : 'ok'); if (free) { free = false; state({ paye: false, gratuit: false }); msg.textContent = '✓ Votre lettre offerte est rédigée. Relisez-la et modifiez-la ci-dessous si besoin. Pour une autre lettre : 1,99 €, à cause du coût de l\'IA.'; return; } msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' version' + (j.reste > 1 ? 's' : '') + ' si vous voulez la refaire.' : ''); return; }
+          if (j.paragraphes) { lsDel(PK); onText(j.objet, j.paragraphes); showChk(j.a_verifier); hit(free ? 'ok-gratuit' : 'ok'); if (free) { free = false; state({ paye: false, gratuit: false }); msg.textContent = '✓ Votre lettre offerte est rédigée. Relisez-la et modifiez-la ci-dessous si besoin. Pour une autre lettre : 1,99 €, à cause du coût de l\'IA.'; return; } msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' version' + (j.reste > 1 ? 's' : '') + ' si vous voulez la refaire.' : ''); return; }
           if (j.error === 'gratuit_fini') { hit('gratuit-refus'); free = false; state({ paye: false, gratuit: false }); msg.textContent = 'La lettre offerte a déjà été utilisée sur cet appareil (ou le quota du jour est atteint). Vous pouvez continuer pour 1,99 €.'; return; }
           hit('erreur');
           msg.textContent = j.error === 'court' ? 'Racontez votre situation en quelques phrases (au moins une vingtaine de caractères).' : j.error === 'epuise' ? 'Vous avez utilisé vos 3 versions. Un nouvel achat permet une nouvelle lettre.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré sur cet appareil.' : 'L\'IA n\'a pas pu rédiger la lettre. Cette tentative n\'est pas décomptée : réessayez dans un instant.';
@@ -606,15 +613,22 @@
     }
     function okText() { return ta.value.trim().length >= 20; }
     ta.addEventListener('input', function () { payA.classList.toggle('off', !okText()); });
-    iaCheck().then(state); hit('vue');
+    payA.classList.toggle('off', !okText());
+    iaCheck().then(function (j) {
+      state(j);
+      if (lsGet(PK) && j.paye && j.reste > 0 && okText()) { hit('paye'); msg.textContent = '✓ Paiement reçu. Votre lettre se rédige...'; write(); }
+      else if (lsGet(PK) && !(j.paye && j.reste > 0)) { msg.textContent = '⏳ Paiement en cours de vérification...'; if (!polling) { polling = true; poll(0); } }
+    }); hit('vue');
+    function quick() { if (polling && document.visibilityState !== 'hidden') iaCheck().then(function (j) { if (polling && j.paye && j.reste > 0) { polling = false; state(j); hit('paye'); write(); } }); }
+    document.addEventListener('visibilitychange', quick); window.addEventListener('focus', quick);
     var tape = false; ta.addEventListener('input', function () { if (!tape) { tape = true; hit('saisie'); } });
     function poll(n) {
-      if (n > 225) { polling = false; msg.textContent = 'Paiement non reçu pour l\'instant. Si vous avez payé, rechargez la page.'; return; }
+      if (n > 225) { polling = false; lsDel(PK); msg.textContent = 'Paiement non reçu pour l\'instant. Si vous avez payé, rechargez la page.'; return; }
       iaCheck().then(function (j) { if (j.paye && j.reste > 0) { polling = false; state(j); hit('paye'); write(); } else setTimeout(function () { poll(n + 1); }, 4000); });
     }
     payA.addEventListener('click', function (e) {
       if (!okText()) { e.preventDefault(); msg.textContent = 'Racontez d\'abord votre situation en quelques phrases.'; ta.focus(); return; }
-      hit('paiement');
+      hit('paiement'); lsSet(PK, 1); lsSet('dm_ia_last', location.pathname); lsSet(SK, ta.value);
       msg.textContent = '💳 Réglez 1,99 € dans la fenêtre Gumroad, puis revenez sur cette page : votre lettre se rédige toute seule dès que le paiement est reçu.';
       if (!polling) { polling = true; poll(0); }
     });
@@ -629,7 +643,7 @@
   function mount(root) {
     var key = root.getAttribute('data-form'), M = F[key], vals = {}, iaObj = null;
     var iaEdit = el('textarea', { class: 'ia-edit', rows: '12', 'aria-label': 'Texte de la lettre rédigée par l\'IA' });
-    iaEdit.addEventListener('input', function () { preview(); });
+    iaEdit.addEventListener('input', function () { lsSet('dm_ia_txt_' + key, { o: iaObj, t: iaEdit.value }); preview(); });
     function D() { var d = M.doc(vals); if (iaObj !== null) { if (iaObj) d.object = 'Objet : ' + iaObj; d.body = iaEdit.value.split(/\n\s*\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean); } return d; }
     var form = el('div', { class: 'fgrid' });
     M.fields.forEach(function (f) {
@@ -637,7 +651,8 @@
       if (f[2] === 'select') { inp = el('select', { id: id }); f[3].forEach(function (o) { inp.appendChild(el('option', { value: o }, esc(o))); }); vals[f[0]] = f[3][0]; }
       else if (f[2] === 'textarea') { inp = el('textarea', { id: id, rows: /^(motif|objet|acte|situation|raison|urgence)$/.test(f[0]) ? '4' : '2' }); if (f[4]) inp.placeholder = f[4]; }
       else { inp = el('input', { id: id, type: f[2] }); if (f[4]) inp.placeholder = f[4]; }
-      inp.addEventListener('input', function () { vals[f[0]] = inp.value; preview(); });
+      var sv = lsGet('dm_form_' + key); if (sv && sv[f[0]] != null && f[2] !== 'select') { inp.value = sv[f[0]]; vals[f[0]] = sv[f[0]]; } else if (sv && sv[f[0]] != null) { inp.value = sv[f[0]]; vals[f[0]] = inp.value; }
+      inp.addEventListener('input', function () { vals[f[0]] = inp.value; lsSet('dm_form_' + key, vals); preview(); });
       lab.appendChild(inp); form.appendChild(lab);
     });
     var padW = el('div', { class: 'ff' }, '<span>Signature (facultatif) : signez avec le doigt ou la souris, ou laissez vide pour signer à la main après impression</span>');
@@ -654,8 +669,8 @@
     var out = el('div', { class: 'results' });
     root.innerHTML = '';
     root.appendChild(form);
-    var iaB = iaBlock(key, M, vals, function (obj, paras) { iaObj = obj || ''; iaEdit.value = paras.join('\n\n'); if (!iaEdit.parentNode) iaB.appendChild(iaEdit); preview(); });
-    if (iaB) root.appendChild(iaB);
+    var iaB = iaBlock(key, M, vals, function (obj, paras) { iaObj = obj || ''; iaEdit.value = paras.join('\n\n'); lsSet('dm_ia_txt_' + key, { o: iaObj, t: iaEdit.value }); if (!iaEdit.parentNode) iaB.appendChild(iaEdit); preview(); });
+    if (iaB) { root.appendChild(iaB); var st = lsGet('dm_ia_txt_' + key); if (st && st.t) { iaObj = st.o || ''; iaEdit.value = st.t; iaB.appendChild(iaEdit); } }
     root.appendChild(padW); root.appendChild(el('p', { class: 'pv-h' }, '<b>Aperçu</b>')); root.appendChild(pv); root.appendChild(go); root.appendChild(out);
     root.appendChild(el('p', { class: 'privacy' }, '🔒 Rien n\'est envoyé sur Internet : le document est créé sur votre appareil.'));
     function preview() {

@@ -133,7 +133,111 @@
     go(); vu = false;
   };
 
+
+  /* ---------- Nombre de jours entre deux dates ---------- */
+  function diffYMD(a, b) { // a <= b ; mois comptés de date à date
+    var mo = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+    if (addMonths(a, mo) > b) mo -= 1;
+    var d = Math.round((b - addMonths(a, mo)) / 864e5);
+    return [Math.floor(mo / 12), mo % 12, d];
+  }
+  function plur(n, s, p) { return n + ' ' + (n > 1 ? (p || s + 's') : s); }
+  function ymdTxt(t) { var r = []; if (t[0]) r.push(plur(t[0], 'an')); if (t[1]) r.push(t[1] + ' mois'); if (t[2] || !r.length) r.push(plur(t[2], 'jour')); return r.join(', ').replace(/, ([^,]*)$/, ' et $1'); }
+  function nb(n) { return n.toLocaleString('fr-FR'); }
+  C.jours = function (root) {
+    var a = dateInput('c_a', iso(today())), b = dateInput('c_b', iso(addDays(today(), 30)));
+    var incl = el('input', { type: 'checkbox', id: 'c_incl' });
+    var g = el('div', { class: 'fgrid' });
+    g.appendChild(field('Date de début', a));
+    g.appendChild(field('Date de fin', b));
+    var w = el('label', { class: 'ff calc-check' }); w.appendChild(incl); w.appendChild(el('span', null, 'Compter aussi le dernier jour (de date à date incluses)'));
+    g.appendChild(w);
+    var out = el('div', { class: 'calc-res', 'aria-live': 'polite' });
+    root.innerHTML = ''; root.appendChild(g); root.appendChild(out);
+    var vu = true;
+    function go() {
+      var d1 = parse(a.value), d2 = parse(b.value);
+      if (!d1 || !d2) { out.innerHTML = '<p>Indiquez les deux dates.</p>'; return; }
+      var inv = d2 < d1, x = inv ? d2 : d1, y = inv ? d1 : d2;
+      var n = Math.round((y - x) / 864e5) + (incl.checked ? 1 : 0);
+      var ouvres = 0, ouvrables = 0, we = 0, fer = 0, last = incl.checked ? y : addDays(y, -1);
+      for (var c = new Date(x.getTime()); c <= last; c = addDays(c, 1)) {
+        var j = c.getDay(), f = ferie(c);
+        if (j === 0 || j === 6) we++;
+        if (f) fer++;
+        if (j !== 0 && !f) ouvrables++;
+        if (j !== 0 && j !== 6 && !f) ouvres++;
+      }
+      var h = '<p class="calc-big"><b>' + plur(n, 'jour') + '</b>' + (inv ? ' (la date de fin est avant la date de début)' : '') + '</p>';
+      h += '<p>Du ' + fmt(x, true) + ' au ' + fmt(y, true) + ' : ' + ymdTxt(diffYMD(x, y)) + ', soit ' + nb(Math.floor(n / 7)) + ' semaine' + (Math.floor(n / 7) > 1 ? 's' : '') + (n % 7 ? ' et ' + plur(n % 7, 'jour') : '') + '.</p>';
+      h += '<table class="calc-tab"><tbody><tr><td>Jours ouvrés (du lundi au vendredi, hors fériés)</td><td><b>' + nb(ouvres) + '</b></td></tr><tr><td>Jours ouvrables (du lundi au samedi, hors fériés)</td><td><b>' + nb(ouvrables) + '</b></td></tr><tr><td>Jours de week-end</td><td>' + nb(we) + '</td></tr><tr><td>Jours fériés (hors week-end compris)</td><td>' + nb(fer) + '</td></tr><tr><td>Heures</td><td>' + nb(n * 24) + '</td></tr></tbody></table>';
+      h += '<p class="calc-note">' + (incl.checked ? 'Le premier et le dernier jour sont comptés.' : 'Le premier jour est compté, pas le dernier : c\'est le calcul habituel d\'une durée (du 1er au 2 = 1 jour).') + ' Jours fériés de France métropolitaine (hors Alsace-Moselle).</p>';
+      out.innerHTML = h;
+      if (!vu) { vu = true; hit('jours:fait'); }
+    }
+    [a, b, incl].forEach(function (x) { x.addEventListener('input', go); x.addEventListener('change', go); });
+    go(); vu = false;
+  };
+
+  /* ---------- Calcul de l'âge ---------- */
+  C.age = function (root) {
+    var nais = dateInput('c_nais', ''), ref = dateInput('c_ref', iso(today()));
+    var g = el('div', { class: 'fgrid' });
+    g.appendChild(field('Date de naissance', nais));
+    g.appendChild(field('Âge à la date du', ref, 'Aujourd\'hui par défaut. Changez-la pour connaître un âge à une date précise.'));
+    var out = el('div', { class: 'calc-res', 'aria-live': 'polite' });
+    root.innerHTML = ''; root.appendChild(g); root.appendChild(out);
+    var vu = true;
+    function go() {
+      var d = parse(nais.value), r = parse(ref.value);
+      if (!d || !r) { out.innerHTML = '<p>Indiquez la date de naissance.</p>'; return; }
+      if (r < d) { out.innerHTML = '<p>La date choisie est avant la naissance.</p>'; return; }
+      var t = diffYMD(d, r), n = Math.round((r - d) / 864e5);
+      var h = '<p class="calc-big"><b>' + plur(t[0], 'an') + '</b></p>';
+      h += '<p>Exactement ' + ymdTxt(t) + ' le ' + fmt(r) + ', soit ' + nb(n) + ' jours, ' + nb(Math.floor(n / 7)) + ' semaines ou ' + nb(t[0] * 12 + t[1]) + ' mois.</p>';
+      var an = new Date(r.getFullYear(), d.getMonth(), Math.min(d.getDate(), new Date(r.getFullYear(), d.getMonth() + 1, 0).getDate()), 12);
+      if (an < r) an = new Date(r.getFullYear() + 1, d.getMonth(), Math.min(d.getDate(), new Date(r.getFullYear() + 1, d.getMonth() + 1, 0).getDate()), 12);
+      var k = Math.round((an - r) / 864e5);
+      h += '<p>' + (k === 0 ? '<b>Joyeux anniversaire !</b> ' : 'Prochain anniversaire (' + (an.getFullYear() - d.getFullYear()) + ' ans) : le ' + fmt(an, true) + ', dans ' + plur(k, 'jour') + '. ') + 'Jour de naissance : ' + JOURS[d.getDay()] + '.</p>';
+      out.innerHTML = h;
+      if (!vu) { vu = true; hit('age:fait'); }
+    }
+    [nais, ref].forEach(function (x) { x.addEventListener('input', go); x.addEventListener('change', go); });
+    go(); vu = false;
+  };
+
+  /* ---------- Indemnité de rupture conventionnelle (minimum légal) ---------- */
+  C.rupture = function (root) {
+    var deb = dateInput('c_deb', ''), fin = dateInput('c_fin', iso(addMonths(today(), 1)));
+    var s12 = numInput('c_s12', 'Exemple : 2200'), s3 = numInput('c_s3', 'Facultatif');
+    var g = el('div', { class: 'fgrid' });
+    g.appendChild(field('Date d\'entrée dans l\'entreprise', deb));
+    g.appendChild(field('Date de fin du contrat prévue', fin, 'La date de rupture fixée dans la convention.'));
+    g.appendChild(field('Salaire brut mensuel moyen des 12 derniers mois', s12, 'Primes comprises. Si vous avez moins d\'un an d\'ancienneté : la moyenne de tous vos mois.'));
+    g.appendChild(field('Salaire brut mensuel moyen des 3 derniers mois (facultatif)', s3, 'Une prime annuelle versée pendant ces 3 mois ne compte que pour 3/12 de son montant.'));
+    var out = el('div', { class: 'calc-res', 'aria-live': 'polite' });
+    root.innerHTML = ''; root.appendChild(g); root.appendChild(out);
+    var vu = true;
+    function num(i) { var v = parseFloat(String(i.value).replace(',', '.').replace(/\s/g, '')); return v > 0 ? v : 0; }
+    function go() {
+      var d1 = parse(deb.value), d2 = parse(fin.value), a = num(s12), b = num(s3);
+      if (!d1 || !d2) { out.innerHTML = '<p>Indiquez votre date d\'entrée et la date de fin du contrat.</p>'; return; }
+      if (d2 <= d1) { out.innerHTML = '<p>La date de fin doit être après la date d\'entrée.</p>'; return; }
+      if (!a && !b) { out.innerHTML = '<p>Indiquez votre salaire brut mensuel moyen.</p>'; return; }
+      var t = diffYMD(d1, d2), mois = t[0] * 12 + t[1], Y = mois / 12, S = Math.max(a, b);
+      var ind = Y <= 10 ? S * Y / 4 : S * 10 / 4 + S * (Y - 10) / 3;
+      var h = '<p class="calc-big">Minimum légal : <b>' + euros(ind) + '</b> brut</p>';
+      h += '<p>Ancienneté retenue : ' + (t[0] ? plur(t[0], 'an') : '') + (t[0] && t[1] ? ' et ' : '') + (t[1] ? t[1] + ' mois' : '') + (mois ? '' : 'moins d\'un mois') + ' (les mois commencés ne comptent pas). Salaire de référence : ' + euros(S) + (b > a ? ' (moyenne des 3 derniers mois, plus favorable)' : (b ? ' (moyenne des 12 derniers mois, plus favorable)' : '')) + '.</p>';
+      h += '<p>Calcul : ' + (Y <= 10 ? '1/4 × ' + euros(S) + ' × ' + (Math.round(Y * 100) / 100).toLocaleString('fr-FR') + ' an' + (Y > 1 ? 's' : '') : '(1/4 × ' + euros(S) + ' × 10 ans) + (1/3 × ' + euros(S) + ' × ' + (Math.round((Y - 10) * 100) / 100).toLocaleString('fr-FR') + ' an' + (Y - 10 > 1 ? 's' : '') + ')') + '.</p>';
+      h += '<p class="calc-note">C\'est le plancher fixé par le code du travail (articles R1234-1 à R1234-4) : l\'indemnité de rupture conventionnelle ne peut pas être inférieure à l\'indemnité légale de licenciement. Votre convention collective peut prévoir plus : c\'est alors elle qui s\'applique. Le montant se négocie librement au-dessus de ce minimum. Ce calcul ne remplace pas le simulateur officiel du Code du travail numérique, qui tient compte de votre convention collective.</p>';
+      out.innerHTML = h;
+      if (!vu) { vu = true; hit('rupture:fait'); }
+    }
+    [deb, fin, s12, s3].forEach(function (x) { x.addEventListener('input', go); x.addEventListener('change', go); });
+    go(); vu = false;
+  };
+
   function boot() { Array.prototype.forEach.call(document.querySelectorAll('[data-calc]'), function (r) { var f = C[r.getAttribute('data-calc')]; if (f) { f(r); hit(r.getAttribute('data-calc') + ':vue'); } }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.PDFDemCalc = { addMonths: addMonths, ferie: ferie, paques: paques, iso: iso };
+  window.PDFDemCalc = { addMonths: addMonths, ferie: ferie, paques: paques, iso: iso, diffYMD: diffYMD };
 })();

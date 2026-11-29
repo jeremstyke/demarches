@@ -238,3 +238,5 @@ footer .freres a{display:inline;color:var(--kraft);margin:0}
 .formbox input[type=date]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;min-height:48px;text-align:left;background:#fff}
 .formbox input[type=date]::-webkit-date-and-time-value{text-align:left}
 .formbox .ff{min-width:0}
+.calc-tab{width:100%;border-collapse:collapse;margin:10px 0}.calc-tab td{padding:7px 8px;border-bottom:1px solid var(--line)}.calc-tab td:last-child{text-align:right;white-space:nowrap}
+.calc-check{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.calc-check input{width:22px;height:22px;flex:0 0 auto}
