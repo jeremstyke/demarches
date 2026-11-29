@@ -228,3 +228,9 @@ footer .freres a{display:inline;color:var(--kraft);margin:0}
 .ia-prix{font-weight:700;color:#17784A}
 .ia-chk{margin:10px 0 0;padding:10px 14px;border-left:4px solid #C98A1B;background:#FFF7E6;border-radius:8px;font-size:.95rem}
 .ia-chk ul{margin:6px 0 0;padding-left:18px}.ia-chk li{margin:3px 0}
+.calc .fgrid{margin-bottom:6px}.calc-aide{display:block;color:#5b6475;font-size:.85rem;margin-top:4px;font-weight:400}
+.calc-res{margin-top:14px;padding:14px 16px;background:#F1F7F3;border-radius:12px;border:1px solid #CFE3D6}
+.calc-res p{margin:0 0 10px}.calc-big{font-size:1.15rem}.calc-note{font-size:.9rem;color:#4a5263}
+.calc-alerte{background:#FFF7E6;border-left:4px solid #C98A1B;padding:8px 12px;border-radius:8px}
+.calc-res .go{display:inline-block;margin-top:4px}
+.calc-lien{margin:14px 0;padding:10px 14px;background:#F1F7F3;border-radius:10px;font-weight:600}

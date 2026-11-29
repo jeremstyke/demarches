@@ -89,6 +89,11 @@
 - [Demander la restitution de son dépôt de garantie](https://demarches.cvlibre.com/modeles/restitution-depot-de-garantie/): Votre propriétaire ne rend pas la caution ? Lettre de demande de restitution du dépôt de garantie (1 ou 2 mois, majoration de 10 %). PDF gratuit.
 - [Lettre de rétractation d'un achat à distance](https://demarches.cvlibre.com/modeles/retractation-achat/): Modèle de lettre de rétractation pour un achat sur Internet ou à distance : délai de 14 jours, remboursement sous 14 jours. À remplir en ligne, PDF gratuit.
 
+## Calculateurs (dates limites et montants, calcul sur l'appareil)
+- [Calculer la date limite d'un recours CAF, CPAM ou MSA](https://demarches.cvlibre.com/calculateurs/delai-recours-caf/): Calculez la date limite pour contester une décision de la Caf, de la CPAM ou de la MSA devant la commission de recours amiable : deux mois après la notification.
+- [Calculer la pénalité de retard du dépôt de garantie](https://demarches.cvlibre.com/calculateurs/penalite-depot-de-garantie/): Votre propriétaire tarde à rendre la caution ? Calculez la date limite de restitution et la pénalité de 10 % du loyer hors charges par mois de retard commencé.
+- [Calculer la fin de son préavis de logement](https://demarches.cvlibre.com/calculateurs/preavis-logement/): Calculez la date de fin de votre préavis de locataire : 3 mois pour un logement vide, 1 mois en meublé, zone tendue ou motif réduit. Loyer du dernier mois inclus.
+
 ## Sites du même éditeur
 - [CVLibre](https://cvlibre.com/): créateur de CV et de lettres de motivation gratuit, avec l'IA.
 - [Adresse temporaire](https://adresse-temporaire.fr/): adresse mail jetable gratuite.
