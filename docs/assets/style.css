@@ -241,8 +241,11 @@ footer .freres a{display:inline;color:var(--kraft);margin:0}
 .calc-tab{width:100%;border-collapse:collapse;margin:10px 0}.calc-tab td{padding:7px 8px;border-bottom:1px solid var(--line)}.calc-tab td:last-child{text-align:right;white-space:nowrap}
 .calc-check{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.calc-check input{width:22px;height:22px;flex:0 0 auto}
 
-nav.main a.nav-cpt{color:#fff;border:1.5px solid #D7DEE9;border-radius:999px;padding:3px 12px}
-nav.main a.nav-cpt:hover{background:#fff;color:var(--ink)}
+.hd-cpt{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid #D7DEE9;border-radius:999px;padding:5px 12px;white-space:nowrap}
+.hd-cpt svg{width:18px;height:18px}
+.hd-cpt:hover{background:#fff;color:var(--ink)}
+header.top .wrap{position:relative}.hd-cpt{position:absolute;top:12px;right:18px}header.top .logo{padding-right:150px}
+@media (max-width:760px){.hd-cpt{padding:0;width:38px;height:38px;justify-content:center}.hd-cpt span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.hd-cpt svg{width:20px;height:20px}header.top .logo{padding-right:48px}}
 .cpt-pub{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:28px 0 8px;padding:18px 20px;border:2px solid var(--ink);border-radius:14px;background:#fff}
 .cpt-pub b{font-size:18px}.cpt-pub p{margin:6px 0 0;color:var(--muted)}
 .cpt-pub .btn{white-space:nowrap;background:#17784A;color:#fff;font-weight:700;text-decoration:none;padding:11px 18px;border-radius:10px}
