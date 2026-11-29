@@ -81,6 +81,7 @@
     });
     sum.textContent = n + ' pièce' + (n > 1 ? 's' : '') + ' ajoutée' + (n > 1 ? 's' : '') + (req ? ', ' + okReq + ' sur ' + req + ' obligatoire' + (req > 1 ? 's' : '') : '') + '. Plusieurs fichiers pour une même pièce (recto et verso, pages) sont réunis dans un seul PDF.';
     go.disabled = !n || busy;
+    if (typeof payA !== 'undefined') { payA.href = payUrl(); payA.classList.toggle('off', !n); }
   }
 
   /* ---------- paiement ---------- */
@@ -88,27 +89,25 @@
   function check() {
     return fetch(API + '?t=' + encodeURIComponent(token()), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { paye: false }; });
   }
-  var gr = null;
-  function loadGumroad() { if (gr) return gr; gr = new Promise(function (res) { var s = document.createElement('script'); s.src = 'https://gumroad.com/js/gumroad.js'; s.onload = res; s.onerror = res; document.head.appendChild(s); setTimeout(res, 4000); }); return gr; }
-  function pay() {
-    hit('paiement:' + cur.id);
-    var url = GUMROAD + '?wanted=true&dm=' + encodeURIComponent(token()) + '&pack=' + cur.id;
-    out.innerHTML = '';
-    var box = el('div', { class: 'res warn' }, '<p class="badge">💳 Paiement en cours</p><p class="note">Réglez 2,99 € dans la fenêtre Gumroad. Dès que le paiement est reçu, votre dossier se prépare tout seul ici. Gardez cette page ouverte.</p>');
-    var a = el('a', { href: url, class: 'dl gumroad-button', target: '_blank', rel: 'noopener' }, 'Ouvrir le paiement');
-    box.appendChild(a); out.appendChild(box);
-    loadGumroad().then(function () { a.click(); });
-    var n = 0;
-    (function poll() {
-      if (n++ > 200) { box.querySelector('.note').textContent = 'Paiement non reçu pour l\'instant. Si vous avez payé, rechargez la page : votre achat sera retrouvé sur cet appareil.'; return; }
-      check().then(function (j) { if (j.paye) { hit('paye:' + cur.id); build(); } else setTimeout(poll, 4000); });
-    })();
+  // 29 nov 2026 : le paiement s'ouvre directement au clic (lien Gumroad), sinon Safari sur iPhone bloque la fenêtre.
+  if (!window.__grLoaded) { window.__grLoaded = 1; var sc = document.createElement('script'); sc.src = 'https://gumroad.com/js/gumroad.js'; document.head.appendChild(sc); }
+  var paid = false, polling = false;
+  var payA = el('a', { class: 'go pack-pay gumroad-button off', target: '_blank', rel: 'noopener', href: GUMROAD }, 'Payer 2,99 € et préparer mon dossier');
+  root.insertBefore(payA, price);
+  function payUrl() { return GUMROAD + '?wanted=true&dm=' + encodeURIComponent(token()) + '&pack=' + cur.id; }
+  function state(j) { paid = !!j.paye; go.style.display = paid ? '' : 'none'; payA.style.display = paid ? 'none' : ''; }
+  function poll(n) {
+    if (n > 225) { polling = false; return; }
+    check().then(function (j) { if (j.paye) { polling = false; state(j); hit('paye:' + cur.id); build(); } else setTimeout(function () { poll(n + 1); }, 4000); });
   }
-  go.onclick = function () {
-    if (busy) return;
-    go.disabled = true;
-    check().then(function (j) { go.disabled = false; if (j.paye) build(); else pay(); });
-  };
+  payA.addEventListener('click', function (e) {
+    if (payA.classList.contains('off')) { e.preventDefault(); out.innerHTML = '<p class="status">Ajoutez d\'abord au moins une pièce.</p>'; return; }
+    hit('paiement:' + cur.id);
+    out.innerHTML = '<div class="res warn"><p class="badge">💳 Paiement en cours</p><p class="note">Réglez 2,99 € dans la fenêtre Gumroad, puis revenez sur cette page : votre dossier se prépare tout seul dès que le paiement est reçu.</p></div>';
+    if (!polling) { polling = true; poll(0); }
+  });
+  go.onclick = function () { if (!busy && paid) build(); };
+  check().then(state);
 
   /* ---------- préparation ---------- */
   function build() {

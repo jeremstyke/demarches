@@ -563,22 +563,35 @@
           msg.textContent = j.error === 'court' ? 'Racontez votre situation en quelques phrases (au moins une vingtaine de caractères).' : j.error === 'epuise' ? 'Vous avez utilisé vos 5 rédactions. Un nouvel achat en redonne 5.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré sur cet appareil.' : 'L\'IA n\'a pas pu rédiger la lettre. Réessayez dans un instant.';
         }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; });
     }
-    var gr = null;
-    function pay() {
-      hit('paiement');
-      var url = GR_IA + '?wanted=true&dm=' + encodeURIComponent(iaTok()) + '&pack=' + M.name.replace(/[^a-z-]/g, '');
-      msg.innerHTML = '💳 Réglez 2,99 € dans la fenêtre Gumroad : la lettre se rédige toute seule dès que le paiement est reçu. <a href="' + url + '" class="gumroad-button" target="_blank" rel="noopener">Ouvrir le paiement</a>';
-      var a = msg.querySelector('a');
-      if (!gr) gr = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'https://gumroad.com/js/gumroad.js'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); setTimeout(res, 4000); });
-      gr.then(function () { a.click(); });
-      var n = 0;
-      (function poll() { if (n++ > 200) { msg.textContent = 'Paiement non reçu pour l\'instant. Si vous avez payé, cliquez de nouveau sur Rédiger.'; btn.disabled = false; return; } iaCheck().then(function (j) { if (j.paye) { hit('paye'); write(); } else setTimeout(poll, 4000); }); })();
-      btn.disabled = true;
+    // 29 nov 2026 : le paiement s'ouvre directement au clic (lien Gumroad), sinon Safari sur iPhone bloque la fenêtre.
+    var url = GR_IA + '?wanted=true&dm=' + encodeURIComponent(iaTok()) + '&pack=' + M.name.replace(/[^a-z-]/g, '');
+    var payA = el('a', { href: url, class: 'go ia-go ia-pay gumroad-button off', target: '_blank', rel: 'noopener' }, 'Payer 2,99 € et rédiger ma lettre');
+    payA.style.display = 'none'; btn.style.display = 'none';
+    box.insertBefore(payA, msg);
+    if (!window.__grLoaded) { window.__grLoaded = 1; var sc = document.createElement('script'); sc.src = 'https://gumroad.com/js/gumroad.js'; document.head.appendChild(sc); }
+    var paid = false, polling = false;
+    function state(j) {
+      paid = !!(j.paye && j.reste > 0);
+      btn.style.display = paid ? '' : 'none';
+      payA.style.display = paid ? 'none' : '';
+      if (j.paye && !j.reste) msg.textContent = 'Vous avez utilisé vos 5 rédactions. Un nouvel achat en redonne 5.';
     }
+    function okText() { return ta.value.trim().length >= 20; }
+    ta.addEventListener('input', function () { payA.classList.toggle('off', !okText()); });
+    iaCheck().then(state);
+    function poll(n) {
+      if (n > 225) { polling = false; msg.textContent = 'Paiement non reçu pour l\'instant. Si vous avez payé, rechargez la page.'; return; }
+      iaCheck().then(function (j) { if (j.paye && j.reste > 0) { polling = false; state(j); hit('paye'); write(); } else setTimeout(function () { poll(n + 1); }, 4000); });
+    }
+    payA.addEventListener('click', function (e) {
+      if (!okText()) { e.preventDefault(); msg.textContent = 'Racontez d\'abord votre situation en quelques phrases.'; ta.focus(); return; }
+      hit('paiement');
+      msg.textContent = '💳 Réglez 2,99 € dans la fenêtre Gumroad, puis revenez sur cette page : votre lettre se rédige toute seule dès que le paiement est reçu.';
+      if (!polling) { polling = true; poll(0); }
+    });
     btn.onclick = function () {
-      if (ta.value.trim().length < 20) { msg.textContent = 'Racontez votre situation en quelques phrases.'; ta.focus(); return; }
-      btn.disabled = true; msg.textContent = '';
-      iaCheck().then(function (j) { btn.disabled = false; if (j.paye && j.reste > 0) write(); else if (j.paye) msg.textContent = 'Vous avez utilisé vos 5 rédactions. Un nouvel achat en redonne 5.'; else pay(); });
+      if (!okText()) { msg.textContent = 'Racontez votre situation en quelques phrases.'; ta.focus(); return; }
+      if (paid) write();
     };
     return box;
   }
