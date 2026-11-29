@@ -598,10 +598,10 @@
     }
     // 29 nov 2026 : le paiement s'ouvre directement au clic (lien Gumroad), sinon Safari sur iPhone bloque la fenêtre.
     var url = GR_IA + '?wanted=true&dm=' + encodeURIComponent(iaTok()) + '&pack=' + M.name.replace(/[^a-z-]/g, '');
-    var payA = el('a', { href: url, class: 'go ia-go ia-pay gumroad-button off', target: '_blank', rel: 'noopener' }, 'Payer 1,99 € et rédiger ma lettre');
+    var payA = el('a', { href: url, class: 'go ia-go ia-pay off', target: '_blank', rel: 'noopener' }, 'Payer 1,99 € et rédiger ma lettre');
     payA.style.display = 'none'; btn.style.display = 'none';
     box.insertBefore(payA, msg);
-    if (!window.__grLoaded) { window.__grLoaded = 1; var sc = document.createElement('script'); sc.src = 'https://gumroad.com/js/gumroad.js'; document.head.appendChild(sc); }
+    // 29 nov 2026 : plus de gumroad.js (il habillait le bouton avec son logo) ; le paiement s'ouvre dans un onglet et la page détecte le retour.
     var paid = false, polling = false;
     function state(j) {
       paid = !!(j.paye && j.reste > 0);
