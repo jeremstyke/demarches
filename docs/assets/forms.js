@@ -541,7 +541,9 @@
     reclamation: ['Réclamation auprès du service clients d\'une entreprise', 'En cas d\'échec, le consommateur peut saisir gratuitement le médiateur de la consommation de l\'entreprise.'],
     documentsfin: ['Demande des documents de fin de contrat à un ancien employeur', 'Certificat de travail, attestation France Travail et reçu pour solde de tout compte, à remettre par l\'employeur à la fin du contrat.'],
     congeparental: ['Demande de congé parental d\'éducation à l\'employeur', ''],
-    reclamationimpots: ['Réclamation au service des impôts des particuliers', '']
+    reclamationimpots: ['Réclamation au service des impôts des particuliers', ''],
+    // 30 nov 2026 (Jeremy) : l'IA rédige seulement les faits attestés, le reste de l'attestation reste fixe.
+    honneur: ['Attestation sur l\'honneur (seulement les faits attestés)', 'Ce n\'est PAS une lettre. Rédige uniquement la liste des faits que la personne atteste sur l\'honneur. Chaque paragraphe est UN fait, en une phrase courte, qui commence par un verbe à l\'infinitif et complète la phrase « J\'atteste sur l\'honneur : » (exemple : « ne percevoir aucune pension alimentaire depuis le 1er janvier 2026 »). Pas de « Je soussigné », pas de mention des sanctions pénales, pas de formule de politesse, pas de lieu ni de date de signature, pas d\'objet (objet vide). N\'invente aucun fait : seulement ce que la personne dit, formulé clairement.']
   };
   // 29 nov 2026 : exemple de situation adapté à chaque lettre, affiché dans le champ de l'IA.
   var IA_EX = {
@@ -561,7 +563,8 @@
     reclamation: 'Exemple : mon opérateur internet me facture 49 euros par mois au lieu des 25 euros promis lors de la souscription en août. Je veux le remboursement de la différence.',
     documentsfin: 'Exemple : mon CDD de serveur au restaurant Le Bistrot s\'est terminé le 31 octobre et je n\'ai toujours pas mon attestation France Travail ni mon certificat de travail.',
     congeparental: 'Exemple : mon fils est né le 2 octobre. Je veux passer à 24 heures par semaine du 1er février au 31 décembre, dans le cadre du congé parental.',
-    reclamationimpots: 'Exemple : sur mon avis d\'impôt 2026, les frais de garde de ma fille à la crèche (2 400 euros) n\'ont pas été pris en compte alors que je les avais déclarés.'
+    reclamationimpots: 'Exemple : sur mon avis d\'impôt 2026, les frais de garde de ma fille à la crèche (2 400 euros) n\'ont pas été pris en compte alors que je les avais déclarés.',
+    honneur: 'Exemple : je suis séparée de mon ex depuis mars 2025, il ne me verse rien pour les enfants et je vis seule avec mes 2 enfants. La Caf me demande une attestation.'
   };
   // 29 nov 2026 : brouillon gardé sur l'appareil (48 h) pour retrouver sa lettre après le paiement Gumroad.
   function lsGet(k) { try { var o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && Date.now() - o.at < 1728e5) return o.v; } catch (e) {} return null; }
@@ -575,13 +578,14 @@
   var IA_ON = true;
   function iaBlock(key, M, vals, onText) {
     var info = IA[key]; if (!info || !IA_ON) return null;
+    var W = key === 'honneur' ? 'mon attestation' : 'ma lettre';
     var box = el('div', { class: 'ia-box' });
-    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger la lettre par l\'IA</b> Racontez votre situation avec vos mots : l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier. <span class="ia-prix">' + (PROMO ? '<b>Offre de lancement : 1 € TTC au lieu de 1,99 €</b> la lettre' : '1,99 € TTC la lettre') + ', jusqu\'à 3 versions si la première ne vous convient pas.</span> Pourquoi c\'est payant : chaque rédaction a un coût pour nous (le service d\'IA est payant). Le modèle à remplir vous-même reste gratuit.</p>';
+    box.innerHTML = '<p class="ia-t"><b>✨ Faire rédiger ' + (key === 'honneur' ? 'l\'attestation' : 'la lettre') + ' par l\'IA</b> Racontez votre situation avec vos mots : ' + (key === 'honneur' ? 'l\'IA formule clairement ce que vous attestez, sans rien inventer, et le place dans le champ ci-dessus, que vous pouvez modifier.' : 'l\'IA écrit une lettre claire et bien construite, que vous pouvez modifier.') + ' <span class="ia-prix">' + (PROMO ? '<b>Offre de lancement : 1 € TTC au lieu de 1,99 €</b> la lettre' : '1,99 € TTC la lettre') + ', jusqu\'à 3 versions si la première ne vous convient pas.</span> Pourquoi c\'est payant : chaque rédaction a un coût pour nous (le service d\'IA est payant). Le modèle à remplir vous-même reste gratuit.</p>';
     var ta = el('textarea', { rows: '5', placeholder: IA_EX[key] || 'Racontez votre situation : ce qui s\'est passé, les dates, les montants et ce que vous demandez.', 'aria-label': 'Votre situation' });
     var SK = 'dm_ia_sit_' + M.name, PK = 'dm_ia_pend_' + M.name;
     if (lsGet(SK)) ta.value = lsGet(SK);
     ta.addEventListener('input', function () { lsSet(SK, ta.value); });
-    var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ma lettre avec l\'IA');
+    var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ' + W + ' avec l\'IA');
     var msg = el('p', { class: 'ia-m', role: 'status' });
     var chk = el('div', { class: 'ia-chk' }); chk.style.display = 'none';
     box.appendChild(ta); box.appendChild(btn); box.appendChild(msg); box.appendChild(chk);
@@ -594,7 +598,7 @@
       fetch(IA_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: iaTok(), gratuit: free, modele: M.name, titre: info[0], regle: info[1], situation: ta.value, champs: (function () { var o = {}; M.fields.forEach(function (f) { if (vals[f[0]]) o[f[1]] = vals[f[0]]; }); return o; })() }) })
         .then(function (r) { return r.json(); }).then(function (j) {
           btn.disabled = false;
-          if (j.paragraphes) { lsDel(PK); onText(j.objet, j.paragraphes); try { window.dmGarder && window.dmGarder('lettre', { titre: info[0], objet: j.objet || '', texte: j.paragraphes.join('\n\n') }); } catch (e) {} showChk(j.a_verifier); hit(free ? 'ok-gratuit' : 'ok'); if (free) { free = false; state({ paye: false, gratuit: false }); msg.textContent = '✓ Votre lettre offerte est rédigée. Relisez-la et modifiez-la ci-dessous si besoin. Pour une autre lettre : 1,99 €, à cause du coût de l\'IA.'; return; } msg.textContent = '✓ Lettre rédigée. Relisez-la et modifiez-la ci-dessous si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' version' + (j.reste > 1 ? 's' : '') + ' si vous voulez la refaire.' : ''); return; }
+          if (j.paragraphes) { lsDel(PK); onText(j.objet, j.paragraphes); try { window.dmGarder && window.dmGarder('lettre', { titre: info[0], objet: j.objet || '', texte: j.paragraphes.join('\n\n') }); } catch (e) {} showChk(j.a_verifier); hit(free ? 'ok-gratuit' : 'ok'); if (free) { free = false; state({ paye: false, gratuit: false }); msg.textContent = '✓ Votre lettre offerte est rédigée. Relisez-la et modifiez-la ci-dessous si besoin. Pour une autre lettre : 1,99 €, à cause du coût de l\'IA.'; return; } msg.textContent = (key === 'honneur' ? '✓ Attestation rédigée' : '✓ Lettre rédigée') + '. Relisez-la et modifiez-la ' + (key === 'honneur' ? 'dans le champ « Ce que vous attestez »' : 'ci-dessous') + ' si besoin.' + (j.reste != null ? ' Il vous reste ' + j.reste + ' version' + (j.reste > 1 ? 's' : '') + ' si vous voulez la refaire.' : ''); return; }
           if (j.error === 'gratuit_fini') { hit('gratuit-refus'); free = false; state({ paye: false, gratuit: false }); msg.textContent = 'La lettre offerte a déjà été utilisée sur cet appareil (ou le quota du jour est atteint). Vous pouvez continuer pour 1,99 €.'; return; }
           hit('erreur');
           msg.textContent = j.error === 'court' ? 'Racontez votre situation en quelques phrases (au moins une vingtaine de caractères).' : j.error === 'epuise' ? 'Vous avez utilisé vos 3 versions. Un nouvel achat permet une nouvelle lettre.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré sur cet appareil.' : 'L\'IA n\'a pas pu rédiger la lettre. Cette tentative n\'est pas décomptée : réessayez dans un instant.';
@@ -602,7 +606,7 @@
     }
     // 29 nov 2026 : le paiement s'ouvre directement au clic (lien Gumroad), sinon Safari sur iPhone bloque la fenêtre.
     var url = GR_IA + (PROMO ? '/LANCEMENT' : '') + '?wanted=true&dm=' + encodeURIComponent(iaTok()) + '&pack=' + M.name.replace(/[^a-z-]/g, '');
-    var payA = el('a', { href: url, class: 'go ia-go ia-pay off', target: '_blank', rel: 'noopener' }, 'Payer ' + PRIX + ' et rédiger ma lettre');
+    var payA = el('a', { href: url, class: 'go ia-go ia-pay off', target: '_blank', rel: 'noopener' }, 'Payer ' + PRIX + ' et rédiger ' + W);
     payA.style.display = 'none'; btn.style.display = 'none';
     box.insertBefore(payA, msg);
     box.insertBefore(el('p', { class: 'ia-cgv', style: 'font-size:.82rem;color:#5b6475;margin:8px 0 0' }, 'En payant, vous demandez que le service soit fourni tout de suite et renoncez au droit de rétractation une fois l\'IA utilisée. <a href="/conditions-de-vente/">Conditions de vente</a>'), msg);
@@ -612,7 +616,7 @@
     function state(j) {
       paid = !!(j.paye && j.reste > 0);
       free = false; // 29 nov 2026 (Jeremy) : plus de lettre offerte, payant directement
-      btn.textContent = free ? 'Rédiger ma lettre gratuitement' : 'Rédiger ma lettre avec l\'IA';
+      btn.textContent = free ? 'Rédiger ' + W + ' gratuitement' : 'Rédiger ' + W + ' avec l\'IA';
       btn.style.display = (paid || free) ? '' : 'none';
       payA.style.display = (paid || free) ? 'none' : '';
       if (j.paye && !j.reste) msg.textContent = 'Vous avez utilisé vos 3 versions. Un nouvel achat permet une nouvelle lettre.';
@@ -622,7 +626,7 @@
     payA.classList.toggle('off', !okText());
     iaCheck().then(function (j) {
       state(j);
-      if (lsGet(PK) && j.paye && j.reste > 0 && okText()) { hit('paye'); msg.textContent = '✓ Paiement reçu. Votre lettre se rédige...'; write(); }
+      if (lsGet(PK) && j.paye && j.reste > 0 && okText()) { hit('paye'); msg.textContent = '✓ Paiement reçu. ' + (key === 'honneur' ? 'Votre attestation' : 'Votre lettre') + ' se rédige...'; write(); }
       else if (lsGet(PK) && !(j.paye && j.reste > 0)) { msg.textContent = '⏳ Paiement en cours de vérification...'; if (!polling) { polling = true; poll(0); } }
     }); hit('vue');
     function quick() { if (polling && document.visibilityState !== 'hidden') iaCheck().then(function (j) { if (polling && j.paye && j.reste > 0) { polling = false; state(j); hit('paye'); write(); } }); }
@@ -647,7 +651,7 @@
 
   /* ---------- formulaire ---------- */
   function mount(root) {
-    var key = root.getAttribute('data-form'), M = F[key], vals = {}, iaObj = null;
+    var key = root.getAttribute('data-form'), M = F[key], vals = {}, iaObj = null, iaUsed = false;
     var iaEdit = el('textarea', { class: 'ia-edit', rows: '12', 'aria-label': 'Texte de la lettre rédigée par l\'IA' });
     iaEdit.addEventListener('input', function () { lsSet('dm_ia_txt_' + key, { o: iaObj, t: iaEdit.value }); preview(); });
     function D() { var d = M.doc(vals); if (iaObj !== null) { if (iaObj) d.object = 'Objet : ' + iaObj; d.body = iaEdit.value.split(/\n\s*\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean); } return d; }
@@ -675,8 +679,8 @@
     var out = el('div', { class: 'results' });
     root.innerHTML = '';
     root.appendChild(form);
-    var iaB = iaBlock(key, M, vals, function (obj, paras) { iaObj = obj || ''; iaEdit.value = paras.join('\n\n'); lsSet('dm_ia_txt_' + key, { o: iaObj, t: iaEdit.value }); if (!iaEdit.parentNode) iaB.appendChild(iaEdit); preview(); });
-    if (iaB) { root.appendChild(iaB); var st = lsGet('dm_ia_txt_' + key); if (st && st.t) { iaObj = st.o || ''; iaEdit.value = st.t; iaB.appendChild(iaEdit); } }
+    var iaB = iaBlock(key, M, vals, function (obj, paras) { if (key === 'honneur') { var fo = root.querySelector('#f_objet'); fo.value = paras.join('\n'); vals.objet = fo.value; lsSet('dm_form_' + key, vals); iaUsed = true; preview(); fo.scrollIntoView({ block: 'center' }); return; } iaObj = obj || ''; iaEdit.value = paras.join('\n\n'); lsSet('dm_ia_txt_' + key, { o: iaObj, t: iaEdit.value }); if (!iaEdit.parentNode) iaB.appendChild(iaEdit); preview(); });
+    if (iaB) { root.appendChild(iaB); var st = key === 'honneur' ? null : lsGet('dm_ia_txt_' + key); if (st && st.t) { iaObj = st.o || ''; iaEdit.value = st.t; iaB.appendChild(iaEdit); } }
     root.appendChild(padW); root.appendChild(el('p', { class: 'pv-h' }, '<b>Aperçu</b>')); root.appendChild(pv); root.appendChild(go); root.appendChild(out);
     root.appendChild(el('p', { class: 'privacy' }, '🔒 Rien n\'est envoyé sur Internet : le document est créé sur votre appareil.'));
     function preview() {
@@ -692,7 +696,7 @@
     go.onclick = function () {
       go.disabled = true; out.innerHTML = '<p class="status">⏳ Création du PDF...</p>';
       (has ? new Promise(function (r) { c.toBlob(r, 'image/png'); }) : Promise.resolve(null)).then(function (sig) { return build(D(), sig); }).then(function (bytes) {
-        if (iaObj !== null) { try { window.dmHit && window.dmHit('pdf', 'courrier-ia:pdf:' + M.name); } catch (e) {} }
+        if (iaObj !== null || iaUsed) { try { window.dmHit && window.dmHit('pdf', 'courrier-ia:pdf:' + M.name); } catch (e) {} }
         var blob = new Blob([bytes], { type: 'application/pdf' }), name = M.name + '.pdf';
         out.innerHTML = '';
         var box = el('div', { class: 'res ok' }, '<p class="badge">✅ Votre document est prêt</p>');
