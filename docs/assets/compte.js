@@ -30,11 +30,20 @@
   function liste(key, box) {
     api({ action: 'liste', s: ls('dm_s') }).then(function (j) {
       if (!j.ok) { box.innerHTML = '<p>Impossible de charger vos documents.</p>'; return; }
-      if (!j.items.length) { box.innerHTML = '<p>Aucun document pour l\'instant. Vos prochaines lettres et explications IA seront gardées ici.</p>'; return; }
+      if (!j.items.length) { box.innerHTML = '<p>Aucun document pour l\'instant. Vos prochaines lettres, explications IA et CV gardés arriveront ici.</p>'; return; }
       box.innerHTML = '';
       j.items.forEach(function (it) {
         var d = el('details', { class: 'cpt-doc' }); box.appendChild(d);
         dechiffrer(key, it.data).then(function (o) {
+          // 30 nov 2026 : CV gardé depuis le créateur de CV : on le rouvre dans le créateur au lieu d'afficher du texte.
+          if (it.kind === 'cv') {
+            d.innerHTML = '<summary><b>📄 ' + esc(o.titre || 'Mon CV') + '</b><span>' + jour(o.date || it.created_at) + '</span></summary>';
+            var rc = el('div', { class: 'cpt-row' }), op = el('button', { type: 'button', class: 'cpt-sec' }, 'Ouvrir dans le créateur de CV'), rmc = el('button', { type: 'button', class: 'cpt-sec' }, 'Supprimer');
+            rc.appendChild(op); rc.appendChild(rmc); d.appendChild(rc);
+            op.onclick = function () { try { localStorage.setItem('cvlibre.v1', JSON.stringify(o.cv || {})); } catch (e) {} location.href = '/creer-un-cv/'; };
+            rmc.onclick = function () { api({ action: 'retirer', s: ls('dm_s'), id: it.id }).then(function () { d.remove(); }); };
+            return;
+          }
           var titre = it.kind === 'explication' ? '📩 ' + (o.type || 'Courrier expliqué') : '✉️ ' + (o.titre || 'Lettre');
           var txt = it.kind === 'explication' ? [o.resume, (o.points || []).map(function (x) { return '- ' + x; }).join('\n'), (o.a_faire || []).map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'), o.reponse ? 'Réponse proposée :\n' + (o.reponse.objet ? 'Objet : ' + o.reponse.objet + '\n\n' : '') + o.reponse.paragraphes.join('\n\n') : ''].filter(Boolean).join('\n\n') : (o.objet ? 'Objet : ' + o.objet + '\n\n' : '') + (o.texte || '');
           d.innerHTML = '<summary><b>' + esc(titre) + '</b><span>' + jour(o.date || it.created_at) + '</span></summary><textarea rows="12" readonly>' + esc(txt) + '</textarea>';
