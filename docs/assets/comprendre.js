@@ -27,26 +27,23 @@
     var fi = el('input', { type: 'file', accept: 'image/*,application/pdf', multiple: 'multiple', class: 'cmp-file', 'aria-label': 'Photo ou PDF du courrier' }), fl = el('p', { class: 'cmp-files' }), pj = { images: [], pdf: null };
     var q = el('input', { type: 'text', class: 'cmp-q', maxlength: '300', 'aria-label': 'Votre question', placeholder: 'Facultatif : votre question (exemple : est-ce que je peux contester ?)' });
     var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Expliquer mon courrier');
-    var pay = el('a', { href: GR + (PROMO ? '/LANCEMENT' : '') + '?wanted=true&dm=' + encodeURIComponent(tok()) + '&pack=comprendre', class: 'go ia-go ia-pay off', target: '_blank', rel: 'noopener' }, 'Payer ' + PRIX + ' et comprendre mon courrier');
     var msg = el('p', { class: 'ia-m', role: 'status' }), out = el('div', { class: 'cmp-out', 'aria-live': 'polite' });
     root.innerHTML = '';
     var up = el('label', { class: 'cmp-up' }, '<b>📷 Prendre en photo ou choisir le courrier</b><span>Photo de chaque page (5 au plus) ou un PDF</span>'); up.appendChild(fi);
-    // 30 nov 2026 (Jeremy) : prix bien visible avant de commencer
-    var prixTxt = '💶 <b>Service payant : ' + (PROMO ? '1 € TTC</b> (offre de lancement, au lieu de 1,99 €)' : '1,99 € TTC</b>') + ', paiement unique, jusqu\'à 3 explications pendant 24 h.';
+    // 30 nov 2026 (Jeremy, option A) : l'IA est gratuite, 2 rédactions offertes par jour et par appareil, sans limite avec le compte.
+    var prixTxt = '🎁 <b>Gratuit</b> : 2 explications ou lettres offertes par jour. Sans limite et sans pub avec <a href="/compte/">le compte</a>.';
     var prix = el('p', { class: 'cmp-prix', style: 'background:#fff7e0;border:1px solid #ecd38a;border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:1rem' }, prixTxt);
     root.appendChild(prix);
     root.appendChild(up); root.appendChild(fl);
     root.appendChild(el('label', { class: 'ff' }, '<span>Ou collez le texte du courrier</span>')).appendChild(ta);
     root.appendChild(el('label', { class: 'ff' }, '<span>Votre question (facultatif)</span>')).appendChild(q);
-    root.appendChild(btn); root.appendChild(pay); root.appendChild(msg);
-    root.appendChild(el('p', { class: 'ia-cgv', style: 'font-size:.82rem;color:#5b6475;margin:8px 0 0' }, 'En payant, vous demandez que le service soit fourni tout de suite et renoncez au droit de rétractation une fois l\'IA utilisée. <a href="/conditions-de-vente/">Conditions de vente</a>'));
-    if (!abo()) root.appendChild(el('p', { class: 'ia-abo', style: 'font-size:.92rem;margin:8px 0 0' }, 'Ou <a href="/compte/">sans limite avec le compte</a> : 7 jours gratuits, sans pub.'));
-    root.appendChild(el('p', { class: 'privacy' }, '🔒 Le courrier est envoyé à notre service d\'IA uniquement pour l\'explication : il n\'est ni conservé ni revendu. Vous pouvez cacher votre nom et vos numéros avec le doigt sur la photo. ' + (PROMO ? 'Offre de lancement : 1 € TTC au lieu de 1,99 €' : '1,99 € TTC') + ', 3 explications pendant 24 h sur cet appareil.'));
+    root.appendChild(btn); root.appendChild(msg);
+    root.appendChild(el('p', { class: 'privacy' }, '🔒 Le courrier est envoyé à notre service d\'IA uniquement pour l\'explication : il n\'est ni conservé ni revendu. Vous pouvez cacher votre nom et vos numéros avec le doigt sur la photo.'));
     root.appendChild(out);
     btn.style.display = 'none';
     var s0 = lsGet(SK); if (s0) { ta.value = s0.t || ''; q.value = s0.q || ''; }
     function save() { lsSet(SK, { t: ta.value, q: q.value }); }
-    ta.addEventListener('input', function () { save(); pay.classList.toggle('off', !ok()); });
+    ta.addEventListener('input', save);
     q.addEventListener('input', save);
     function ok() { return ta.value.trim().length >= 80 || pj.images.length > 0 || !!pj.pdf; }
     function liste() { var n = pj.images.length; fl.innerHTML = pj.pdf ? '✓ PDF ajouté <button type="button" class="cmp-x">Retirer</button>' : n ? '✓ ' + n + ' photo' + (n > 1 ? 's' : '') + ' ajoutée' + (n > 1 ? 's' : '') + ' <button type="button" class="cmp-x">Retirer</button>' : ''; var x = fl.querySelector('.cmp-x'); if (x) x.onclick = function () { pj = { images: [], pdf: null }; fSave(pj); liste(); pay.classList.toggle('off', !ok()); }; pay.classList.toggle('off', !ok()); }
@@ -60,16 +57,13 @@
       Promise.all(im.map(shrink)).then(function (l) { pj = { images: pj.images.concat(l).slice(0, 5), pdf: null }; fSave(pj); liste(); msg.textContent = ''; hit('photo'); }).catch(function () { msg.textContent = 'Cette photo n\'a pas pu être lue. Essayez en JPEG, ou collez le texte.'; });
     });
     fLoad().then(function (v) { if (v && (v.pdf || (v.images && v.images.length))) { pj = v; liste(); } });
-    pay.classList.toggle('off', !ok());
-    var paid = false, polling = false;
-    function state(j) {
-      paid = !!(j.paye && j.reste > 0);
-      btn.style.display = paid ? '' : 'none'; pay.style.display = paid ? 'none' : '';
-      prix.innerHTML = j.abonne || abo() ? '✓ <b>Inclus dans votre compte</b> : explications sans limite.' : paid ? '✓ <b>Déjà payé</b> : il vous reste ' + j.reste + ' explication' + (j.reste > 1 ? 's' : '') + '.' : prixTxt;
-      btn.textContent = paid ? 'Expliquer mon courrier' : btn.textContent;
-      var cg = root.querySelector('.ia-cgv'); if (cg) cg.style.display = paid ? 'none' : '';
-      if (j.paye && !j.reste) msg.textContent = 'Vous avez utilisé vos 3 utilisations. Un nouvel achat en redonne 3.';
-      else if (paid && !j.abonne) msg.textContent = 'Il vous reste ' + j.reste + ' utilisation' + (j.reste > 1 ? 's' : '') + '.';
+    var paid = false;
+    function state(j, apres) {
+      paid = !!j.abonne || !!(j.paye && j.reste > 0) || !!j.gratuit;
+      btn.style.display = paid ? '' : 'none';
+      if (j.abonne || abo()) prix.innerHTML = '✓ <b>Inclus dans votre compte</b> : explications sans limite.';
+      else if (j.gratuit) prix.innerHTML = '🎁 <b>Gratuit</b> : ' + (j.gratuit_reste != null ? j.gratuit_reste + ' rédaction' + (j.gratuit_reste > 1 ? 's' : '') + ' offerte' + (j.gratuit_reste > 1 ? 's' : '') + ' aujourd\'hui sur cet appareil' : '2 rédactions offertes par jour') + '. Sans limite et sans pub avec <a href="/compte/">le compte</a>.';
+      else if (!(j.paye && j.reste > 0)) prix.innerHTML = (j.plein ? 'Les explications offertes du jour sont toutes utilisées sur le site.' : 'Vos 2 rédactions offertes du jour sont utilisées sur cet appareil.') + ' Revenez demain, ou passez au <a href="/compte/">compte PDF Démarches</a> pour l\'IA sans limite (7 jours gratuits).';
     }
     function li(a) { return a && a.length ? '<ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
     function show(r) {
@@ -95,34 +89,18 @@
     var r0 = lsGet(RK); if (r0) show(r0);
     function go() {
       if (!ok()) { msg.textContent = 'Ajoutez une photo du courrier ou collez son texte.'; return; }
-      btn.disabled = true; msg.textContent = '⏳ L\'IA lit votre courrier (20 à 40 secondes)...'; hit('demande');
+      btn.disabled = true; msg.textContent = '⏳ L\'IA lit votre courrier (20 à 40 secondes)...'; hit(abo() ? 'demande' : 'demande-gratuite');
       fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: tok(), texte: ta.value, question: q.value, images: pj.images, pdf: pj.pdf }) })
         .then(function (r) { return r.json(); }).then(function (j) {
           btn.disabled = false; lsDel(PK);
-          if (j.resume) { lsSet(RK, j); show(j); if (!j.hors_sujet) try { window.dmGarder && window.dmGarder('explication', j); } catch (e) {} hit(j.hors_sujet ? 'hors-sujet' : 'ok'); state({ paye: true, reste: j.reste }); if (j.hors_sujet) msg.textContent = 'Cette utilisation ne vous a pas été décomptée.'; return; }
+          if (j.resume) { lsSet(RK, j); show(j); if (!j.hors_sujet) try { window.dmGarder && window.dmGarder('explication', j); } catch (e) {} hit(j.hors_sujet ? 'hors-sujet' : 'ok'); check().then(state); if (j.hors_sujet) msg.textContent = 'Cette utilisation ne vous a pas été décomptée.'; return; }
           hit('erreur');
-          msg.textContent = j.error === 'court' ? 'Ajoutez une photo du courrier ou collez son texte.' : j.error === 'epuise' ? 'Vous avez utilisé vos 3 utilisations. Un nouvel achat en redonne 3.' : j.error === 'paiement' ? 'Paiement non trouvé ou expiré (24 h).' : 'Le service est momentanément indisponible, réessayez dans une minute : rien n\'a été décompté.';
+          msg.textContent = j.error === 'court' ? 'Ajoutez une photo du courrier ou collez son texte.' : j.error === 'gratuit_fini' || j.error === 'plein' ? 'Plus de rédaction offerte aujourd\'hui. Revenez demain, ou passez au compte pour l\'IA sans limite.' : j.error === 'epuise' ? 'Limite atteinte pour ce mois.' : 'Le service est momentanément indisponible, réessayez dans une minute : rien n\'a été décompté.';
           check().then(state);
         }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; });
     }
     btn.onclick = go;
-    function poll(n) {
-      if (n > 225) { polling = false; lsDel(PK); msg.textContent = 'Paiement non reçu pour l\'instant. Si vous avez payé, rechargez la page.'; return; }
-      check().then(function (j) { if (j.paye && j.reste > 0) { polling = false; state(j); hit('paye'); go(); } else setTimeout(function () { poll(n + 1); }, 4000); });
-    }
-    function quick() { if (polling && document.visibilityState !== 'hidden') check().then(function (j) { if (polling && j.paye && j.reste > 0) { polling = false; state(j); hit('paye'); go(); } }); }
-    document.addEventListener('visibilitychange', quick); window.addEventListener('focus', quick);
-    pay.addEventListener('click', function (e) {
-      if (!ok()) { e.preventDefault(); msg.textContent = 'Ajoutez d\'abord une photo du courrier ou collez son texte.'; return; }
-      hit('paiement'); save(); lsSet(PK, 1); lsSet('dm_ia_last', location.pathname);
-      msg.textContent = '💳 Réglez ' + PRIX + ' dans la fenêtre Gumroad, puis revenez sur cette page : l\'explication se lance toute seule dès que le paiement est reçu.';
-      if (!polling) { polling = true; poll(0); }
-    });
-    check().then(function (j) {
-      state(j);
-      if (lsGet(PK) && j.paye && j.reste > 0 && ok()) { msg.textContent = '✓ Paiement reçu. L\'IA lit votre courrier...'; go(); }
-      else if (lsGet(PK) && !(j.paye && j.reste > 0)) { msg.textContent = '⏳ Paiement en cours de vérification...'; if (!polling) { polling = true; poll(0); } }
-    });
+    check().then(function (j) { state(j); });
     hit('vue');
   }
   function boot() { Array.prototype.forEach.call(document.querySelectorAll('[data-comprendre]'), mount); }
