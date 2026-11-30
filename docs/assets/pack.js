@@ -126,7 +126,7 @@
       row.appendChild(el('input', { type: 'text', value: zipName, readonly: 'readonly', 'aria-label': 'Nom du fichier' }));
       row.appendChild(el('a', { class: 'dl', href: URL.createObjectURL(blob), download: zipName }, 'Télécharger le ZIP'));
       box.appendChild(row);
-      if (cur.id === 'france-travail') box.appendChild(el('p', { class: 'note' }, 'Il vous manque un CV ou une lettre de motivation ? <a href="https://cvlibre.com/creer-un-cv/?utm_source=demarches">Créez votre CV</a> et <a href="https://cvlibre.com/lettre-de-motivation/?utm_source=demarches">votre lettre</a> gratuitement sur CVLibre.'));
+      if (cur.id === 'france-travail') box.appendChild(el('p', { class: 'note' }, 'Il vous manque un CV ou une lettre de motivation ? <a href="/creer-un-cv/">Créez votre CV</a> et <a href="/lettre-de-motivation/">votre lettre</a> gratuitement ici.'));
       box.appendChild(el('p', { class: 'note' }, 'À transmettre à une personne (assistante sociale, bailleur) ? <a href="/envoyer-des-documents/">Envoyez le ZIP par lien sécurisé</a>, chiffré et supprimé au bout de 7 jours.'));
       var ul = el('ul', { class: 'pf' });
       made.forEach(function (m) {
