@@ -90,7 +90,7 @@
             .then(function () { return { id: j.id, expire: j.expire, k: b64u(raw) }; });
         });
       }).then(function (e) {
-        var lien = location.origin + '/envoyer/?d=' + e.id + '#k=' + e.k;
+        var lien = location.origin + '/envoyer-des-documents/?d=' + e.id + '#k=' + e.k;
         var l = mesEnvois(); l.unshift({ id: e.id, jeton: jeton, nom: choix.length > 1 ? choix.length + ' documents' : choix[0].name, expire: e.expire }); ls('dm_envois', JSON.stringify(l.slice(0, 30)));
         hit('cree:' + choix.length);
         out.innerHTML = '<div class="env-ok"><p class="env-big">✅ Votre lien est prêt</p><input class="env-lien" readonly value="' + esc(lien) + '"><div class="env-row"><button type="button" class="btn env-copy">Copier le lien</button>' + (navigator.share ? '<button type="button" class="env-sec env-share">Partager</button>' : '') + '<a class="env-sec" href="mailto:?subject=' + encodeURIComponent('Mes documents') + '&body=' + encodeURIComponent('Bonjour,\n\nVoici mes documents, à télécharger avant le ' + jour(e.expire) + ' :\n' + lien + '\n') + '">Envoyer par e-mail</a></div><p>Il expire le <b>' + jour(e.expire) + '</b>. Toute personne qui a ce lien peut télécharger les documents : envoyez-le seulement à la bonne personne.</p><p class="env-petit">🔒 La clé de déchiffrement est dans le lien lui-même, après le #. Elle n\'est jamais envoyée sur nos serveurs : nous ne pouvons pas lire vos documents.</p></div>';
