@@ -31,6 +31,10 @@
     var msg = el('p', { class: 'ia-m', role: 'status' }), out = el('div', { class: 'cmp-out', 'aria-live': 'polite' });
     root.innerHTML = '';
     var up = el('label', { class: 'cmp-up' }, '<b>📷 Prendre en photo ou choisir le courrier</b><span>Photo de chaque page (5 au plus) ou un PDF</span>'); up.appendChild(fi);
+    // 30 nov 2026 (Jeremy) : prix bien visible avant de commencer
+    var prixTxt = '💶 <b>Service payant : ' + (PROMO ? '1 € TTC</b> (offre de lancement, au lieu de 1,99 €)' : '1,99 € TTC</b>') + ', paiement unique, jusqu\'à 3 explications pendant 24 h.';
+    var prix = el('p', { class: 'cmp-prix', style: 'background:#fff7e0;border:1px solid #ecd38a;border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:1rem' }, prixTxt);
+    root.appendChild(prix);
     root.appendChild(up); root.appendChild(fl);
     root.appendChild(el('label', { class: 'ff' }, '<span>Ou collez le texte du courrier</span>')).appendChild(ta);
     root.appendChild(el('label', { class: 'ff' }, '<span>Votre question (facultatif)</span>')).appendChild(q);
@@ -61,6 +65,9 @@
     function state(j) {
       paid = !!(j.paye && j.reste > 0);
       btn.style.display = paid ? '' : 'none'; pay.style.display = paid ? 'none' : '';
+      prix.innerHTML = j.abonne || abo() ? '✓ <b>Inclus dans votre compte</b> : explications sans limite.' : paid ? '✓ <b>Déjà payé</b> : il vous reste ' + j.reste + ' explication' + (j.reste > 1 ? 's' : '') + '.' : prixTxt;
+      btn.textContent = paid ? 'Expliquer mon courrier' : btn.textContent;
+      var cg = root.querySelector('.ia-cgv'); if (cg) cg.style.display = paid ? 'none' : '';
       if (j.paye && !j.reste) msg.textContent = 'Vous avez utilisé vos 3 utilisations. Un nouvel achat en redonne 3.';
       else if (paid && !j.abonne) msg.textContent = 'Il vous reste ' + j.reste + ' utilisation' + (j.reste > 1 ? 's' : '') + '.';
     }
