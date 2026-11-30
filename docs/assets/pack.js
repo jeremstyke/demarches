@@ -126,6 +126,7 @@
       row.appendChild(el('input', { type: 'text', value: zipName, readonly: 'readonly', 'aria-label': 'Nom du fichier' }));
       row.appendChild(el('a', { class: 'dl', href: URL.createObjectURL(blob), download: zipName }, 'Télécharger le ZIP'));
       box.appendChild(row);
+      box.appendChild(el('p', { class: 'note' }, 'À transmettre à une personne (assistante sociale, bailleur) ? <a href="/envoyer-des-documents/">Envoyez le ZIP par lien sécurisé</a>, chiffré et supprimé au bout de 7 jours.'));
       var ul = el('ul', { class: 'pf' });
       made.forEach(function (m) {
         var b = new Blob([m.bytes], { type: 'application/pdf' });
