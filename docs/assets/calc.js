@@ -237,6 +237,64 @@
     go(); vu = false;
   };
 
+  /* ---------- Salaire brut en net (29 nov 2026) ---------- */
+  // Taux salariaux 2026 (secteur privé, régime général). PMSS 2026 : 4 005 €. SMIC au 1er juin 2026 : 1 867,02 € brut par mois.
+  // Contrôle : 1 823,03 € brut (SMIC de janvier 2026, non-cadre) donne 1 443,11 € net, comme le chiffre officiel.
+  var PMSS = 4005, SMICM = 1867.02;
+  function cotis(B, st) {
+    var a = function (x) { return 0.9825 * Math.min(x, 4 * PMSS) + Math.max(0, x - 4 * PMSS); };
+    if (st === 'fp') { var c = 0.111 * B, s = 0.097 * 0.9825 * B; return { cot: c + s, nd: 0.029 * 0.9825 * B }; }
+    if (st === 'app') {
+      var X = Math.max(0, B - 0.5 * SMICM), T1x = Math.min(X, PMSS);
+      return { cot: 0.069 * T1x + 0.004 * X + 0.0401 * T1x + 0.097 * 0.9825 * X, nd: 0.029 * 0.9825 * X };
+    }
+    var T1 = Math.min(B, PMSS), T2 = Math.max(0, Math.min(B, 8 * PMSS) - PMSS), as = a(B);
+    var cot = 0.069 * T1 + 0.004 * B + 0.0401 * T1 + 0.0972 * T2 + (B > PMSS ? 0.0014 * Math.min(B, 8 * PMSS) : 0) + (st === 'cadre' ? 0.00024 * Math.min(B, 4 * PMSS) : 0) + 0.097 * as;
+    return { cot: cot, nd: 0.029 * as };
+  }
+  function netDe(B, st) { return B - cotis(B, st).cot; }
+  function brutDe(N, st) { var lo = N, hi = N * 2 + 100; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (netDe(m, st) < N) lo = m; else hi = m; } return (lo + hi) / 2; }
+  C.salaire = function (root) {
+    var mt = numInput('c_mt', 'Exemple : 2000');
+    var sens = select('c_sens', [['bn', 'Brut vers net'], ['nb', 'Net vers brut']]);
+    var per = select('c_per', [['m', 'Par mois'], ['a', 'Par an'], ['h', 'De l\'heure']]);
+    var st = select('c_st', [['nc', 'Salarié non-cadre (privé)'], ['cadre', 'Salarié cadre (privé)'], ['fp', 'Fonctionnaire titulaire'], ['app', 'Apprenti (contrat depuis mars 2025)']]);
+    var hs = numInput('c_hs', '35'); hs.value = '35'; hs.step = '0.5';
+    var pas = numInput('c_pas', 'Facultatif, exemple : 3,5'); pas.step = '0.1';
+    var g = el('div', { class: 'fgrid' });
+    g.appendChild(field('Montant', mt)); g.appendChild(field('Sens du calcul', sens)); g.appendChild(field('Période', per));
+    g.appendChild(field('Statut', st)); g.appendChild(field('Heures par semaine', hs, '35 heures pour un temps plein.'));
+    g.appendChild(field('Taux de prélèvement à la source en % (facultatif)', pas, 'Il figure sur votre fiche de paie ou dans votre espace impots.gouv.fr.'));
+    var out = el('div', { class: 'calc-res', 'aria-live': 'polite' });
+    root.innerHTML = ''; root.appendChild(g); root.appendChild(out);
+    var vu = true;
+    function num(i) { var v = parseFloat(String(i.value).replace(',', '.').replace(/\s/g, '')); return v > 0 ? v : 0; }
+    function go() {
+      var x = num(mt), h = num(hs) || 35, t = Math.min(num(pas), 60), s = st.value, hm = h * 52 / 12;
+      if (!x) { out.innerHTML = '<p>Indiquez un montant.</p>'; return; }
+      var k = per.value === 'a' ? 1 / 12 : per.value === 'h' ? hm : 1, v = x * k;
+      var B = sens.value === 'bn' ? v : brutDe(v, s), c = cotis(B, s), N = B - c.cot;
+      var imp = N + c.nd; if (s === 'app') imp = Math.max(0, imp - SMICM);
+      var P = t ? imp * t / 100 : 0, V = N - P;
+      var big = sens.value === 'bn' ? 'Net avant impôt : <b>' + euros(N) + '</b> par mois' : 'Brut : <b>' + euros(B) + '</b> par mois';
+      var h2 = '<p class="calc-big">' + big + '</p>';
+      h2 += '<table class="calc-tab"><tbody><tr><td></td><td><b>Par mois</b></td><td><b>Par an</b></td></tr>';
+      function row(l, m) { return '<tr><td>' + l + '</td><td style="white-space:nowrap">' + euros(m) + '</td><td style="white-space:nowrap">' + euros(m * 12) + '</td></tr>'; }
+      h2 += row('Salaire brut', B) + row('Cotisations salariales', c.cot) + row('<b>Net avant impôt</b>', N);
+      if (t) h2 += row('Prélèvement à la source (' + String(t).replace('.', ',') + ' %)', P) + row('<b>Net versé</b>', V);
+      h2 += '</tbody></table>';
+      h2 += '<p>De l\'heure : ' + euros(B / hm) + ' brut, ' + euros(N / hm) + ' net avant impôt' + (t ? ', ' + euros(V / hm) + ' net versé' : '') + ' (' + (Math.round(hm * 100) / 100).toLocaleString('fr-FR') + ' heures par mois).</p>';
+      h2 += '<p>Les cotisations représentent ' + (B ? (Math.round(c.cot / B * 1000) / 10).toLocaleString('fr-FR') : 0) + ' % du brut. Net imposable estimé : ' + euros(N + c.nd) + ' par mois.</p>';
+      if (s === 'app') h2 += '<p class="calc-note">Apprenti : pas de cotisations sur la part du salaire jusqu\'à 50 % du SMIC (' + euros(SMICM / 2) + ' brut par mois), et le salaire est exonéré d\'impôt sur le revenu jusqu\'au montant du SMIC. Pour un contrat signé avant le 1er mars 2025, l\'exonération va jusqu\'à 79 % du SMIC : le net est plus élevé.</p>';
+      if (s === 'fp') h2 += '<p class="calc-note">Fonctionnaire : calcul sur le traitement indiciaire, primes non comprises (les primes supportent la RAFP, 5 %, à la place de la retenue pour pension).</p>';
+      h2 += '<p class="calc-note">Estimation avec les taux légaux 2026 du régime général. La mutuelle, la prévoyance et certaines cotisations propres à votre convention collective ne sont pas comptées : votre fiche de paie peut afficher quelques euros de moins. Pour un calcul officiel, utilisez le simulateur de l\'Urssaf.</p>';
+      out.innerHTML = h2;
+      if (!vu) { vu = true; hit('salaire:fait'); }
+    }
+    [mt, sens, per, st, hs, pas].forEach(function (i) { i.addEventListener('input', go); i.addEventListener('change', go); });
+    go(); vu = false;
+  };
+
   function boot() { Array.prototype.forEach.call(document.querySelectorAll('[data-calc]'), function (r) { var f = C[r.getAttribute('data-calc')]; if (f) { f(r); hit(r.getAttribute('data-calc') + ':vue'); } }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.PDFDemCalc = { addMonths: addMonths, ferie: ferie, paques: paques, iso: iso, diffYMD: diffYMD };

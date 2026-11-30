@@ -116,6 +116,7 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Calculer le nombre de jours entre deux dates](https://pdfdemarches.fr/calculateurs/jours-entre-deux-dates/): Calculez le nombre de jours entre deux dates, en jours calendaires, ouvrés et ouvrables, avec les jours fériés français. Gratuit, instantané, sans inscription.
 - [Calculer la pénalité de retard du dépôt de garantie](https://pdfdemarches.fr/calculateurs/penalite-depot-de-garantie/): Votre propriétaire tarde à rendre la caution ? Calculez la date limite de restitution et la pénalité de 10 % du loyer hors charges par mois de retard commencé.
 - [Calculer la fin de son préavis de logement](https://pdfdemarches.fr/calculateurs/preavis-logement/): Calculez la date de fin de votre préavis de locataire : 3 mois pour un logement vide, 1 mois en meublé, zone tendue ou motif réduit. Loyer du dernier mois inclus.
+- [Calcul du salaire brut en net (2026)](https://pdfdemarches.fr/calculateurs/salaire-brut-net/): Convertissez un salaire brut en net, ou net en brut, par mois, par an ou de l'heure. Cadre, non-cadre, fonctionnaire ou apprenti, avec le prélèvement à la source. Taux 2026.
 
 ## Sites du même éditeur
 - [CVLibre](https://cvlibre.com/): créateur de CV et de lettres de motivation gratuit, avec l'IA.
