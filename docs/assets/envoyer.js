@@ -1,10 +1,10 @@
 /* PDF Démarches : envoyer un dossier par lien sécurisé (30 nov 2026).
    Le fichier est chiffré sur l'appareil (AES-GCM 256 bits) avant l'envoi. La clé est dans la partie # du lien :
-   elle n'est jamais envoyée au serveur, qui ne garde que du chiffré. 100 Mo maximum, supprimé au bout de 7 jours. */
+   elle n'est jamais envoyée au serveur, qui ne garde que du chiffré. 50 Mo maximum, supprimé au bout de 7 jours. */
 (function () {
   'use strict';
   var API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-partage';
-  var MAX = 100 * 1048576;
+  var MAX = 50 * 1048576 - 1024; // offre gratuite Supabase : 50 Mo par fichier (30 nov 2026)
   var root = document.querySelector('[data-envoyer]'); if (!root) return;
   function el(t, a, h) { var e = document.createElement(t); if (a) Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); if (h != null) e.innerHTML = h; return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -39,7 +39,7 @@
   function envoyer() {
     var choix = [];
     root.innerHTML = '';
-    var drop = el('label', { class: 'env-drop' }, '<b>📎 Choisir les fichiers à envoyer</b><span>PDF, photos, documents... 100 Mo au total</span>');
+    var drop = el('label', { class: 'env-drop' }, '<b>📎 Choisir les fichiers à envoyer</b><span>PDF, photos, documents... 50 Mo au total</span>');
     var inp = el('input', { type: 'file', multiple: '' }); inp.style.display = 'none'; drop.appendChild(inp);
     root.appendChild(drop);
     var bmd = el('button', { type: 'button', class: 'env-sec' }, '🗂️ Prendre dans Mes documents'); root.appendChild(bmd);
@@ -52,7 +52,7 @@
     var anciens = mesEnvois(); if (anciens.length) root.appendChild(blocAnciens(anciens));
     function maj() {
       var t = choix.reduce(function (a, f) { return a + f.size; }, 0);
-      liste.innerHTML = choix.map(function (f, i) { return '<li><span>' + (/pdf/.test(f.type) ? '📄 ' : /image/.test(f.type) ? '🖼️ ' : '📁 ') + esc(f.name) + ' <small>' + taille(f.size) + '</small></span><button type="button" data-i="' + i + '" aria-label="Retirer">✕</button></li>'; }).join('') + (choix.length ? '<li class="env-tot">Total : ' + taille(t) + (t > MAX ? ' <b>(trop lourd : 100 Mo au maximum)</b>' : '') + '</li>' : '');
+      liste.innerHTML = choix.map(function (f, i) { return '<li><span>' + (/pdf/.test(f.type) ? '📄 ' : /image/.test(f.type) ? '🖼️ ' : '📁 ') + esc(f.name) + ' <small>' + taille(f.size) + '</small></span><button type="button" data-i="' + i + '" aria-label="Retirer">✕</button></li>'; }).join('') + (choix.length ? '<li class="env-tot">Total : ' + taille(t) + (t > MAX ? ' <b>(trop lourd : 50 Mo au maximum)</b>' : '') + '</li>' : '');
       Array.prototype.forEach.call(liste.querySelectorAll('button[data-i]'), function (b) { b.onclick = function () { choix.splice(+b.getAttribute('data-i'), 1); maj(); }; });
       if (choix.length && t <= MAX) go.removeAttribute('disabled'); else go.setAttribute('disabled', '');
     }
@@ -98,7 +98,7 @@
         var s = out.querySelector('.env-share'); if (s) s.onclick = function () { navigator.share({ title: 'Mes documents', text: 'Mes documents, à télécharger avant le ' + jour(e.expire), url: lien }).catch(function () {}); };
         choix = []; maj();
       }).catch(function (err) {
-        var t = { taille: 'Les documents dépassent 100 Mo. Retirez-en un ou réduisez-les avec nos outils.', limite: 'Vous avez atteint la limite du jour (10 envois ou 300 Mo). Réessayez demain.', plein: 'Le service d\'envoi est très demandé en ce moment. Réessayez dans quelques heures.', reseau: 'La connexion a échoué. Vérifiez votre réseau et réessayez.' }[err] || 'L\'envoi n\'a pas abouti. Réessayez dans un instant.';
+        var t = { taille: 'Les documents dépassent 50 Mo. Retirez-en un ou réduisez-les avec nos outils.', limite: 'Vous avez atteint la limite du jour (10 envois ou 300 Mo). Réessayez demain.', plein: 'Le service d\'envoi est très demandé en ce moment. Réessayez dans quelques heures.', reseau: 'La connexion a échoué. Vérifiez votre réseau et réessayez.' }[err] || 'L\'envoi n\'a pas abouti. Réessayez dans un instant.';
         out.innerHTML = '<p class="env-err">' + t + '</p>'; go.removeAttribute('disabled');
       });
     };
