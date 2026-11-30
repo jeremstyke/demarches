@@ -170,6 +170,9 @@ th{background:#F4F1E8}
 /* Mes documents : sauvegarde */
 .docs-tools{margin-top:22px;padding-top:6px;border-top:1px dashed var(--line)}
 .docs-tools h2{margin-top:14px;font-size:21px}
+.docs-tools summary{cursor:pointer;padding:12px 0;font-size:17px}
+.plus-grid .card.cache{display:none}.plus-btn{font:inherit;font-weight:600;margin:10px 0 4px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+details.repli>summary{cursor:pointer;font-weight:700;font-size:18px;padding:12px 0}
 .docs-tools .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .docs-tools .row>*{flex:1 1 260px;text-align:center}
 .docs-tools .dl{border:0;font:inherit;font-weight:700;padding:12px 16px;cursor:pointer}
