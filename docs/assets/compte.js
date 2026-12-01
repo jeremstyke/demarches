@@ -21,7 +21,7 @@
   function memoAbo(c) { if (c && c.abonne && c.ia_tok) ls('dm_abo', JSON.stringify({ jusqu: c.jusqu, ia_tok: c.ia_tok })); else ls('dm_abo', null); }
   // Appelé par les pages (lettre IA, explication) : garde une copie chiffrée si la personne est abonnée et a sa clé sur cet appareil.
   function garder(kind, obj) {
-    var s = ls('dm_s'); if (!s || !ls('dm_abo')) return Promise.resolve(false);
+    var s = ls('dm_s'); if (!s) return Promise.resolve(false); // 1 dec 2026 (Jeremy) : pour tous les comptes
     return cleLocale().then(function (key) { if (!key) return false; obj.date = new Date().toISOString(); return chiffrer(key, obj).then(function (d) { return api({ action: 'garder', s: s, kind: kind, data: d }).then(function (j) { return !!j.ok; }); }); });
   }
   function el(t, a, h) { var e = document.createElement(t); if (a) Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); if (h != null) e.innerHTML = h; return e; }
@@ -79,8 +79,9 @@
           nuage = nuage.filter(Boolean);
           var parLocal = {}; nuage.forEach(function (m) { parLocal[m.l] = m; });
           var ids = {}; locaux.forEach(function (d) { ids[d.id] = 1; });
-          var up = 0, down = 0, chaine = Promise.resolve();
-          if (aboActif()) locaux.forEach(function (d) {
+          var up = 0, down = 0, chaine = Promise.resolve(), plein = false;
+          // 1 dec 2026 (Jeremy) : sauvegarde pour tous les comptes (25 Mo en gratuit, 500 Mo avec l'abonnement, vérifié par le serveur)
+          locaux.forEach(function (d) {
             var mc = parLocal[d.id];
             if (mc) {
               if (!d.cloud) d.cloud = mc.cid;
@@ -91,10 +92,11 @@
               return;
             }
             chaine = chaine.then(function () {
+              if (plein) return;
               return chiffrer(key, { l: d.id, n: d.name, t: d.type, d: d.date, z: d.size, c: d.cat, u: d.catAt || 0 }).then(function (meta) {
                 return chiffrerBuf(key, d.buf).then(function (blob) {
                   return api({ action: 'fichier_envoi', s: s, meta: meta, taille: blob.byteLength }).then(function (e) {
-                    if (!e.ok) return;
+                    if (!e.ok) { if (e.raison === 'plein') plein = true; return; }
                     return fetch(e.url, { method: 'PUT', headers: { 'content-type': 'application/octet-stream', 'x-upsert': 'true' }, body: blob }).then(function (rp) {
                       if (!rp.ok) { api({ action: 'fichier_retirer', s: s, id: e.id }); return; }
                       return api({ action: 'fichier_pret', s: s, id: e.id }).then(function () { d.cloud = e.id; up++; return D.put(d); });
@@ -115,7 +117,7 @@
               }).catch(function () {});
             });
           });
-          return chaine.then(function () { return { up: up, down: down, ok: true, total: nuage.length + up }; });
+          return chaine.then(function () { try { if (plein) localStorage.setItem('dm_plein', '1'); else localStorage.removeItem('dm_plein'); } catch (x) {} return { up: up, down: down, ok: true, total: nuage.length + up, plein: plein }; });
         });
       });
     }).catch(function () { return { up: 0, down: 0, ok: false }; }).then(function (r) { enCours = null; if (encore) { encore = false; return sync().then(function (r2) { return { up: r.up + r2.up, down: r.down + r2.down, ok: r2.ok }; }); } return r; });
@@ -217,14 +219,17 @@
     root.innerHTML = '';
     var lanc = Date.now() < Date.parse('2027-01-01T00:00:00+01:00');
     var h = '<div class="cpt-card"><p class="cpt-email">Connecté avec <b>' + esc(C.email) + '</b></p>';
-    if (C.abonne) h += '<p class="cpt-ok">✓ Abonnement actif jusqu\'au ' + jour(C.jusqu) + ' (renouvelé automatiquement chaque mois)</p><ul class="cpt-av"><li>🔒 Sauvegarde chiffrée de vos documents</li><li>📱 Accès depuis tous vos appareils</li><li>🗂️ Documents prêts pour vos prochaines démarches</li><li>✨ L\'IA sans limite et pas de publicité</li></ul><p><a href="' + esc(C.gerer) + '" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a></p>';
-    else h += '<h2>Passez au compte complet</h2><p class="cpt-promesse">🔒 <b>Vos documents vous appartiennent. Nous ne pouvons pas les consulter. Vous seul détenez la clé permettant de les déchiffrer.</b></p><ul class="cpt-av"><li><b>🔒 Sauvegarde sécurisée de vos documents</b> : chiffrés sur votre appareil avec votre clé secrète avant l\'envoi. Personne d\'autre que vous ne peut les lire, pas même nous.</li><li><b>📱 Accès depuis plusieurs appareils</b> : téléphone, ordinateur, tablette</li><li><b>🗂️ Classés par catégories</b> (identité, logement, CAF, MDPH, impôts...) et <b>prêts pour vos prochaines démarches</b></li><li><b>✨ L\'IA sans limite</b> pour vos lettres et vos courriers, et <b>pas de publicité</b></li></ul>'
+    if (C.abonne) h += '<p class="cpt-ok">✓ Abonnement actif jusqu\'au ' + jour(C.jusqu) + ' (renouvelé automatiquement chaque mois)</p><ul class="cpt-av"><li>🔒 500 Mo de sauvegarde chiffrée pour vos documents</li><li>📱 Accès depuis tous vos appareils</li><li>🗂️ Documents prêts pour vos prochaines démarches</li><li>✨ L\'IA sans limite et pas de publicité</li></ul><p><a href="' + esc(C.gerer) + '" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a></p>';
+    else h += '<h2>Passez au compte complet</h2><p class="cpt-promesse">🔒 <b>Vos documents vous appartiennent. Nous ne pouvons pas les consulter. Vous seul détenez la clé permettant de les déchiffrer.</b></p><ul class="cpt-av"><li><b>🔒 500 Mo de sauvegarde</b> pour vos documents (25 Mo avec le compte gratuit), toujours chiffrés avec votre clé secrète. Personne d\'autre que vous ne peut les lire, pas même nous.</li><li><b>📱 Accès depuis plusieurs appareils</b> : téléphone, ordinateur, tablette</li><li><b>🗂️ Classés par catégories</b> (identité, logement, CAF, MDPH, impôts...) et <b>prêts pour vos prochaines démarches</b></li><li><b>✨ L\'IA sans limite</b> pour vos lettres et vos courriers, et <b>pas de publicité</b></li></ul>'
       + '<p class="cpt-prix"><b>7 jours gratuits</b>, puis ' + (lanc ? '<s>4,99 €</s> <b>2,49 € TTC par mois</b>' : '<b>4,99 € TTC par mois</b>') + '. Sans engagement, résiliable à tout moment.</p>'
       + (lanc ? '<p class="cpt-lanc">🎉 Offre de lancement : <b>-50 % à vie</b> pour tout abonnement pris avant le 31 décembre (code LANCEMENT, déjà appliqué). Le prix réduit reste le vôtre tant que vous gardez l\'abonnement.</p>' : '')
       + '<p><a class="go" id="cpt-abo" href="' + esc(C.sabonner) + '" target="_blank" rel="noopener">Commencer mes 7 jours gratuits</a></p><p class="cpt-petit">Le paiement se fait sur Gumroad. Utilisez de préférence la même adresse e-mail. Voir les <a href="/conditions-de-vente/">conditions de vente</a>. Revenez ensuite sur cette page : votre compte se met à jour tout seul.</p>';
     h += '<label class="cpt-chk"><input type="checkbox" id="cpt-nl"' + (C.lettre ? ' checked' : '') + '><span>Recevoir les nouveautés du site et les infos utiles sur les administrations</span></label></div>';
-    if (C.abonne || C.nf) h += '<div class="cpt-card"><h2>Mes fichiers sauvegardés</h2><p class="cpt-petit">Les fichiers de <a href="/mes-documents/">Mes documents</a> sont sauvegardés ici automatiquement, chiffrés. Pour en supprimer un, utilisez Mes documents.</p><div id="cpt-fich">' + (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les voir.</p>') + '</div></div>';
-    h += '<div class="cpt-card"><h2>Lettres et explications gardées</h2><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Avec l\'abonnement, chaque lettre rédigée et chaque courrier expliqué par l\'IA est gardé ici, et vos fichiers de Mes documents sont sauvegardés automatiquement.</p>') + '</div></div>';
+    var mo = function (n) { return (n / 1048576).toFixed(n < 10485760 ? 1 : 0).replace('.', ',') + ' Mo'; }, pc = C.quota ? Math.min(100, Math.round(100 * (C.utilise || 0) / C.quota)) : 0;
+    h += '<div class="cpt-card"><h2>Mes fichiers sauvegardés</h2><p class="cpt-petit">Les fichiers de <a href="/mes-documents/">Mes documents</a> sont sauvegardés ici automatiquement, chiffrés. Pour en supprimer un, utilisez Mes documents.</p>'
+      + (C.quota ? '<p style="margin:10px 0 4px"><b>' + mo(C.utilise || 0) + '</b> utilisés sur ' + mo(C.quota) + '</p><div style="height:10px;border-radius:99px;background:#E6EAF0;overflow:hidden"><div style="height:100%;width:' + pc + '%;background:' + (pc >= 90 ? '#C2410C' : '#17784A') + '"></div></div>' + (!C.abonne ? '<p class="cpt-petit" style="margin-top:8px">' + (pc >= 90 ? '⚠️ Bientôt plein. ' : '') + 'Besoin de plus de place ? Le compte complet passe à <b>500 Mo</b>.</p>' : '') : '')
+      + '<div id="cpt-fich">' + (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les voir.</p>') + '</div></div>';
+    h += '<div class="cpt-card"><h2>Lettres et explications gardées</h2><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Chaque lettre rédigée et chaque courrier expliqué par l\'IA seront gardés ici.</p>') + '</div></div>';
     h += '<div class="cpt-card cpt-bas"><button type="button" class="cpt-sec" id="cpt-out">Se déconnecter</button> <button type="button" class="cpt-danger" id="cpt-del">Supprimer mon compte</button><p class="cpt-m" id="cpt-dm" role="status"></p></div>';
     root.innerHTML = h;
     var ab = document.getElementById('cpt-abo'); if (ab) ab.onclick = function () { hit('abonnement'); ls('dm_abo_att', String(Date.now())); };
