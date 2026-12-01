@@ -90,7 +90,7 @@
     });
   }
   // 29 nov 2026 (Jeremy) : classement des documents par catégories, pour tout le monde (sur l'appareil). Catégorie devinée d'après le nom et la page, modifiable.
-  var CATS = [['identite', '🪪 Identité'], ['logement', '🏠 Logement'], ['caf', '👨‍👩‍👧 CAF'], ['mdph', '♿ MDPH'], ['impots', '💶 Impôts'], ['travail', '💼 Travail'], ['sante', '🩺 Santé'], ['vehicule', '🚗 Véhicule'], ['autre', '📁 Autres']];
+  var CATS = [['identite', '🪪 Identité'], ['logement', '🏠 Logement'], ['caf', '👨‍👩‍👧 CAF'], ['mdph', '♿ MDPH'], ['impots', '💶 Impôts'], ['travail', '💼 Travail'], ['sante', '🩺 Santé'], ['vehicule', '🚗 Véhicule'], ['envoye', '📤 Envoyés'], ['autre', '📁 Autres']];
   var CATN = {}; CATS.forEach(function (c) { CATN[c[0]] = c[1]; });
   function devinerCat(name) {
     var n = (String(name || '') + ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), p = location.pathname;
@@ -109,12 +109,12 @@
         return (a || []).sort(function (x, y) { return y.date - x.date; });
       });
     },
-    add: function (name, blob) {
+    add: function (name, blob, cat) {
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
       return readBuf(blob).then(function (buf) {
         var id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
         return store('readwrite', function (s) {
-          return s.put({ id: id, name: name, type: blob.type || 'application/pdf', size: blob.size, date: Date.now(), buf: buf, cat: devinerCat(name) });
+          return s.put({ id: id, name: name, type: blob.type || 'application/pdf', size: blob.size, date: Date.now(), buf: buf, cat: cat || devinerCat(name) });
         }).then(function () { try { window.dmSyncDocs && window.dmSyncDocs(); } catch (e) {} return id; });
       });
     },
