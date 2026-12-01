@@ -560,7 +560,9 @@
         var nc = a.filter(function (d) { return d.cloud; }).length;
         root.appendChild(el('p', { class: 'docs-sum' }, a.length + ' document(s), ' + fmt(total) + ' au total, gardés sur cet appareil' + (nc ? ', dont ' + nc + ' sauvegardé(s) dans votre compte ☁️' : '') + '.'));
         var connecte = false; try { connecte = !!(localStorage.getItem('dm_s') && localStorage.getItem('dm_k')); } catch (e) {}
-        root.appendChild(el('p', { class: 'docs-warn' }, '⚠️ Si vous effacez les données de ce site dans votre navigateur, ces documents s\'effacent aussi. ' + (connecte ? 'Ils sont sauvegardés dans votre compte ☁️.' : 'Pensez à faire une sauvegarde (en bas de la liste).')));
+        // 1 dec 2026 (Jeremy) : documents gardés avant l'obligation du compte : on pousse à se connecter pour les mettre à l'abri
+        if (connecte) root.appendChild(el('p', { class: 'docs-warn' }, '☁️ Vos documents sont sauvegardés dans votre compte, chiffrés avec votre clé secrète.'));
+        else root.appendChild(el('p', { class: 'docs-warn' }, '⚠️ <b>Ces documents ne sont pas encore dans votre compte.</b> Ils ont été gardés sur ce téléphone avant la création des comptes, et s\'effaceront si vous videz les données du navigateur. <a href="/compte/?src=mes-documents"><b>Connectez-vous</b></a> : ils seront mis à l\'abri dans votre compte, chiffrés avec votre clé secrète.'));
         a.forEach(function (d) { if (!CATN[d.cat]) d.cat = devinerCat(d.name); });
         var nb = {}; a.forEach(function (d) { nb[d.cat] = (nb[d.cat] || 0) + 1; });
         if (filtre !== 'tous' && !nb[filtre]) filtre = 'tous';
