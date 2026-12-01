@@ -63,7 +63,7 @@
       btn.style.display = paid ? '' : 'none';
       if (j.abonne || abo()) prix.innerHTML = '✓ <b>Inclus dans votre compte</b> : explications sans limite.';
       else if (j.gratuit) prix.innerHTML = '🎁 <b>Gratuit</b> : ' + (j.gratuit_reste != null ? j.gratuit_reste + ' rédaction' + (j.gratuit_reste > 1 ? 's' : '') + ' offerte' + (j.gratuit_reste > 1 ? 's' : '') + ' aujourd\'hui sur cet appareil' : '2 rédactions offertes par jour') + '. Sans limite et sans pub avec <a href="/compte/">le compte</a>.';
-      else if (!(j.paye && j.reste > 0)) prix.innerHTML = (j.plein ? 'Les explications offertes du jour sont toutes utilisées sur le site.' : 'Vos 2 rédactions offertes du jour sont utilisées sur cet appareil.') + ' Revenez demain, ou passez au <a href="/compte/">compte PDF Démarches</a> pour l\'IA sans limite (7 jours gratuits).';
+      else if (!(j.paye && j.reste > 0)) prix.innerHTML = (j.plein ? 'Les explications offertes du jour sont toutes utilisées sur le site.' : 'Vos 2 rédactions offertes du jour sont utilisées sur cet appareil.') + ' Revenez demain, ou passez au <a href="/compte/">compte PDF Démarches</a> pour l\'IA sans limite (6,99 € pour 1 an, sans abonnement).';
     }
     function li(a) { return a && a.length ? '<ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
     function show(r) {

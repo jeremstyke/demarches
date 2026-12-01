@@ -619,11 +619,11 @@
       btn.style.display = ok ? '' : 'none';
       btn.textContent = 'Rédiger ' + W + (abonne ? ' avec l\'IA' : ' gratuitement');
       if (abonne) info2.innerHTML = '✓ Inclus dans votre compte : IA sans limite.';
-      else if (j.gratuit) info2.innerHTML = (j.gratuit_reste != null ? j.gratuit_reste + ' rédaction' + (j.gratuit_reste > 1 ? 's' : '') + ' offerte' + (j.gratuit_reste > 1 ? 's' : '') + ' aujourd\'hui sur cet appareil. ' : '') + 'Sans limite et sans pub avec <a href="/compte/">le compte</a> (7 jours gratuits).';
+      else if (j.gratuit) info2.innerHTML = (j.gratuit_reste != null ? j.gratuit_reste + ' rédaction' + (j.gratuit_reste > 1 ? 's' : '') + ' offerte' + (j.gratuit_reste > 1 ? 's' : '') + ' aujourd\'hui sur cet appareil. ' : '') + 'Sans limite et sans pub avec <a href="/compte/">le compte complet</a> (6,99 € pour 1 an, sans abonnement).';
       else if (!(j.paye && j.reste > 0)) {
         info2.innerHTML = '';
         var t = j.plein ? 'Les rédactions offertes du jour sont toutes utilisées sur le site.' : 'Vos 2 rédactions offertes du jour sont utilisées sur cet appareil.';
-        msg.innerHTML = (apres ? msg.textContent + ' ' : '') + t + ' Revenez demain, ou passez au <a href="/compte/">compte PDF Démarches</a> pour l\'IA sans limite (7 jours gratuits). Le modèle à remplir vous-même reste disponible.';
+        msg.innerHTML = (apres ? msg.textContent + ' ' : '') + t + ' Revenez demain, ou passez au <a href="/compte/">compte PDF Démarches</a> pour l\'IA sans limite (6,99 € pour 1 an, sans abonnement). Le modèle à remplir vous-même reste disponible.';
       }
     }
     function okText() { return ta.value.trim().length >= 20; }

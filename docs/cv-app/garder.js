@@ -16,7 +16,7 @@
     return ["lettre", { titre: "Lettre de motivation" + (L.job ? " - " + L.job : "") + (L.company ? " (" + L.company + ")" : ""), objet: L.subject || "", texte: L.body }];
   }
   function msg(el, html) { if (el) el.innerHTML = html; }
-  var OFFRE = 'Avec le <a href="/compte/">compte PDF Démarches</a> (7 jours gratuits), vos CV et vos lettres sont sauvegardés, chiffrés, et vous les retrouvez sur tous vos appareils.';
+  var OFFRE = 'Avec votre <a href="/compte/">compte PDF Démarches gratuit</a>, vos CV et vos lettres sont sauvegardés, chiffrés avec votre clé secrète, et vous les retrouvez sur tous vos appareils.';
   function garder(btn, out) {
     var d = donnees();
     if (!d) { msg(out, cv ? "Remplissez d'abord votre CV." : "Rédigez d'abord votre lettre."); return; }
