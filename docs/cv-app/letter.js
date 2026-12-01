@@ -51,12 +51,25 @@
   var gen = $("#lt-gen"), msg = $("#lt-msg");
   var ERR = {
     pass: "Le service IA est momentanément indisponible. Réessayez dans un instant.",
-    limit: "Vous avez utilisé vos 5 utilisations gratuites de l'IA pour aujourd'hui. Revenez demain, ou prenez le Pass CVLibre : 50 utilisations par jour.",
+    limit: "Vos 5 aides IA gratuites du jour sont utilisées.",
     busy: "Le service est très demandé. Réessayez dans quelques minutes.",
     net: "Connexion impossible. Vérifiez votre connexion et réessayez.",
     parse: "L'IA n'a pas réussi cette fois. Réessayez, cette utilisation n'est pas décomptée.",
     api: "L'IA n'a pas réussi cette fois. Réessayez, cette utilisation n'est pas décomptée."
   };
+  /* 1 dec 2026 (Jeremy) : limite IA du jour atteinte, message clair avec l'offre du compte */
+  function iaLimite(after) {
+    if (window.CVP && window.CVP.paid && window.CVP.paid()) return;
+    var old = document.getElementById("ia-up"); if (old) old.remove();
+    var d = document.createElement("div"); d.id = "ia-up";
+    d.style.cssText = "margin:12px 0;padding:16px;border:2px solid #E9C46A;border-radius:12px;background:#FFF8E6;color:#162033;line-height:1.45";
+    d.innerHTML = '<b style="font-size:1.05em">Vos 5 aides IA gratuites du jour sont utilisées.</b>' +
+      '<p style="margin:8px 0">Avec le compte PDF Démarches, continuez tout de suite : jusqu\'à 50 aides IA par jour pour votre CV, vos lettres et vos courriers, sans publicité, et vos documents gardés en sécurité.</p>' +
+      '<a href="/compte/?src=ia-limite" style="display:inline-block;background:#1d4ed8;color:#fff;font-weight:700;padding:12px 18px;border-radius:10px;text-decoration:none">Essayer 7 jours gratuits</a>' +
+      '<p style="margin:8px 0 0;font-size:.9em;color:#475569">Puis 4,99 € par mois, sans engagement. Ou revenez demain pour 5 nouvelles aides gratuites.</p>';
+    after.insertAdjacentElement("afterend", d);
+    try { if (window.dmHit) window.dmHit("lead", "ia-limite"); } catch (e) {}
+  }
   function passKey() { try { var o = JSON.parse(localStorage.getItem("cvlibre.pass")); return o && o.key ? o.key : ""; } catch (e) { return ""; } }
   function compact(d) {
     if (!d) return null;
@@ -82,6 +95,7 @@
       .then(function (j) {
         gen.disabled = false; gen.textContent = "Rédiger ma lettre avec l'IA";
         if (j.error === "pass") { needPass(); }
+        if (j.error === "limit") iaLimite(msg);
         if (j.error || !j.letter) { msg.textContent = ERR[j.error] || ERR.api; return; }
         S.subject = j.letter.subject || S.subject || ""; S.body = j.letter.body || "";
         if (!(S.rcpt || "").trim() && (S.company || "").trim()) S.rcpt = S.company.trim();

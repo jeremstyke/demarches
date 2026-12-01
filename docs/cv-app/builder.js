@@ -284,11 +284,24 @@
   /* ---------- IA : remplir le CV et reformuler ---------- */
   var AI = "https://cvlibre-ai-production.up.railway.app";
   var ERR = {
-    limit: "Vous avez utilisé vos 5 utilisations gratuites de l'IA pour aujourd'hui. Revenez demain, ou prenez le Pass CVLibre : 50 utilisations par jour.",
+    limit: "Vos 5 aides IA gratuites du jour sont utilisées.",
     busy: "Le service est très demandé en ce moment. Réessayez un peu plus tard.",
     empty: "Écrivez quelques lignes sur votre parcours ou ajoutez votre ancien CV.",
     net: "Connexion impossible. Vérifiez votre connexion et réessayez."
   };
+  /* 1 dec 2026 (Jeremy) : limite IA du jour atteinte, message clair avec l'offre du compte */
+  function iaLimite(after) {
+    if (window.CVP && window.CVP.paid && window.CVP.paid()) return;
+    var old = document.getElementById("ia-up"); if (old) old.remove();
+    var d = document.createElement("div"); d.id = "ia-up";
+    d.style.cssText = "margin:12px 0;padding:16px;border:2px solid #E9C46A;border-radius:12px;background:#FFF8E6;color:#162033;line-height:1.45";
+    d.innerHTML = '<b style="font-size:1.05em">Vos 5 aides IA gratuites du jour sont utilisées.</b>' +
+      '<p style="margin:8px 0">Avec le compte PDF Démarches, continuez tout de suite : jusqu\'à 50 aides IA par jour pour votre CV, vos lettres et vos courriers, sans publicité, et vos documents gardés en sécurité.</p>' +
+      '<a href="/compte/?src=ia-limite" style="display:inline-block;background:#1d4ed8;color:#fff;font-weight:700;padding:12px 18px;border-radius:10px;text-decoration:none">Essayer 7 jours gratuits</a>' +
+      '<p style="margin:8px 0 0;font-size:.9em;color:#475569">Puis 4,99 € par mois, sans engagement. Ou revenez demain pour 5 nouvelles aides gratuites.</p>';
+    after.insertAdjacentElement("afterend", d);
+    try { if (window.dmHit) window.dmHit("lead", "ia-limite"); } catch (e) {}
+  }
   function aiPost(path, payload) {
     /* 13 nov 2026 : Pass CVLibre (assets/cvpass.js) : 50 IA par jour, le jeton du compte sert de clé */
     var PK = window.CVP && window.CVP.tok(); if (PK) payload.key = PK; else if (window.CVPASS && window.CVPASS.key()) payload.key = window.CVPASS.key();
@@ -344,6 +357,7 @@
       return aiPost("/fill", { text: text, file: file });
     }, function (m) { return { error: "local", msg: m }; }).then(function (j) {
       aiGo.disabled = false; aiGo.textContent = "Remplir mon CV";
+      if (j.error === "limit") iaLimite(aiMsg);
       if (j.error || !j.cv) { aiMsg.textContent = j.msg || ERR[j.error] || "L'IA n'a pas réussi cette fois. Réessayez, cette utilisation n'est pas décomptée."; return; }
       aiPrev = clone(S); setState(normCV(j.cv)); aiUndo.hidden = false;
       aiMsg.textContent = "C'est rempli. Relisez tout et corrigez : l'IA peut se tromper." + leftTxt(j.left);
@@ -375,6 +389,7 @@
       tlGo.disabled = true; tlGo.textContent = "L'IA analyse l'offre..."; tlMsg.textContent = "Cela prend 5 à 20 secondes."; tlRes.hidden = true;
       aiPost("/tailor", { ad: ad, cv: JSON.stringify(cv) }).then(function (j) {
         tlGo.disabled = false; tlGo.textContent = "Adapter mon CV";
+        if (j.error === "limit") iaLimite(tlMsg);
         if (j.error || !j.tailor) { tlMsg.textContent = ERR[j.error] || "L'IA n'a pas réussi cette fois. Réessayez, cette utilisation n'est pas décomptée."; return; }
         showTailor(j.tailor); tlMsg.textContent = "Voici les propositions. Cochez ce que vous gardez, puis appliquez." + leftTxt(j.left);
       });
@@ -418,6 +433,7 @@
     btn.disabled = true; btn.textContent = "Reformulation...";
     aiPost("/rewrite", { text: t, field: field }).then(function (j) {
       btn.disabled = false;
+      if (j.error === "limit") iaLimite(btn.parentNode || btn);
       if (j.error || !j.text) { btn.textContent = ERR[j.error] ? ERR[j.error].split(".")[0] : "Échec, réessayez"; setTimeout(function () { btn.textContent = "Reformuler avec l'IA"; }, 3500); return; }
       set(j.text); btn.textContent = "Reformulé" + (typeof j.left === "number" ? " (reste " + j.left + " utilisation" + (j.left > 1 ? "s" : "") + ")" : "");
       setTimeout(function () { btn.textContent = "Reformuler avec l'IA"; }, 4000);
