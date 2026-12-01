@@ -146,8 +146,17 @@
             return fetch(t.url).then(function (r) { if (!r.ok) throw 'introuvable'; return r.arrayBuffer(); });
           }).then(function (ab) { st.textContent = 'Déchiffrement...'; return dechif(key, new Uint8Array(ab)); }).then(function (buf) {
             var blob = new Blob([buf], { type: m.t }), a = el('a', { href: URL.createObjectURL(blob), download: m.n }); document.body.appendChild(a); a.click(); a.remove();
-            st.innerHTML = '✅ Téléchargé.' + (window.PDFDemDocs && m.nb === 1 && /pdf|image/.test(m.t) ? ' <button type="button" class="env-sec env-garder">Garder dans Mes documents</button>' : '');
-            var g = st.querySelector('.env-garder'); if (g) g.onclick = function () { window.PDFDemDocs.add(m.n, blob).then(function () { g.outerHTML = 'Gardé dans <a href="../mes-documents/">Mes documents</a>.'; }); };
+            // 1 dec 2026 (Jeremy) : garder aussi les envois de plusieurs documents (ZIP), rangés dans « Envoyés » si c'est mon propre envoi
+            var moi = mesEnvois().some(function (x) { return x.id === id; }), cat = moi ? 'envoye' : null;
+            st.innerHTML = '✅ Téléchargé.' + (window.PDFDemDocs ? ' <button type="button" class="env-sec env-garder">Garder dans Mes documents</button>' : '');
+            var g = st.querySelector('.env-garder'); if (g) g.onclick = function () {
+              g.disabled = true;
+              var p = m.nb > 1 ? zipLib().then(function (Z) { return Z.loadAsync(buf); }).then(function (z) {
+                var fs = []; z.forEach(function (n, e) { if (!e.dir) fs.push(e); });
+                return fs.reduce(function (pr, e) { return pr.then(function () { return e.async('blob').then(function (bl) { var nm = e.name.split('/').pop(); return window.PDFDemDocs.add(nm, new Blob([bl], { type: /\.pdf$/i.test(nm) ? 'application/pdf' : /\.(jpe?g)$/i.test(nm) ? 'image/jpeg' : /\.png$/i.test(nm) ? 'image/png' : 'application/octet-stream' }), cat); }); }); }, Promise.resolve());
+              }) : window.PDFDemDocs.add(m.n, blob, cat);
+              p.then(function () { g.outerHTML = 'Gardé dans <a href="../mes-documents/">Mes documents</a>' + (moi ? ', rubrique « Envoyés »' : '') + '.'; hit('garde'); }).catch(function () { g.outerHTML = 'Impossible de les garder sur ce navigateur.'; });
+            };
             b.disabled = false; hit('telecharge');
           }).catch(function (e) { st.textContent = e === 'trop' ? 'Ce lien a été téléchargé trop de fois.' : 'Le téléchargement a échoué. Réessayez.'; b.disabled = false; });
         };
