@@ -47,7 +47,7 @@
       var a = document.createElement("a"); a.href = "#"; a.id = "cvl-ckl"; a.textContent = "Cookies";
       a.onclick = function (e) { e.preventDefault(); show(); }; n.appendChild(a);
     }
-    function init() { try { foot(); } catch (e) {} if (abo) return; if (c) apply(c); else show(); }
+    function init() { try { foot(); } catch (e) {} if (abo || window.dmNoAds) return; if (c) apply(c); else show(); }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   } catch (e) {}
 })();
