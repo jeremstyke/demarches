@@ -109,7 +109,11 @@
         return (a || []).sort(function (x, y) { return y.date - x.date; });
       });
     },
+    // 1 dec 2026 (Jeremy) : on ne garde les documents que si la personne est connectée à son compte (chiffré avec sa clé secrète)
+    connecte: function () { try { return !!(localStorage.getItem('dm_s') && localStorage.getItem('dm_k')); } catch (e) { return false; } },
+    MSG: '🔒 <b>Gardez vos documents dans votre compte gratuit.</b> Ils sont chiffrés sur votre appareil avec votre <b>clé secrète</b>, que vous êtes seul à avoir : personne d\'autre ne peut les ouvrir, pas même nous. <a href="/compte/?src=garder"><b>Créer mon compte gratuit</b></a>',
     add: function (name, blob, cat) {
+      if (!Docs.connecte()) { var er = new Error('compte'); er.compte = 1; return Promise.reject(er); }
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
       return readBuf(blob).then(function (buf) {
         var id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
@@ -461,17 +465,17 @@
       var docId = null;
       Docs.add(nameIn.value || name, blob).then(function (id) {
         docId = id;
-        kept.innerHTML = '✓ Gardé sur cet appareil, dans <a href="' + HOME + 'mes-documents/">Mes documents</a>. Rien n\'est envoyé sur Internet. Attention : si vous supprimez les cookies et les données de ce site, ce document s\'efface. ';
+        kept.innerHTML = '✓ Gardé dans <a href="' + HOME + 'mes-documents/">Mes documents</a> et dans votre compte, chiffré avec votre clé secrète. ';
         var undo = el('button', { type: 'button', class: 'link-btn' }, 'Ne pas garder');
         undo.onclick = function () { Docs.del(docId).then(function () { kept.textContent = 'Retiré de Mes documents.'; refreshPick(); }); };
         kept.appendChild(undo);
         refreshPick();
-      }).catch(function () { kept.textContent = 'Ce navigateur ne permet pas de garder le fichier (navigation privée ?). Téléchargez-le.'; });
+      }).catch(function (e) { if (e && e.compte) kept.innerHTML = Docs.MSG; else kept.textContent = 'Ce navigateur ne permet pas de garder le fichier (navigation privée ?). Téléchargez-le.'; });
       var renT = 0;
       nameIn.addEventListener('input', function () { clearTimeout(renT); renT = setTimeout(function () { if (docId) Docs.rename(docId, nameIn.value || name); }, 600); });
       a.addEventListener('click', function () { try { window.dmHit && window.dmHit('pdf', 'telecharge:' + mode); } catch (e) {} });
       // 1 dec 2026 (Jeremy) : rendre l'envoi de documents plus visible
-      box.appendChild(el('p', { class: 'note' })).innerHTML = '📤 <a href="' + HOME + 'envoyer-des-documents/?src=resultat">Envoyer ce fichier à quelqu\'un par lien sécurisé</a> (il est déjà dans Mes documents)';
+      box.appendChild(el('p', { class: 'note' })).innerHTML = '📤 <a href="' + HOME + 'envoyer-des-documents/?src=resultat">Envoyer ce fichier à quelqu\'un par lien sécurisé</a>';
       results.appendChild(box);
     }
 
@@ -541,8 +545,13 @@
     function draw() {
       Docs.list().then(function (a) {
         root.innerHTML = '';
+        // 1 dec 2026 (Jeremy) : Mes documents est dans le compte (gratuit), chiffré avec la clé secrète de la personne
+        if (!Docs.connecte()) {
+          root.appendChild(el('div', { class: 'cpt-pub', style: 'border:0;box-shadow:none;background:#E3F3E9;border-radius:14px;padding:16px 18px;margin:0 0 16px;line-height:1.5;color:#17633C' }, '<p style="margin:0 0 8px;font-size:1.1em;color:#17633C"><b>🔒 Vos documents, dans votre compte gratuit</b></p><p style="margin:0 0 8px;color:#17633C">Connectez-vous pour garder vos papiers ici et les retrouver sur tous vos appareils.</p><ul style="margin:0 0 12px;padding-left:20px"><li><b>Chiffrés sur votre appareil</b> avant d\'être sauvegardés.</li><li>Avec votre <b>clé secrète</b>, que vous êtes seul à avoir.</li><li><b>Personne d\'autre ne peut les ouvrir</b>, pas même nous.</li></ul><p style="margin:0"><a href="/compte/?src=mes-documents" style="display:inline-block;background:#17784A;color:#fff;font-weight:700;padding:12px 18px;border-radius:10px;text-decoration:none">Créer mon compte gratuit</a> <a href="/compte/?src=mes-documents" style="margin-left:10px;color:#17633C;font-weight:700">Me connecter</a></p>'));
+          if (!a.length) { tools([]); quandFini(); return; }
+        }
         if (!a.length) {
-          root.innerHTML = '<p class="empty">Aucun document pour l\'instant. Chaque fichier que vous préparez avec un outil est gardé ici automatiquement, sur cet appareil.</p>';
+          root.innerHTML = '<p class="empty">Aucun document pour l\'instant. Chaque fichier que vous préparez avec un outil est gardé ici automatiquement, chiffré avec votre clé secrète.</p>';
           tools([]);
           quandFini();
           return;

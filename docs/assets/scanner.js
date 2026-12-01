@@ -261,7 +261,7 @@
         box.appendChild(row);
         if (r.trop) box.appendChild(el('p', { class: 'note' }, '⚠️ Le fichier dépasse encore la limite choisie. Retirez une page, ou scannez en deux fichiers.'));
         if (window.PDFDemDocs) { var kept = el('p', { class: 'kept' }, '⏳ Enregistrement dans Mes documents...'); box.appendChild(kept);
-          window.PDFDemDocs.add(name, blob).then(function () { kept.innerHTML = '✓ Gardé sur cet appareil, dans <a href="/mes-documents/">Mes documents</a>.'; }).catch(function () { kept.remove(); }); }
+          window.PDFDemDocs.add(name, blob).then(function () { kept.innerHTML = '✓ Gardé dans <a href="/mes-documents/">Mes documents</a> et dans votre compte, chiffré avec votre clé secrète.'; }).catch(function (e) { if (e && e.compte) kept.innerHTML = window.PDFDemDocs.MSG; else kept.remove(); }); }
         box.appendChild(el('p', { class: 'note' }, 'À transmettre à quelqu\'un ? <a href="/envoyer-des-documents/">Envoyez-le par lien sécurisé</a>. Besoin d\'ajouter un autre PDF ? <a href="/">Fusionner des PDF</a>.'));
         out.appendChild(box);
         hit('pdf:' + pages.length + ':' + tsel.value);
