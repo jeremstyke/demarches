@@ -238,10 +238,12 @@
     var n = (S.name || "").trim();
     document.title = n ? "CV " + n : "CV";
     paint();
+    try { window.dmHit && window.dmHit("pdf", "cv:telecharge" + (wmOn() ? ":filigrane" : "")); } catch (e) {}
     window.print();
   }
   $("#print").addEventListener("click", function () {
     passMsg.hidden = true; forceWm = false;
+    try { window.dmHit && window.dmHit("pdf", "cv:clic"); } catch (e) {}
     if (!window.CVPASS || !window.CVPASS.paid()) {
       var wd = $("#wm-dlg");
       if (wd && wd.showModal && !wmSeen) { wd.showModal(); return; }

@@ -145,10 +145,12 @@
   });
   function confirm_() { var b = $("#lt-new"); if (b.dataset.arm === "1") { b.dataset.arm = ""; b.textContent = "Nouvelle lettre"; return true; } b.dataset.arm = "1"; b.textContent = "Confirmer : tout effacer"; setTimeout(function () { b.dataset.arm = ""; b.textContent = "Nouvelle lettre"; }, 4000); return false; }
   $("#lt-print").addEventListener("click", function () {
+    try { window.dmHit && window.dmHit("pdf", "lettre:clic"); } catch (e) {}
     if (needPass("Le téléchargement des lettres est réservé au Pass 1 an.")) return;
     if (!(S.body || "").trim()) { say("Rédigez ou écrivez d'abord votre lettre."); return; }
     if (!A || !A.user()) { A && A.open(); return; }
     var old = document.title; document.title = "Lettre de motivation" + ((S.name || "").trim() ? " " + S.name.trim() : "");
+    try { window.dmHit && window.dmHit("pdf", "lettre:telecharge"); } catch (e) {}
     window.print(); setTimeout(function () { document.title = old; }, 500);
   });
   function loadCvs() {
