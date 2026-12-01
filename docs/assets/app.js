@@ -470,6 +470,8 @@
       var renT = 0;
       nameIn.addEventListener('input', function () { clearTimeout(renT); renT = setTimeout(function () { if (docId) Docs.rename(docId, nameIn.value || name); }, 600); });
       a.addEventListener('click', function () { try { window.dmHit && window.dmHit('pdf', 'telecharge:' + mode); } catch (e) {} });
+      // 1 dec 2026 (Jeremy) : rendre l'envoi de documents plus visible
+      box.appendChild(el('p', { class: 'note' })).innerHTML = '📤 <a href="' + HOME + 'envoyer-des-documents/?src=resultat">Envoyer ce fichier à quelqu\'un par lien sécurisé</a> (il est déjà dans Mes documents)';
       results.appendChild(box);
     }
 

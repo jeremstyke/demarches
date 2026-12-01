@@ -9,6 +9,14 @@
   function el(t, a, h) { var e = document.createElement(t); if (a) Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); if (h != null) e.innerHTML = h; return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function taille(n) { return n < 1024 ? n + ' o' : n < 1048576 ? (n / 1024).toFixed(0) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo'; }
+  // 1 dec 2026 (Jeremy) : petit message tout prêt qui accompagne le lien (mail, partage, copie)
+  function message(lien, exp, nb) {
+    var p = nb > 1;
+    return 'Bonjour,\n\nJe vous envoie ' + (p ? 'mes documents' : 'mon document') + ' par un lien sécurisé :\n' + lien + '\n\n' +
+      'Pour ' + (p ? 'les' : 'le') + ' récupérer, cliquez sur le lien puis sur « Télécharger ». Pas de compte à créer, rien à installer.\n\n' +
+      'C\'est sécurisé : ' + (p ? 'les fichiers sont chiffrés' : 'le fichier est chiffré') + ', seule une personne qui a ce lien peut ' + (p ? 'les ouvrir' : 'l\'ouvrir') + '. ' +
+      'Le lien est valable jusqu\'au ' + jour(exp) + ', ensuite ' + (p ? 'les documents sont effacés' : 'le document est effacé') + '.\n\nMerci et bonne journée.';
+  }
   function jour(d) { return new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }
   function hit(t) { try { window.dmHit && window.dmHit('pdf', 'envoi:' + t); } catch (e) {} }
   function api(b) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).catch(function () { return { ok: false, raison: 'reseau' }; }); }
@@ -93,9 +101,13 @@
         var lien = location.origin + '/envoyer-des-documents/?d=' + e.id + '#k=' + e.k;
         var l = mesEnvois(); l.unshift({ id: e.id, jeton: jeton, nom: choix.length > 1 ? choix.length + ' documents' : choix[0].name, expire: e.expire }); ls('dm_envois', JSON.stringify(l.slice(0, 30)));
         hit('cree:' + choix.length);
-        out.innerHTML = '<div class="env-ok"><p class="env-big">✅ Votre lien est prêt</p><input class="env-lien" readonly value="' + esc(lien) + '"><div class="env-row"><button type="button" class="btn env-copy">Copier le lien</button>' + (navigator.share ? '<button type="button" class="env-sec env-share">Partager</button>' : '') + '<a class="env-sec" href="mailto:?subject=' + encodeURIComponent('Mes documents') + '&body=' + encodeURIComponent('Bonjour,\n\nVoici mes documents, à télécharger avant le ' + jour(e.expire) + ' :\n' + lien + '\n') + '">Envoyer par e-mail</a></div><p>Il expire le <b>' + jour(e.expire) + '</b>. Toute personne qui a ce lien peut télécharger les documents : envoyez-le seulement à la bonne personne.</p><p class="env-petit">🔒 La clé de déchiffrement est dans le lien lui-même, après le #. Elle n\'est jamais envoyée sur nos serveurs : nous ne pouvons pas lire vos documents.</p></div>';
+        out.innerHTML = '<div class="env-ok"><p class="env-big">✅ Votre lien est prêt</p><input class="env-lien" readonly value="' + esc(lien) + '"><div class="env-row"><button type="button" class="btn env-copy">Copier le lien</button>' + (navigator.share ? '<button type="button" class="env-sec env-share">Partager</button>' : '') + '<a class="env-sec env-mail" href="#">Envoyer par e-mail</a></div><label class="env-msg-l" style="display:block;font-weight:700;margin:14px 0 6px">Le message qui part avec le lien (vous pouvez le modifier)</label><textarea class="env-msg" rows="10" style="width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:10px;border:1px solid #c9d1de;border-radius:10px"></textarea><div class="env-row"><button type="button" class="env-sec env-copym">Copier le message</button></div><p>Il expire le <b>' + jour(e.expire) + '</b>. Toute personne qui a ce lien peut télécharger les documents : envoyez-le seulement à la bonne personne.</p><p class="env-petit">🔒 La clé de déchiffrement est dans le lien lui-même, après le #. Elle n\'est jamais envoyée sur nos serveurs : nous ne pouvons pas lire vos documents.</p></div>';
+        var ta = out.querySelector('.env-msg'), nbf = choix.length; ta.value = message(lien, e.expire, nbf);
+        var sujet = nbf > 1 ? 'Mes documents (lien sécurisé)' : 'Mon document (lien sécurisé)';
+        out.querySelector('.env-mail').onclick = function (ev) { ev.preventDefault(); hit('mail'); location.href = 'mailto:?subject=' + encodeURIComponent(sujet) + '&body=' + encodeURIComponent(ta.value); };
+        var cm = out.querySelector('.env-copym'); cm.onclick = function () { ta.select(); try { navigator.clipboard.writeText(ta.value); } catch (x) { document.execCommand('copy'); } cm.textContent = 'Message copié'; };
         var c = out.querySelector('.env-copy'); c.onclick = function () { var i = out.querySelector('.env-lien'); i.select(); try { navigator.clipboard.writeText(lien); } catch (x) { document.execCommand('copy'); } c.textContent = 'Lien copié'; };
-        var s = out.querySelector('.env-share'); if (s) s.onclick = function () { navigator.share({ title: 'Mes documents', text: 'Mes documents, à télécharger avant le ' + jour(e.expire), url: lien }).catch(function () {}); };
+        var s = out.querySelector('.env-share'); if (s) s.onclick = function () { navigator.share({ title: sujet, text: ta.value }).catch(function () {}); };
         choix = []; maj();
       }).catch(function (err) {
         var t = { taille: 'Les documents dépassent 50 Mo. Retirez-en un ou réduisez-les avec nos outils.', limite: 'Vous avez atteint la limite du jour (10 envois ou 300 Mo). Réessayez demain.', plein: 'Le service d\'envoi est très demandé en ce moment. Réessayez dans quelques heures.', reseau: 'La connexion a échoué. Vérifiez votre réseau et réessayez.' }[err] || 'L\'envoi n\'a pas abouti. Réessayez dans un instant.';
