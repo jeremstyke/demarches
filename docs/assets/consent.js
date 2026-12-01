@@ -10,7 +10,7 @@
     // Charge compte.js une seule fois, seulement si la personne est connectée avec sa clé (compte facultatif).
     window.dmLoadDMC = function () { try { if (!localStorage.getItem("dm_s") || !localStorage.getItem("dm_k")) return Promise.resolve(null); } catch (e) { return Promise.resolve(null); }
       if (window.DMC) return Promise.resolve(window.DMC);
-      if (!dmcP) dmcP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=10"; sc.onload = function () { res(window.DMC || null); }; sc.onerror = function () { dmcP = null; res(null); }; document.head.appendChild(sc); });
+      if (!dmcP) dmcP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=11"; sc.onload = function () { res(window.DMC || null); }; sc.onerror = function () { dmcP = null; res(null); }; document.head.appendChild(sc); });
       return dmcP; };
     function dmc(f) { return window.dmLoadDMC().then(function (D) { return D ? f(D) : null; }); }
     window.dmGarder = function (kind, obj) { dmc(function (D) { return D.garder(kind, obj); }); };

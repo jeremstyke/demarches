@@ -145,7 +145,7 @@
       api({ action: 'code', email: v }).then(function (j) {
         go.disabled = false;
         if (!j.ok) { m.textContent = j.raison === 'limite' ? 'Trop de demandes, réessayez dans une heure.' : 'Le code n\'a pas pu être envoyé, réessayez.'; return; }
-        emailEnCours = v; hit('code'); vueCode(cb.checked);
+        emailEnCours = v; ls('dm_nl_att', cb.checked ? '1' : null); hit('code'); vueCode(cb.checked);
       });
     };
   }
@@ -153,13 +153,15 @@
     root.innerHTML = '';
     var f = el('div', { class: 'cpt-card' });
     f.innerHTML = '<h2>Entrez votre code</h2><p>Nous avons envoyé un code à <b>' + esc(emailEnCours) + '</b>. Pensez à regarder dans les indésirables.</p>';
-    var c = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '123456', 'aria-label': 'Code reçu par e-mail', class: 'cpt-in cpt-code' });
+    var c = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: '123456', 'aria-label': 'Code reçu par e-mail', class: 'cpt-in cpt-code' });
     var go = el('button', { type: 'button', class: 'go' }, 'Me connecter'), m = el('p', { class: 'cpt-m', role: 'status' }), back = el('button', { type: 'button', class: 'cpt-lien' }, 'Changer d\'adresse');
     f.appendChild(c); f.appendChild(go); f.appendChild(m); f.appendChild(back); root.appendChild(f); c.focus();
     back.onclick = vueConnexion;
+    // 1 dec 2026 (Jeremy) : le code collé avec des espaces passe quand même, et la connexion part toute seule à 6 chiffres
+    c.addEventListener('input', function () { var d = c.value.replace(/\D/g, '').slice(0, 6); if (d !== c.value) c.value = d; if (d.length === 6 && !go.disabled) go.click(); });
     go.onclick = function () {
       go.disabled = true; m.textContent = '⏳ Vérification...';
-      api({ action: 'verifier', email: emailEnCours, code: c.value, newsletter: !!newsletter }).then(function (j) {
+      api({ action: 'verifier', email: emailEnCours, code: c.value.replace(/\D/g, ''), newsletter: !!newsletter }).then(function (j) {
         go.disabled = false;
         if (!j.ok) { m.textContent = j.raison === 'expire' ? 'Code expiré, demandez-en un nouveau.' : j.raison === 'essais' ? 'Trop d\'essais, demandez un nouveau code.' : 'Code incorrect.'; return; }
         ls('dm_s', j.s); C = j.compte; memoAbo(C); hit(j.nouveau ? 'cree' : 'connexion'); suite();
@@ -277,5 +279,12 @@
   document.addEventListener('visibilitychange', retour); window.addEventListener('focus', retour);
   setInterval(function () { if (ls('dm_abo_att') && Date.now() - +ls('dm_abo_att') < 1800e3) retour(); }, 5000);
   root.innerHTML = '<div class="cpt-card"><p>Chargement...</p></div>';
+  // 1 dec 2026 (Jeremy) : bouton « Me connecter » du mail : adresse et code dans la partie # du lien
+  var lien = /[#&]e=([^&]+)&c=(\d{6})/.exec(location.hash);
+  if (lien) {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {}
+    emailEnCours = decodeURIComponent(lien[1]); vueCode(ls('dm_nl_att') === '1');
+    var ci = root.querySelector('.cpt-code'); if (ci) { ci.value = lien[2]; root.querySelector('.go').click(); }
+  } else
   rafraichir().then(function (c) { C = c; suite(); });
 })();
