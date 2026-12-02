@@ -234,31 +234,107 @@
 
   /* ---------- impression PDF ---------- */
   var oldTitle = document.title, passMsg = $("#pass-msg");
+  /* 2 déc 2026 : vrai fichier PDF généré dans le navigateur (html2canvas + pdf-lib, chargés à la demande).
+     L'ancienne méthode « Imprimer » échouait sans rien afficher sur une partie des téléphones et dans les applis. Elle reste en secours. */
+  function loadJs(src) {
+    return new Promise(function (ok, ko) {
+      var old = document.querySelector('script[data-src="' + src + '"]');
+      if (old) { if (old.dataset.ok) ok(); else { old.addEventListener("load", ok); old.addEventListener("error", ko); } return; }
+      var sc = document.createElement("script"); sc.src = src; sc.dataset.src = src;
+      sc.onload = function () { sc.dataset.ok = "1"; ok(); }; sc.onerror = ko; document.head.appendChild(sc);
+    });
+  }
+  /* html2canvas ne lit pas les couleurs modernes (color-mix, que le navigateur calcule en « color(srgb ...) ») : on les convertit en rgb */
+  var CPROPS = ["color", "background-color", "background-image", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "box-shadow", "outline-color", "text-decoration-color", "fill", "stroke"];
+  function srgb(v) {
+    return v.replace(/color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.e%-]+))?\)/g, function (m, r, g, b, al) {
+      var f = function (x) { return Math.max(0, Math.min(255, Math.round(parseFloat(x) * 255))); };
+      var A = al == null ? 1 : (/%$/.test(al) ? parseFloat(al) / 100 : parseFloat(al));
+      return "rgba(" + f(r) + "," + f(g) + "," + f(b) + "," + A + ")";
+    });
+  }
+  function fixColors(root) {
+    var els = [root].concat([].slice.call(root.querySelectorAll("*")));
+    els.forEach(function (el) {
+      var cs = getComputedStyle(el);
+      CPROPS.forEach(function (pr) { var v = cs.getPropertyValue(pr); if (v && /color\(|oklch|oklab|lab\(|lch\(/.test(v)) el.style.setProperty(pr, srgb(v), "important"); });
+      ["::before", "::after"].forEach(function (ps) {
+        var c2 = getComputedStyle(el, ps); if (!c2 || c2.content === "none") return;
+        var bad = CPROPS.filter(function (pr) { return /color\(/.test(c2.getPropertyValue(pr) || ""); });
+        if (!bad.length) return;
+        var k = "fx" + Math.random().toString(36).slice(2, 8); el.classList.add(k);
+        var st = document.createElement("style");
+        st.textContent = "." + k + ps + "{" + bad.map(function (pr) { return pr + ":" + srgb(c2.getPropertyValue(pr)) + " !important"; }).join(";") + "}";
+        root.appendChild(st);
+      });
+    });
+  }
+  var LIBS = null;
+  function libs() { return LIBS || (LIBS = Promise.all([loadJs("/assets/vendor/html2canvas.min.js"), loadJs("/assets/vendor/pdf-lib.min.js")]).catch(function (e) { LIBS = null; throw e; })); }
+  function makePdf() {
+    return libs().then(function () {
+      var holder = document.createElement("div");
+      holder.style.cssText = "position:fixed;left:-12000px;top:0;width:210mm;background:#fff;pointer-events:none";
+      var clone = sheet.cloneNode(true); clone.removeAttribute("id"); clone.style.transform = "none";
+      holder.appendChild(clone); document.body.appendChild(holder);
+      fixColors(clone);
+      var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+      return ready.then(function () {
+        return window.html2canvas(clone, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: 1200 });
+      }).then(function (cv) {
+        holder.remove();
+        var PL = window.PDFLib, W = cv.width, ph = Math.round(W * 297 / 210);
+        return PL.PDFDocument.create().then(function (doc) {
+          var jobs = [], y = 0;
+          while (y < cv.height - 20) {
+            var h = Math.min(ph, cv.height - y), c = document.createElement("canvas"); c.width = W; c.height = ph;
+            var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, ph); g.drawImage(cv, 0, y, W, h, 0, 0, W, h);
+            jobs.push(c.toDataURL("image/jpeg", 0.92)); y += ph;
+          }
+          var chain = Promise.resolve();
+          jobs.forEach(function (u) {
+            chain = chain.then(function () { return doc.embedJpg(u); }).then(function (img) {
+              var pg = doc.addPage([595.28, 841.89]); pg.drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
+            });
+          });
+          return chain.then(function () {
+            var n = (S.name || "").trim(); doc.setTitle(n ? "CV " + n : "CV"); doc.setCreator("PDF Démarches");
+            return doc.save();
+          });
+        });
+      }, function (e) { holder.remove(); throw e; });
+    }).then(function (bytes) {
+      var n = (S.name || "").trim().replace(/[\\/:*?"<>|]+/g, " ");
+      var url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), a = document.createElement("a");
+      a.href = url; a.download = (n ? "CV " + n : "CV") + ".pdf"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    });
+  }
+  var busy = false;
   function doPrint() {
+    if (busy) return;
     var n = (S.name || "").trim();
     document.title = n ? "CV " + n : "CV";
     paint();
-    try { window.dmHit && window.dmHit("pdf", "cv:telecharge" + (wmOn() ? ":filigrane" : "")); } catch (e) {}
-    /* 2 déc 2026 : certains navigateurs mobiles (navigateurs intégrés de Facebook, Instagram, TikTok, Snapchat...) ignorent
-       l'impression sans rien afficher, et le visiteur retouche le bouton en boucle. On détecte que rien ne s'est ouvert et on explique quoi faire. */
-    var ua = navigator.userAgent || "", inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)|LinkedInApp|Pinterest/i.test(ua);
-    var opened = false, onBp = function () { opened = true; };
-    window.addEventListener("beforeprint", onBp);
-    try { var mq = window.matchMedia && window.matchMedia("print"); if (mq && mq.addListener) mq.addListener(function (m) { if (m.matches) opened = true; }); } catch (e) {}
-    var t0 = Date.now();
-    try { window.print(); } catch (e) {}
-    if (Date.now() - t0 > 800) opened = true; /* la fenêtre d'impression a bloqué la page : elle s'est bien ouverte */
-    setTimeout(function () {
-      window.removeEventListener("beforeprint", onBp);
-      if (opened && !inApp) return;
-      var ios = /iP(hone|ad|od)/.test(ua);
-      passMsg.innerHTML = "<b>Le téléchargement ne s'ouvre pas ?</b> " + (inApp
-        ? "Vous êtes dans le navigateur d'une appli (Facebook, Instagram, TikTok...), qui bloque l'enregistrement en PDF. Touchez les ⋯ en haut, puis « Ouvrir dans " + (ios ? "Safari" : "Chrome") + " » pour télécharger votre CV."
-        : (ios ? "Touchez le bouton Partager de Safari, puis « Imprimer », écartez deux doigts sur l'aperçu, et enregistrez le PDF dans Fichiers."
-               : "Ouvrez le menu ⋮ de votre navigateur, puis « Partager » ou « Imprimer », et choisissez « Enregistrer au format PDF »."));
-      passMsg.hidden = false;
-      try { window.dmHit && window.dmHit("pdf", "cv:impression-bloquee" + (inApp ? ":appli" : "")); } catch (e) {}
-    }, 1500);
+    var btn = $("#print"), lab = btn ? btn.innerHTML : "";
+    busy = true; if (btn) { btn.disabled = true; btn.textContent = "Création du PDF..."; }
+    var ua = navigator.userAgent || "", inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)|LinkedInApp|Pinterest/i.test(ua), ios = /iP(hone|ad|od)/.test(ua);
+    makePdf().then(function () {
+      try { window.dmHit && window.dmHit("pdf", "cv:telecharge" + (wmOn() ? ":filigrane" : "") + ":pdf"); } catch (e) {}
+      afterDone(inApp
+        ? "<b>Votre CV est prêt.</b> Si rien ne s'est téléchargé, vous êtes dans le navigateur d'une appli qui bloque les fichiers : touchez les ⋯ en haut, puis « Ouvrir dans " + (ios ? "Safari" : "Chrome") + " » pour télécharger votre CV."
+        : "<b>Votre CV est téléchargé.</b> Vous le trouverez dans " + (ios ? "l'app Fichiers (dossier Téléchargements)" : "vos téléchargements") + ".");
+    }, function () {
+      /* secours : l'ancienne méthode par impression */
+      try { window.dmHit && window.dmHit("pdf", "cv:telecharge" + (wmOn() ? ":filigrane" : "") + ":impression"); } catch (e) {}
+      try { window.print(); } catch (e) {}
+    }).then(function () { busy = false; if (btn) { btn.disabled = false; btn.innerHTML = lab; } });
+  }
+  function afterDone(msg) {
+    document.title = oldTitle; forceWm = false; paint();
+    var extra = (passMsg && !(window.CVP && window.CVP.paid())) ? ' Envie de l\'adapter à chaque offre, sans pub ? <a href="/compte/" data-pass>Découvrir le Pass</a>' : "";
+    if (passMsg) { passMsg.innerHTML = msg + extra; passMsg.hidden = false; }
+    afterAsk();
   }
   $("#print").addEventListener("click", function () {
     passMsg.hidden = true; forceWm = false;

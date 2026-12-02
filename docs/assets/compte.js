@@ -80,7 +80,7 @@
           var parLocal = {}; nuage.forEach(function (m) { parLocal[m.l] = m; });
           var ids = {}; locaux.forEach(function (d) { ids[d.id] = 1; });
           var up = 0, down = 0, chaine = Promise.resolve(), plein = false;
-          // 1 dec 2026 (Jeremy) : sauvegarde pour tous les comptes (25 Mo en gratuit, 500 Mo avec l'abonnement, vérifié par le serveur)
+          // 1 dec 2026 (Jeremy) : sauvegarde pour tous les comptes (10 Mo en gratuit, 500 Mo avec l'abonnement, vérifié par le serveur)
           locaux.forEach(function (d) {
             var mc = parLocal[d.id];
             if (mc) {
@@ -224,7 +224,7 @@
     if (C.abonne) h += '<p class="cpt-ok">✓ Compte complet actif jusqu\'au ' + jour(C.jusqu) + ' (pas de renouvellement automatique : un rappel vous sera envoyé avant la fin)</p><ul class="cpt-av"><li>🔒 500 Mo de sauvegarde chiffrée pour vos documents</li><li>📱 Accès depuis tous vos appareils</li><li>🗂️ Documents prêts pour vos prochaines démarches</li><li>✨ L\'IA sans limite et pas de publicité</li></ul><p><a href="https://jeremstyke.gumroad.com/l/zuyahi?wanted=true' + (Date.now() < Date.parse('2027-01-01T00:00:00+01:00') ? '&code=NOEL' : '') + '&compte=' + encodeURIComponent(C.email) + '" target="_blank" rel="noopener">Ajouter 1 an</a></p>';
     var offre = '';
     // 1 dec 2026 (Jeremy) : l'offre du compte complet passe après Mes fichiers et les lettres
-    if (!C.abonne) offre += '<div class="cpt-card"><h2>Passez au compte complet</h2><p class="cpt-promesse">🔒 <b>Vos documents vous appartiennent. Nous ne pouvons pas les consulter. Vous seul détenez la clé permettant de les déchiffrer.</b></p><ul class="cpt-av"><li><b>🔒 500 Mo de sauvegarde</b> pour vos documents (25 Mo avec le compte gratuit), toujours chiffrés avec votre clé secrète. Personne d\'autre que vous ne peut les lire, pas même nous.</li><li><b>📱 Accès depuis plusieurs appareils</b> : téléphone, ordinateur, tablette</li><li><b>🗂️ Classés par catégories</b> (identité, logement, CAF, MDPH, impôts...) et <b>prêts pour vos prochaines démarches</b></li><li><b>✨ L\'IA sans limite</b> pour vos lettres et vos courriers, et <b>pas de publicité</b></li></ul>'
+    if (!C.abonne) offre += '<div class="cpt-card"><h2>Passez au compte complet</h2><p class="cpt-promesse">🔒 <b>Vos documents vous appartiennent. Nous ne pouvons pas les consulter. Vous seul détenez la clé permettant de les déchiffrer.</b></p><ul class="cpt-av"><li><b>🔒 500 Mo de sauvegarde</b> pour vos documents (10 Mo avec le compte gratuit), toujours chiffrés avec votre clé secrète. Personne d\'autre que vous ne peut les lire, pas même nous.</li><li><b>📱 Accès depuis plusieurs appareils</b> : téléphone, ordinateur, tablette</li><li><b>🗂️ Classés par catégories</b> (identité, logement, CAF, MDPH, impôts...) et <b>prêts pour vos prochaines démarches</b></li><li><b>✨ L\'IA sans limite</b> pour vos lettres et vos courriers, et <b>pas de publicité</b></li></ul>'
       // 1 dec 2026 (Jeremy) : code NOEL appliqué automatiquement jusqu'au 31 décembre 2026 ; 2 déc 2026 : offre spéciale 0,99 € TTC pour 1 an (au lieu de 6,99 €)
       + (lanc ? '<p class="cpt-lanc">🎄 <b>Offre spéciale jusqu\'au 31 décembre</b> : <s>6,99 €</s> <b>0,99 € pour 1 an</b>, code NOEL déjà appliqué.</p>' : '')
       + '<p class="cpt-prix"><b>6,99 € TTC pour 1 an</b>, payé une seule fois. <b>Pas d\'abonnement</b>, pas de renouvellement automatique : nous vous envoyons un rappel avant la fin.</p>'

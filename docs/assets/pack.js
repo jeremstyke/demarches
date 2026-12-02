@@ -136,7 +136,7 @@
         if (window.PDFDemDocs) window.PDFDemDocs.add(m.name, b).catch(function () {});
       });
       box.appendChild(ul);
-      box.appendChild(el('p', { class: 'note' }, 'Les PDF sont aussi gardés dans <a href="../mes-documents/">Mes documents</a> sur cet appareil. Le site vous demande les fichiers un par un ? Utilisez les liens ci-dessus. Vous pouvez refaire un dossier quand vous voulez.'));
+      box.appendChild(el('p', { class: 'note' }, 'Avec votre compte gratuit, les PDF sont aussi gardés dans <a href="../mes-documents/">Mes documents</a>. Le site vous demande les fichiers un par un ? Utilisez les liens ci-dessus. Vous pouvez refaire un dossier quand vous voulez.'));
       out.appendChild(box);
     }).catch(function (e) {
       console.error(e); busy = false; draw();
