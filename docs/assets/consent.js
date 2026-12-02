@@ -56,7 +56,7 @@
       try {
         if (abo || window.dmNoAds || !ref || !ref.parentNode) return null;
         var w = document.createElement("div"); w.className = "dm-pub";
-        w.innerHTML = '<p style="margin:0 0 4px;font-size:12px;color:#4F5A6E;text-align:center">Publicité</p>' + (article ? '<ins class="adsbygoogle" style="display:block;text-align:center" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8638687738606649" data-ad-slot="3714517632"></ins>' : '<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8638687738606649" data-ad-slot="' + SLOT + '" data-ad-format="auto" data-full-width-responsive="true"></ins>');
+        w.innerHTML = '<p style="margin:0 0 4px;font-size:12px;color:#4F5A6E;text-align:center">Publicité</p>' + (article ? '<ins class="adsbygoogle" style="display:block;text-align:center" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8638687738606649" data-ad-slot="3714517632"></ins>' : '<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8638687738606649" data-ad-slot="' + SLOT + '" data-ad-format="horizontal" data-full-width-responsive="true"></ins>');
         w.style.cssText = "margin:24px 0;clear:both";
         if (apres) ref.parentNode.insertBefore(w, ref.nextSibling); else ref.parentNode.insertBefore(w, ref);
         (window.adsbygoogle = window.adsbygoogle || []).push({});
