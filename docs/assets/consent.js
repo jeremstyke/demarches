@@ -4,6 +4,8 @@
   try {
     // 29 nov 2026 : abonnés du compte PDF Démarches : pas de publicité (les demandes d'annonces restent en pause, pas de fenêtre cookies).
     var abo = false; try { var ab = JSON.parse(localStorage.getItem("dm_abo") || "null"); abo = !!(ab && ab.jusqu && Date.parse(ab.jusqu) > Date.now()); } catch (e) {}
+    // 2 déc 2026 (Jeremy) : plus aucune publicité sur le site pour l'instant (« on verra plus tard ») : comme pour un abonné, pas d'annonces ni de fenêtre cookies.
+    abo = true;
     window.dmAbonne = abo;
     // 2 déc 2026 (Jeremy) : assistant de discussion (démarches et outils du site), sauf sur la page de récupération des documents envoyés.
     if (!window.dmNoAds) { var as = document.createElement("script"); as.src = "/assets/assistant.js?v=5"; as.defer = true; document.head.appendChild(as); }
