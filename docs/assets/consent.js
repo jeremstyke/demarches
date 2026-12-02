@@ -78,6 +78,17 @@
         var g = m.querySelector(".grid"); var cs = g ? g.children : [];
         if (cs.length > 8) { var w = window.dmAd(cs[5], true, "feed"); if (w) { w.style.gridColumn = "1 / -1"; w.style.margin = "4px 0"; } }
       }
+      // 2 déc 2026 (Jeremy) : « en mettre un peu plus sur plus de pages ».
+      var exclu = /^\/(compte|mes-documents)\//.test(p);
+      var guide = /^\/guides\/[^/]+\/$/.test(p);
+      // Autres pages de contenu (organismes, calculateurs, outils avec explications...) : In-article au premier tiers.
+      var outil = /^\/(creer-un-cv|lettre-de-motivation|scanner-un-document|comprendre-un-courrier|pack)\/$/.test(p) || /^\/modeles\/[^/]+\/$/.test(p);
+      if (!guide && !exclu && !outil && p !== "/guides/") {
+        var h2 = m.querySelectorAll("h2");
+        if (h2.length >= 3) window.dmAd(h2[Math.max(1, Math.floor(h2.length / 3))], false, true);
+      }
+      // Bas de page : une bannière avant le pied de page, partout sauf Mon compte et Mes documents (et sauf guides longs, qui ont déjà les recommandations).
+      if (!exclu && !(guide && m.querySelectorAll("h2").length >= 4) && m.lastElementChild) window.dmAd(m.lastElementChild, true);
       // Modèles de lettres : sous le formulaire.
       if (/^\/modeles\/[^/]+\/$/.test(p)) {
         var f = m.querySelector(".formbox"); if (f) window.dmAd(f, true);
