@@ -69,7 +69,7 @@
     var d = document.createElement("div"); d.className = "dma-o";
     d.innerHTML = "Vous avez utilisé vos 3 questions gratuites du jour. Je peux toujours vous indiquer la bonne page du site." +
       "<br><b>Questions illimitées</b> avec le compte complet : 6,99 € pour 1 an, en un seul paiement, sans abonnement." +
-      (noel ? "<br>Noël : 5,24 € avec le code NOEL, jusqu'au 31 décembre." : "") +
+      (noel ? "<br><b>Offre spéciale : 0,99 € pour 1 an</b> jusqu'au 31 décembre (au lieu de 6,99 €)." : "") +
       '<br><a href="/compte/">Voir le compte complet</a>';
     d.querySelector("a").addEventListener("click", function () { hit("offre-clic"); });
     return d;
