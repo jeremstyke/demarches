@@ -80,6 +80,8 @@
       if (m.role === "user") d.textContent = m.content; else d.innerHTML = fmt(m.content);
       l.appendChild(d);
     });
+    // 2 déc 2026 (Jeremy) : un clic sur un lien proposé réduit la discussion (elle reste en mémoire, on la rouvre avec la bulle).
+    Array.prototype.forEach.call(l.querySelectorAll(".dma-m a"), function (x) { x.addEventListener("click", function () { hit("lien"); close(true); }); });
     if (st.limite) l.appendChild(offre());
     if (st.wait) { var t = document.createElement("div"); t.className = "dma-m a"; t.innerHTML = '<span class="dma-t" aria-label="L\'assistant écrit">...</span>'; l.appendChild(t); }
     l.scrollTop = l.scrollHeight;
@@ -122,7 +124,7 @@
         '<div class="dma-l" aria-live="polite"></div><div class="dma-f"><textarea rows="1" maxlength="800" placeholder="Votre question sur une démarche..." aria-label="Votre question"></textarea><button type="button">Envoyer</button></div><div class="dma-n"></div>';
       document.body.appendChild(panel);
       var ta = panel.querySelector("textarea");
-      panel.querySelector(".dma-x").onclick = close;
+      panel.querySelector(".dma-x").onclick = function () { close(); };
       panel.querySelector(".dma-f button").onclick = function () { var v = ta.value; ta.value = ""; send(v); };
       ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); var v = ta.value; ta.value = ""; send(v); } });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel && panel.style.display !== "none") close(); });
@@ -130,7 +132,7 @@
     panel.style.display = "flex"; btn.style.display = "none"; st.open = true; st.wait = false; save(); render();
     if (window.innerWidth > 600) panel.querySelector("textarea").focus();
   }
-  function close() { if (panel) panel.style.display = "none"; btn.style.display = "flex"; st.open = false; save(); btn.focus(); }
+  function close(lien) { if (panel) panel.style.display = "none"; btn.style.display = "flex"; st.open = false; save(); if (!lien) btn.focus(); }
   btn.onclick = function () { hit("ouvert"); open(); };
   function start() { document.body.appendChild(btn); if (st.open) open(); }
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
