@@ -43,12 +43,16 @@
     ".dma-g span{font-size:18px}" +
     ".dma-s{font-size:13px;font-weight:700;color:var(--muted,#4F5A6E);margin:2px 0 6px}" +
     ".dma-hb{display:flex;align-items:center;gap:4px}" +
+    ".dma-tz{position:fixed;right:16px;bottom:74px;z-index:9000;max-width:240px;background:#fff;color:var(--ink,#172033);border:1px solid var(--line,#D9DEE6);border-radius:14px 14px 4px 14px;padding:10px 32px 10px 12px;box-shadow:0 6px 20px rgba(23,32,51,.18);font-size:15px;line-height:1.35;cursor:pointer}" +
+    ".dma-tz button{position:absolute;top:4px;right:4px;background:none;border:0;font-size:18px;line-height:1;color:var(--muted,#4F5A6E);cursor:pointer;padding:4px 6px}" +
+    "@media(max-width:600px){.dma-tz{right:12px;bottom:66px}}" +
+    "@media(prefers-reduced-motion:no-preference){.dma-tz{animation:dmaIn .35s ease-out}@keyframes dmaIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}" +
     ".dma-mn{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}";
   var s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 
   var btn = document.createElement("button");
   btn.className = "dma-btn"; btn.type = "button"; btn.setAttribute("aria-label", "Poser une question à l'assistant");
-  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Une question ?</span>';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Besoin d\'aide ?</span>';
   var panel = null;
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -89,7 +93,7 @@
   function render() {
     var l = panel.querySelector(".dma-l"); l.innerHTML = "";
     var w = document.createElement("div"); w.className = "dma-m a";
-    w.innerHTML = "Bonjour ! Je vous aide pour vos démarches (CAF, impôts, ANTS, France Travail...) et je vous indique le bon outil du site.";
+    w.innerHTML = "Bonjour 👋 Je vous aide pour vos démarches (CAF, impôts, ANTS, France Travail...) et je vous indique le bon outil du site.";
     l.appendChild(w);
     if (!st.msgs.length || st.menu) l.appendChild(grille());
     if (!st.msgs.length) {
@@ -155,11 +159,22 @@
       ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); var v = ta.value; ta.value = ""; send(v); } });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel && panel.style.display !== "none") close(); });
     }
+    if (tz) { tz.remove(); tz = null; } st.tz = 1;
     panel.style.display = "flex"; btn.style.display = "none"; st.open = true; st.wait = false; save(); render();
     if (window.innerWidth > 600) panel.querySelector("textarea").focus();
   }
   function close(lien) { if (panel) panel.style.display = "none"; btn.style.display = "flex"; st.open = false; save(); if (!lien) btn.focus(); }
   btn.onclick = function () { hit("ouvert"); open(); };
-  function start() { document.body.appendChild(btn); if (st.open) open(); }
+  // 2 déc 2026 (Jeremy) : petite bulle d'accueil « Bonjour 👋 Besoin d'aide ? Je suis là 😁 », une fois par visite.
+  var tz = null;
+  function teaser() {
+    if (st.open || st.tz) return;
+    tz = document.createElement("div"); tz.className = "dma-tz"; tz.setAttribute("role", "status");
+    tz.innerHTML = "Bonjour 👋 Besoin d'aide ? Je suis là 😁" + '<button type="button" aria-label="Masquer">×</button>';
+    tz.querySelector("button").addEventListener("click", function (e) { e.stopPropagation(); tz.remove(); tz = null; st.tz = 1; save(); hit("accueil-ferme"); });
+    tz.addEventListener("click", function () { hit("accueil-clic"); open(); });
+    document.body.appendChild(tz);
+  }
+  function start() { document.body.appendChild(btn); if (st.open) open(); else setTimeout(teaser, 2500); }
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

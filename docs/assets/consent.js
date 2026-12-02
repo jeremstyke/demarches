@@ -6,7 +6,7 @@
     var abo = false; try { var ab = JSON.parse(localStorage.getItem("dm_abo") || "null"); abo = !!(ab && ab.jusqu && Date.parse(ab.jusqu) > Date.now()); } catch (e) {}
     window.dmAbonne = abo;
     // 2 déc 2026 (Jeremy) : assistant de discussion (démarches et outils du site), sauf sur la page de récupération des documents envoyés.
-    if (!window.dmNoAds) { var as = document.createElement("script"); as.src = "/assets/assistant.js?v=3"; as.defer = true; document.head.appendChild(as); }
+    if (!window.dmNoAds) { var as = document.createElement("script"); as.src = "/assets/assistant.js?v=4"; as.defer = true; document.head.appendChild(as); }
     // Garde une copie chiffrée d'une lettre ou d'une explication IA dans le compte (chargé seulement si la personne est connectée).
     var dmcP = null;
     // Charge compte.js une seule fois, seulement si la personne est connectée avec sa clé (compte facultatif).
