@@ -87,8 +87,14 @@
         var h2 = m.querySelectorAll("h2");
         if (h2.length >= 3) window.dmAd(h2[Math.max(1, Math.floor(h2.length / 3))], false, true);
       }
-      // Bas de page : une bannière avant le pied de page, partout sauf Mon compte et Mes documents (et sauf guides longs, qui ont déjà les recommandations).
-      if (!exclu && !(guide && m.querySelectorAll("h2").length >= 4) && m.lastElementChild) window.dmAd(m.lastElementChild, true);
+      // 2 déc 2026 (Jeremy) : « les pubs en bas ne sont pas vues ». La bannière Display passe juste après l'introduction
+      // (avant le premier titre de section, donc vue en début de lecture, sans passer devant l'outil).
+      // Dans les outils (CV, scanner...), les titres sont dans le formulaire : elle reste sous l'outil.
+      if (!exclu && p !== "/guides/") {
+        var h1s = m.querySelectorAll("h2"), premier = h1s[0], cible = h1s[Math.max(1, Math.floor(h1s.length / 3))];
+        if (!outil && premier && premier !== cible && h1s.length >= 2) window.dmAd(premier);
+        else if (outil && !/^\/modeles\//.test(p) && m.lastElementChild) window.dmAd(m.lastElementChild, true);
+      }
       // Modèles de lettres : sous le formulaire.
       if (/^\/modeles\/[^/]+\/$/.test(p)) {
         var f = m.querySelector(".formbox"); if (f) window.dmAd(f, true);
