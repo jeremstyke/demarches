@@ -239,7 +239,26 @@
     document.title = n ? "CV " + n : "CV";
     paint();
     try { window.dmHit && window.dmHit("pdf", "cv:telecharge" + (wmOn() ? ":filigrane" : "")); } catch (e) {}
-    window.print();
+    /* 2 déc 2026 : certains navigateurs mobiles (navigateurs intégrés de Facebook, Instagram, TikTok, Snapchat...) ignorent
+       l'impression sans rien afficher, et le visiteur retouche le bouton en boucle. On détecte que rien ne s'est ouvert et on explique quoi faire. */
+    var ua = navigator.userAgent || "", inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)|LinkedInApp|Pinterest/i.test(ua);
+    var opened = false, onBp = function () { opened = true; };
+    window.addEventListener("beforeprint", onBp);
+    try { var mq = window.matchMedia && window.matchMedia("print"); if (mq && mq.addListener) mq.addListener(function (m) { if (m.matches) opened = true; }); } catch (e) {}
+    var t0 = Date.now();
+    try { window.print(); } catch (e) {}
+    if (Date.now() - t0 > 800) opened = true; /* la fenêtre d'impression a bloqué la page : elle s'est bien ouverte */
+    setTimeout(function () {
+      window.removeEventListener("beforeprint", onBp);
+      if (opened && !inApp) return;
+      var ios = /iP(hone|ad|od)/.test(ua);
+      passMsg.innerHTML = "<b>Le téléchargement ne s'ouvre pas ?</b> " + (inApp
+        ? "Vous êtes dans le navigateur d'une appli (Facebook, Instagram, TikTok...), qui bloque l'enregistrement en PDF. Touchez les ⋯ en haut, puis « Ouvrir dans " + (ios ? "Safari" : "Chrome") + " » pour télécharger votre CV."
+        : (ios ? "Touchez le bouton Partager de Safari, puis « Imprimer », écartez deux doigts sur l'aperçu, et enregistrez le PDF dans Fichiers."
+               : "Ouvrez le menu ⋮ de votre navigateur, puis « Partager » ou « Imprimer », et choisissez « Enregistrer au format PDF »."));
+      passMsg.hidden = false;
+      try { window.dmHit && window.dmHit("pdf", "cv:impression-bloquee" + (inApp ? ":appli" : "")); } catch (e) {}
+    }, 1500);
   }
   $("#print").addEventListener("click", function () {
     passMsg.hidden = true; forceWm = false;
