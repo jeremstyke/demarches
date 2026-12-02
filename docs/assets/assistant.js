@@ -36,7 +36,14 @@
     ".dma-f button{background:var(--brand,#2350B8);color:#fff;border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:600;cursor:pointer}" +
     ".dma-f button:disabled{opacity:.5}" +
     ".dma-n{font-size:12px;color:var(--muted,#4F5A6E);padding:0 12px 8px;background:#fff}" +
-    ".dma-t{display:inline-block;letter-spacing:2px}";
+    ".dma-t{display:inline-block;letter-spacing:2px}" +
+    ".dma-g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}" +
+    ".dma-g a{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line,#D9DEE6);border-radius:12px;padding:9px 10px;color:var(--ink,#172033);text-decoration:none;font-size:14px;font-weight:600;line-height:1.2}" +
+    ".dma-g a:hover{border-color:var(--brand,#2350B8)}" +
+    ".dma-g span{font-size:18px}" +
+    ".dma-s{font-size:13px;font-weight:700;color:var(--muted,#4F5A6E);margin:2px 0 6px}" +
+    ".dma-hb{display:flex;align-items:center;gap:4px}" +
+    ".dma-mn{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}";
   var s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 
   var btn = document.createElement("button");
@@ -63,12 +70,30 @@
     d.querySelector("a").addEventListener("click", function () { hit("offre-clic"); });
     return d;
   }
+  // 2 déc 2026 (Jeremy) : toutes les rubriques du site dans la bulle (liens directs, gratuits, sans IA).
+  var OUTILS = [["📄", "Réduire un PDF", "/"], ["🖼️", "Photo en PDF", "/photo-en-pdf/"], ["📎", "Fusionner des PDF", "/fusionner-pdf/"], ["📷", "Scanner un document", "/scanner-un-document/"],
+    ["👔", "Créer mon CV", "/creer-un-cv/"], ["✍️", "Lettre de motivation", "/lettre-de-motivation/"], ["📬", "Comprendre un courrier", "/comprendre-un-courrier/"], ["📝", "Modèles de lettres", "/modeles/"],
+    ["🗂️", "Préparer mon dossier", "/pack/"], ["🔒", "Envoyer des documents", "/envoyer-des-documents/"], ["📁", "Mes documents", "/mes-documents/"], ["👤", "Mon compte", "/compte/"],
+    ["🧮", "Calculateurs", "/calculateurs/"], ["📚", "Guides", "/guides/"]];
+  function grille() {
+    var w = document.createElement("div");
+    w.innerHTML = '<div class="dma-s">Tous les outils du site</div>';
+    var g = document.createElement("div"); g.className = "dma-g";
+    OUTILS.forEach(function (o) {
+      var a = document.createElement("a"); a.href = o[2]; a.innerHTML = '<span aria-hidden="true">' + o[0] + "</span>" + esc(o[1]);
+      a.addEventListener("click", function () { hit("menu:" + o[2]); st.menu = false; close(true); });
+      g.appendChild(a);
+    });
+    w.appendChild(g); return w;
+  }
   function render() {
     var l = panel.querySelector(".dma-l"); l.innerHTML = "";
     var w = document.createElement("div"); w.className = "dma-m a";
     w.innerHTML = "Bonjour ! Je vous aide pour vos démarches (CAF, impôts, ANTS, France Travail...) et je vous indique le bon outil du site.";
     l.appendChild(w);
+    if (!st.msgs.length || st.menu) l.appendChild(grille());
     if (!st.msgs.length) {
+      var q0 = document.createElement("div"); q0.className = "dma-s"; q0.textContent = "Ou posez une question"; l.appendChild(q0);
       var c = document.createElement("div"); c.className = "dma-c";
       ["Mon PDF est trop lourd pour la CAF", "Faire mon CV", "Je ne comprends pas un courrier", "Envoyer des documents à quelqu'un"].forEach(function (q) {
         var b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = function () { send(q); }; c.appendChild(b);
@@ -84,14 +109,14 @@
     Array.prototype.forEach.call(l.querySelectorAll(".dma-m a"), function (x) { x.addEventListener("click", function () { hit("lien"); close(true); }); });
     if (st.limite) l.appendChild(offre());
     if (st.wait) { var t = document.createElement("div"); t.className = "dma-m a"; t.innerHTML = '<span class="dma-t" aria-label="L\'assistant écrit">...</span>'; l.appendChild(t); }
-    l.scrollTop = l.scrollHeight;
+    l.scrollTop = (st.menu || !st.msgs.length) ? 0 : l.scrollHeight;
     var n = panel.querySelector(".dma-n");
     n.textContent = (st.left !== null && st.left !== undefined ? (st.left > 1 ? st.left + " questions gratuites restantes aujourd'hui. " : st.left === 1 ? "1 question gratuite restante aujourd'hui. " : "") : "") + "L'assistant peut se tromper : vérifiez sur le site officiel. N'écrivez pas de numéro personnel.";
     panel.querySelector(".dma-f button").disabled = !!st.wait;
   }
   function send(q) {
     q = String(q || "").trim(); if (!q || st.wait) return;
-    st.msgs.push({ role: "user", content: q.slice(0, 800) }); st.wait = true; st.limite = false; render(); save();
+    st.msgs.push({ role: "user", content: q.slice(0, 800) }); st.wait = true; st.limite = false; st.menu = false; render(); save();
     hit("question");
     fetch(API, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ messages: st.msgs.slice(-8), s: ls("dm_s") || "", page: location.pathname }) })
@@ -120,11 +145,12 @@
   function open() {
     if (!panel) {
       panel = document.createElement("div"); panel.className = "dma-p"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Assistant PDF Démarches");
-      panel.innerHTML = '<div class="dma-h"><div><b>Assistant PDF Démarches</b><small>Démarches et outils du site</small></div><button class="dma-x" type="button" aria-label="Fermer">×</button></div>' +
+      panel.innerHTML = '<div class="dma-h"><div><b>Assistant PDF Démarches</b><small>Démarches et outils du site</small></div><div class="dma-hb"><button class="dma-mn" type="button" aria-label="Voir tous les outils du site">Outils</button><button class="dma-x" type="button" aria-label="Fermer">×</button></div></div>' +
         '<div class="dma-l" aria-live="polite"></div><div class="dma-f"><textarea rows="1" maxlength="800" placeholder="Votre question sur une démarche..." aria-label="Votre question"></textarea><button type="button">Envoyer</button></div><div class="dma-n"></div>';
       document.body.appendChild(panel);
       var ta = panel.querySelector("textarea");
       panel.querySelector(".dma-x").onclick = function () { close(); };
+      panel.querySelector(".dma-mn").onclick = function () { st.menu = !st.menu; hit("menu"); save(); render(); };
       panel.querySelector(".dma-f button").onclick = function () { var v = ta.value; ta.value = ""; send(v); };
       ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); var v = ta.value; ta.value = ""; send(v); } });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel && panel.style.display !== "none") close(); });
