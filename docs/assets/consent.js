@@ -49,7 +49,34 @@
       var a = document.createElement("a"); a.href = "#"; a.id = "cvl-ckl"; a.textContent = "Cookies";
       a.onclick = function (e) { e.preventDefault(); show(); }; n.appendChild(a);
     }
-    function init() { try { foot(); } catch (e) {} if (abo || window.dmNoAds) return; if (c) apply(c); else show(); }
+    // 2 déc 2026 (Jeremy) : bannières AdSense placées à la main (« pdfdemarches display » sous les outils et les modèles, « In-article » dans les guides).
+    // Jamais pour les comptes complets ni sur la page de récupération des documents envoyés.
+    var SLOT = "3363163845";
+    window.dmAd = function (ref, apres, article) {
+      try {
+        if (abo || window.dmNoAds || !ref || !ref.parentNode) return null;
+        var w = document.createElement("div"); w.className = "dm-pub";
+        w.innerHTML = '<p style="margin:0 0 4px;font-size:12px;color:#4F5A6E;text-align:center">Publicité</p>' + (article ? '<ins class="adsbygoogle" style="display:block;text-align:center" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8638687738606649" data-ad-slot="3714517632"></ins>' : '<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8638687738606649" data-ad-slot="' + SLOT + '" data-ad-format="auto" data-full-width-responsive="true"></ins>');
+        w.style.cssText = "margin:24px 0;clear:both";
+        if (apres) ref.parentNode.insertBefore(w, ref.nextSibling); else ref.parentNode.insertBefore(w, ref);
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+        return w;
+      } catch (e) { return null; }
+    };
+    function pubs() {
+      if (abo || window.dmNoAds) return;
+      var p = location.pathname, m = document.querySelector("main") || document.body;
+      // Guides : après le premier tiers du texte (avant le titre de section situé au tiers).
+      if (/^\/guides\/[^/]+\/$/.test(p)) {
+        var h = m.querySelectorAll("h2");
+        if (h.length >= 3) window.dmAd(h[Math.max(1, Math.floor(h.length / 3))], false, true);
+      }
+      // Modèles de lettres : sous le formulaire.
+      if (/^\/modeles\/[^/]+\/$/.test(p)) {
+        var f = m.querySelector(".formbox"); if (f) window.dmAd(f, true);
+      }
+    }
+    function init() { try { foot(); } catch (e) {} if (abo || window.dmNoAds) return; try { pubs(); } catch (e) {} if (c) apply(c); else show(); }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   } catch (e) {}
 })();

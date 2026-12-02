@@ -477,6 +477,8 @@
       // 1 dec 2026 (Jeremy) : rendre l'envoi de documents plus visible
       box.appendChild(el('p', { class: 'note' })).innerHTML = '📤 <a href="' + HOME + 'envoyer-des-documents/?src=resultat">Envoyer ce fichier à quelqu\'un par lien sécurisé</a>';
       results.appendChild(box);
+      // 2 déc 2026 (Jeremy) : une bannière sous les fichiers prêts (une seule par page, pas collée au bouton Télécharger).
+      if (!results.dmPub && window.dmAd) results.dmPub = window.dmAd(results, true);
     }
 
     go.onclick = function () {
