@@ -271,3 +271,13 @@ nav.main a[href*="mes-documents"]{order:-2;padding:0 12px}
 nav.main a[href*="envoyer-des-documents"]{order:-1}
 header.top .wrap{gap:6px}
 }
+
+/* 2 déc 2026 (Jeremy : trop de vide sur grand écran) : accueil sur 2 colonnes sur ordinateur, menu sur une ligne */
+@media(min-width:1180px){
+body:has(main.home) .top .wrap{max-width:1180px}
+main.wrap.home{max-width:1180px;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);column-gap:44px;align-items:start}
+main.home>*{grid-column:1/-1}
+main.home>h1{grid-column:1;grid-row:1;margin-top:36px;font-size:clamp(34px,2.9vw,44px)}
+main.home>.lead{grid-column:1;grid-row:2;align-self:start}
+main.home>#outils{grid-column:2;grid-row:1/span 3;margin-top:28px}
+}
