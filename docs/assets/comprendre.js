@@ -65,7 +65,21 @@
       else if (j.gratuit) prix.innerHTML = '🎁 <b>Gratuit</b> : ' + (j.gratuit_reste != null ? j.gratuit_reste + ' rédaction' + (j.gratuit_reste > 1 ? 's' : '') + ' offerte' + (j.gratuit_reste > 1 ? 's' : '') + ' aujourd\'hui sur cet appareil' : '2 rédactions offertes par jour') + '. Sans limite et sans pub avec <a href="/compte/">le compte</a>.';
       else if (!(j.paye && j.reste > 0)) prix.innerHTML = (j.plein ? 'Les explications offertes du jour sont toutes utilisées sur le site.' : 'Vos 2 rédactions offertes du jour sont utilisées sur cet appareil.') + ' Revenez demain, ou passez au <a href="/compte/">compte PDF Démarches</a> pour l\'IA sans limite (9,99 € pour 1 an, sans abonnement).';
     }
-    function li(a) { return a && a.length ? '<ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
+    var MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+  function dateDe(t) {
+    if (!t) return ''; var s = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), y, m, d, a;
+    if ((a = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(s))) { d = +a[1]; m = +a[2]; y = +a[3]; if (y < 100) y += 2000; }
+    else if ((a = new RegExp('(\\d{1,2})(?:er)?\\s+(' + MOIS.join('|') + ')(?:\\s+(\\d{4}))?').exec(s))) { d = +a[1]; m = MOIS.indexOf(a[2]) + 1; y = a[3] ? +a[3] : new Date().getFullYear(); if (!a[3] && new Date(y, m - 1, d) < new Date(Date.now() - 864e5)) y++; }
+    else return '';
+    if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return '';
+    return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+  }
+  function orgDe(o) {
+    var s = String(o || '').toLowerCase(), T = [[/caf|allocations familiales/, 'CAF'], [/imp[oô]t|dgfip|finances publiques|sip\b/, 'Impôts'], [/france travail|p[oô]le emploi/, 'France Travail'], [/cpam|ameli|assurance maladie/, 'Assurance maladie (CPAM)'], [/carsat|assurance retraite|cnav/, 'Assurance retraite'], [/\bmsa\b|mutualit[eé] sociale/, 'MSA'], [/mdph|maison d[eé]partementale des personnes/, 'MDPH'], [/urssaf/, 'URSSAF'], [/ants|titres s[eé]curis[eé]s/, 'ANTS'], [/pr[eé]fecture|anef/, 'Préfecture, ANEF'], [/bailleur|hlm|office public|habitat|logement|agence immobili/, 'Bailleur, logement'], [/banque|assurance|cr[eé]dit|mutuelle/, 'Banque, assurance'], [/cnieg/, 'CNIEG'], [/camieg/, 'Camieg']];
+    for (var i = 0; i < T.length; i++) if (T[i][0].test(s)) return T[i][1];
+    return 'Autre';
+  }
+  function li(a) { return a && a.length ? '<ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
     function show(r) {
       if (r.hors_sujet) { out.innerHTML = '<p class="cmp-warn">' + esc(r.resume) + '</p>'; return; }
       var u = { forte: ['À traiter vite', 'cmp-u3'], moyenne: ['À traiter sans attendre', 'cmp-u2'], faible: ['Pour information', 'cmp-u1'] }[r.urgence] || ['', ''];
@@ -81,8 +95,16 @@
         var txt = (r.reponse.objet ? 'Objet : ' + r.reponse.objet + '\n\n' : '') + r.reponse.paragraphes.join('\n\n');
         h += '<div class="cmp-card"><h3>Une réponse prête à envoyer</h3><p>Relisez-la et complétez ce qui est entre crochets.</p><textarea class="cmp-rep" rows="14" aria-label="Réponse proposée">' + esc(txt) + '</textarea><button type="button" class="go cmp-copy">Copier la réponse</button></div>';
       }
+      h += '<div class="cmp-card cmp-suivi"><h3>📌 Suivre ce courrier</h3><p>Ajoutez-le à <a href="/mon-dossier/">Mon dossier</a> avec sa date limite et ce qu\'il faut faire : rappel dans votre agenda ou par e-mail.</p><p style="display:flex;flex-wrap:wrap;gap:10px;align-items:end"><label style="display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px">Date limite<input type="date" class="cmp-dl" value="' + esc(dateDe(r.echeance)) + '" style="font:inherit;padding:9px;border:1px solid #c5ccd8;border-radius:10px"></label><button type="button" class="go cmp-suiv">Ajouter à Mon dossier</button></p></div>';
       h += '<p class="calc-note">Explication générale rédigée par une IA à partir du texte fourni : elle peut se tromper et ne remplace pas l\'avis d\'un professionnel. En cas de doute, contactez l\'organisme ou un point-justice.</p>';
       out.innerHTML = h;
+      var sv = out.querySelector('.cmp-suiv'); if (sv) sv.onclick = function () {
+        var L = []; try { L = JSON.parse(localStorage.getItem('dm_demarches') || '[]'); } catch (e) {}
+        var t = Date.now(), x = { o: orgDe(r.organisme), t: (r.type || 'Courrier reçu').slice(0, 80), dl: out.querySelector('.cmp-dl').value || '', s: 'afaire', c: t, id: t.toString(36) + 'c', open: true, ck: (r.a_faire || []).slice(0, 8).map(function (a) { return { x: String(a).slice(0, 200), u: '', f: false }; }) };
+        if (r.organisme && x.o === 'Autre') x.t = (x.t + ' (' + r.organisme + ')').slice(0, 80);
+        L.push(x); try { localStorage.setItem('dm_demarches', JSON.stringify(L)); } catch (e) {}
+        hit('suivi'); sv.outerHTML = '<a class="go" href="/mon-dossier/#d-' + x.id + '">✓ Ajouté : voir Mon dossier</a>';
+      };
       var c = out.querySelector('.cmp-copy'); if (c) c.onclick = function () { var t = out.querySelector('.cmp-rep'); try { navigator.clipboard.writeText(t.value).then(function () { c.textContent = '✓ Copiée'; }); } catch (e) { t.select(); document.execCommand('copy'); c.textContent = '✓ Copiée'; } };
       out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
