@@ -1,6 +1,6 @@
 /* 2 déc 2026 (Jeremy) : assistant de PDF Démarches, bulle de discussion en bas à droite.
    Répond seulement sur les démarches et le site. Orienter vers une page est toujours gratuit ;
-   3 questions gratuites par jour ; illimité avec le compte complet (6,99 € pour 1 an).
+   3 questions gratuites par jour ; illimité avec le compte complet (9,99 € pour 1 an).
    Pas d'assistant sur la page où l'on récupère des documents envoyés (window.dmNoAds). */
 (function () {
   if (window.dmNoAds || window.dmAssistant) return;
@@ -68,8 +68,8 @@
   function offre() {
     var d = document.createElement("div"); d.className = "dma-o";
     d.innerHTML = "Vous avez utilisé vos 3 questions gratuites du jour. Je peux toujours vous indiquer la bonne page du site." +
-      "<br><b>Questions illimitées</b> avec le compte complet : 6,99 € pour 1 an, en un seul paiement, sans abonnement." +
-      (noel ? "<br><b>Offre spéciale : 0,99 € pour 1 an</b> jusqu'au 31 décembre (au lieu de 6,99 €)." : "") +
+      "<br><b>Questions illimitées</b> avec le compte complet : 9,99 € pour 1 an, en un seul paiement, sans abonnement." +
+      (noel ? "<br><b>Offre spéciale : 4,99 € pour 1 an</b> jusqu'au 31 décembre (au lieu de 9,99 €)." : "") +
       '<br><a href="/compte/">Voir le compte complet</a>';
     d.querySelector("a").addEventListener("click", function () { hit("offre-clic"); close(true); });
     return d;

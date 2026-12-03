@@ -394,7 +394,7 @@
     d.style.cssText = "margin:12px 0;padding:16px;border:2px solid #E9C46A;border-radius:12px;background:#FFF8E6;color:#162033;line-height:1.45";
     d.innerHTML = '<b style="font-size:1.05em">Vos 5 aides IA gratuites du jour sont utilisées.</b>' +
       '<p style="margin:8px 0">Avec le compte PDF Démarches, continuez tout de suite : jusqu\'à 50 aides IA par jour pour votre CV, vos lettres et vos courriers, sans publicité, et vos documents gardés en sécurité.</p>' +
-      '<a href="/compte/?src=ia-limite" style="display:inline-block;background:#1d4ed8;color:#fff;font-weight:700;padding:12px 18px;border-radius:10px;text-decoration:none">' + (Date.now() < Date.parse('2027-01-01T00:00:00+01:00') ? 'Prendre 1 an pour 0,99 € (offre spéciale)' : 'Prendre 1 an pour 6,99 €') + '</a>' +
+      '<a href="/compte/?src=ia-limite" style="display:inline-block;background:#1d4ed8;color:#fff;font-weight:700;padding:12px 18px;border-radius:10px;text-decoration:none">' + (Date.now() < Date.parse('2027-01-01T00:00:00+01:00') ? 'Prendre 1 an pour 4,99 € (offre spéciale)' : 'Prendre 1 an pour 9,99 €') + '</a>' +
       '<p style="margin:8px 0 0;font-size:.9em;color:#475569">Payé une seule fois, sans abonnement ni renouvellement automatique. Ou revenez demain pour 5 nouvelles aides gratuites.</p>';
     after.insertAdjacentElement("afterend", d);
     try { if (window.dmHit) window.dmHit("lead", "ia-limite"); } catch (e) {}

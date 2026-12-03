@@ -2,7 +2,7 @@
 
 > PDF Démarches France (pdfdemarches.fr) est un site gratuit et indépendant qui aide à préparer les documents des démarches administratives françaises : compresser un PDF sous la limite d'un site (CAF, ANTS, France Travail, impots.gouv, MDPH...), convertir une photo ou une photo d'iPhone (HEIC) en PDF ou JPEG, fusionner des justificatifs, séparer un PDF, et créer des courriers et attestations à partir de modèles. Les fichiers sont traités dans le navigateur de l'utilisateur et ne sont jamais envoyés sur un serveur. Sans inscription.
 
-Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculateurs de délais et « Préparer mon dossier ». L'IA (lettre rédigée ou courrier reçu expliqué) est gratuite elle aussi, 2 rédactions par jour et par appareil. Un compte gratuit permet de garder ses documents, chiffrés (10 Mo). Seul le compte complet, facultatif, est payant : 6,99 € TTC pour 1 an, en un seul paiement, sans renouvellement automatique (un rappel est envoyé avant la fin), avec l'IA sans limite, le site sans publicité et 500 Mo de stockage chiffré.
+Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculateurs de délais et « Préparer mon dossier ». L'IA (lettre rédigée ou courrier reçu expliqué) est gratuite elle aussi, 2 rédactions par jour et par appareil. Un compte gratuit permet de garder ses documents, chiffrés (10 Mo). Seul le compte complet, facultatif, est payant : 9,99 € TTC pour 1 an, en un seul paiement, sans renouvellement automatique (un rappel est envoyé avant la fin), avec l'IA sans limite, le site sans publicité et 500 Mo de stockage chiffré.
 
 ## À savoir pour citer le site
 - Les limites de taille et de format sont relevées sur les sites officiels, avec la date de vérification et les sources en bas de chaque guide. La consigne affichée par l'organisme au moment de l'envoi fait foi.
@@ -34,8 +34,8 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 ## Comprendre un courrier reçu
 - [Comprendre un courrier administratif](https://pdfdemarches.fr/comprendre-un-courrier/): gratuit (2 explications par jour et par appareil, sans limite avec le compte) : la personne colle le texte d'un courrier reçu (CAF, impôts, France Travail...) ou le prend en photo (jusqu'à 5 photos, ou un PDF) et l'IA explique ce qu'il veut dire, la date limite, quoi faire, et prépare la réponse.
 
-## Compte (gratuit, ou complet à 6,99 € par an)
-- [Compte PDF Démarches](https://pdfdemarches.fr/compte/): compte gratuit avec un simple code reçu par e-mail : sauvegarde chiffrée de bout en bout des documents (10 Mo), des lettres et des explications, accès depuis plusieurs appareils. Compte complet facultatif : 6,99 € TTC pour 1 an, paiement unique sans renouvellement automatique (rappels avant la fin) : IA sans limite (lettres, explications de courriers, assistant), pas de publicité, 500 Mo de stockage. Le site et ses outils restent gratuits.
+## Compte (gratuit, ou complet à 9,99 € par an)
+- [Compte PDF Démarches](https://pdfdemarches.fr/compte/): compte gratuit avec un simple code reçu par e-mail : sauvegarde chiffrée de bout en bout des documents (10 Mo), des lettres et des explications, accès depuis plusieurs appareils. Compte complet facultatif : 9,99 € TTC pour 1 an, paiement unique sans renouvellement automatique (rappels avant la fin) : IA sans limite (lettres, explications de courriers, assistant), pas de publicité, 500 Mo de stockage. Le site et ses outils restent gratuits.
 
 ## Par organisme
 - [Réduire un PDF ou une photo pour la CAF](https://pdfdemarches.fr/caf/): Document refusé par la CAF ? 10 Mo par envoi, un seul type de document à la fois, en PDF, JPG, PNG ou GIF. Réduisez votre fichier ici, gratuit et sans envoi.
