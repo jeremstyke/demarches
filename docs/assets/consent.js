@@ -22,6 +22,23 @@
     window.dmSyncDocs = function () { return dmc(function (D) { return D.sync(); }); };
     window.dmSuivi = { lire: function () { return dmc(function (D) { return D.suiviLire ? D.suiviLire() : null; }); }, garder: function (o, a) { return dmc(function (D) { return D.suiviGarder ? D.suiviGarder(o, a) : null; }); } };
     window.dmEnvois = { moi: function () { return dmc(function (D) { return D.moi ? D.moi() : null; }); }, lire: function () { return dmc(function (D) { return D.envoisLire ? D.envoisLire() : []; }); }, garder: function (o) { return dmc(function (D) { return D.garder("envoi", o); }); }, retirer: function (cid) { return dmc(function (D) { return D.envoiRetirer ? D.envoiRetirer(cid) : null; }); } };
+    // 3 déc 2026 (Jeremy) : bouton « Signaler le problème » à placer sous un message d'erreur (IA, outils). Prévient Jeremy par mail.
+    window.dmBoutonSignaler = function (apres, outil, erreur) {
+      try {
+        if (!apres || !apres.parentNode) return;
+        var old = apres.parentNode.querySelector(".dm-sig"); if (old) old.remove();
+        var d = document.createElement("p"); d.className = "dm-sig"; d.style.cssText = "margin:8px 0 0";
+        var b = document.createElement("button"); b.type = "button"; b.textContent = EN ? "🛠️ Report the problem" : "🛠️ Signaler le problème";
+        b.style.cssText = "font:inherit;font-size:15px;padding:8px 14px;border-radius:10px;border:1px solid #c5ccd8;background:#fff;cursor:pointer;color:#172033";
+        b.onclick = function () {
+          b.disabled = true; b.textContent = EN ? "Sending..." : "Envoi...";
+          fetch("https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-rappels", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "signaler", page: location.pathname, outil: String(outil || ""), erreur: String(erreur || "") }) })
+            .then(function () { d.textContent = EN ? "✓ Thank you, it has been reported. We are looking into it as soon as possible." : "✓ Merci, c'est signalé. Nous regardons au plus vite."; })
+            .catch(function () { d.textContent = EN ? "Could not send the report. Write to contact@cvlibre.com." : "Le signalement n'est pas parti. Écrivez à contact@cvlibre.com."; });
+        };
+        d.appendChild(b); apres.parentNode.insertBefore(d, apres.nextSibling);
+      } catch (e) {}
+    };
     window.dmCloudDel = function (cid) { return dmc(function (D) { return D.retirerFichier(cid); }); };
     var K = "pdfdem.consent", c = null;
     try { var v = JSON.parse(localStorage.getItem(K) || "null"); if (v && v.t && Date.now() - v.t < 15552000000) c = v.v; } catch (e) {}

@@ -118,8 +118,9 @@
           if (j.resume) { lsSet(RK, j); show(j); if (!j.hors_sujet) try { window.dmGarder && window.dmGarder('explication', j); } catch (e) {} hit(j.hors_sujet ? 'hors-sujet' : 'ok'); check().then(state); if (j.hors_sujet) msg.textContent = 'Cette utilisation ne vous a pas été décomptée.'; return; }
           hit('erreur');
           msg.textContent = j.error === 'court' ? 'Ajoutez une photo du courrier ou collez son texte.' : j.error === 'gratuit_fini' || j.error === 'plein' ? 'Plus de rédaction offerte aujourd\'hui. Revenez demain, ou passez au compte pour l\'IA sans limite.' : j.error === 'epuise' ? 'Limite atteinte pour ce mois.' : 'Le service est momentanément indisponible, réessayez dans une minute : rien n\'a été décompté.';
+          if (!/^(court|gratuit_fini|plein|epuise|paiement)$/.test(j.error || '') && window.dmBoutonSignaler) window.dmBoutonSignaler(msg, 'comprendre-courrier', j.error || 'inconnue'); // 3 déc 2026 : bouton Signaler le problème
           check().then(state);
-        }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; });
+        }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; if (window.dmBoutonSignaler) window.dmBoutonSignaler(msg, 'comprendre-courrier', 'reseau'); });
     }
     btn.onclick = go;
     check().then(function (j) { state(j); });

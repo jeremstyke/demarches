@@ -608,7 +608,8 @@
           if (j.error === 'gratuit_fini' || j.error === 'plein') { hit(j.error === 'plein' ? 'plein' : 'gratuit-refus'); state({ gratuit: false, plein: j.error === 'plein' }); return; }
           hit('erreur');
           msg.textContent = j.error === 'court' ? 'Racontez votre situation en quelques phrases (au moins une vingtaine de caractères).' : j.error === 'epuise' ? 'Limite atteinte pour ce mois. Réessayez le mois prochain.' : 'L\'IA n\'a pas pu rédiger. Cette tentative n\'est pas décomptée : réessayez dans un instant.';
-        }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; });
+          if (!/^(court|gratuit_fini|plein|epuise|paiement)$/.test(j.error || '') && window.dmBoutonSignaler) window.dmBoutonSignaler(msg, 'courrier-ia', j.error || 'inconnue'); // 3 déc 2026 : bouton Signaler le problème
+        }).catch(function () { btn.disabled = false; msg.textContent = 'Pas de connexion, réessayez.'; if (window.dmBoutonSignaler) window.dmBoutonSignaler(msg, 'courrier-ia', 'reseau'); });
     }
     var info2 = el('p', { class: 'ia-abo', style: 'font-size:.92rem;margin:8px 0 0' });
     box.insertBefore(info2, msg);

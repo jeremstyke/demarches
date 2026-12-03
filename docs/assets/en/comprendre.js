@@ -118,8 +118,9 @@
           if (j.resume) { lsSet(RK, j); show(j); if (!j.hors_sujet) try { window.dmGarder && window.dmGarder('explication', j); } catch (e) {} hit(j.hors_sujet ? 'hors-sujet' : 'ok'); check().then(state); if (j.hors_sujet) msg.textContent = 'This use was not counted.'; return; }
           hit('erreur');
           msg.textContent = j.error === 'court' ? 'Add a photo of the letter or paste its text.' : j.error === 'gratuit_fini' || j.error === 'plein' ? 'No free explanation left today. Come back tomorrow, or get the account for unlimited AI.' : j.error === 'epuise' ? 'Limit reached for this month.' : 'The service is temporarily unavailable, try again in a minute: nothing was counted.';
+          if (!/^(court|gratuit_fini|plein|epuise|paiement)$/.test(j.error || '') && window.dmBoutonSignaler) window.dmBoutonSignaler(msg, 'understand-letter', j.error || 'inconnue'); // 3 déc 2026 : bouton Signaler le problème
           check().then(state);
-        }).catch(function () { btn.disabled = false; msg.textContent = 'No connection, try again.'; });
+        }).catch(function () { btn.disabled = false; msg.textContent = 'No connection, try again.'; if (window.dmBoutonSignaler) window.dmBoutonSignaler(msg, 'understand-letter', 'reseau'); });
     }
     btn.onclick = go;
     check().then(function (j) { state(j); });
