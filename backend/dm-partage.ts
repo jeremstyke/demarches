@@ -23,17 +23,18 @@ async function purger() {
 }
 const quand = (d: string | Date) => new Date(d).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).replace(":", " h ");
 const jour = (d: string | Date) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
-async function prevenir(to: string, depot: string, expire: string) {
+async function prevenir(to: string, depot: string, expire: string, en = false) {
   const { data } = await sb.from("tm_cfg").select("k,v").in("k", ["resend_cvlibre", "resend_qoaq"]);
   const c: Record<string, string> = {}; (data || []).forEach((r) => { c[r.k] = r.v; });
-  const lien = "https://pdfdemarches.fr/envoyer-des-documents/?src=notif";
-  const texte = `Le dossier que vous avez envoyé avec PDF Démarches le ${quand(depot)} vient d'être <b>téléchargé par son destinataire</b>, ${quand(new Date())}.<br><br>Il reste disponible jusqu'au ${jour(expire)}, puis il sera supprimé automatiquement. Vous pouvez aussi le supprimer avant, depuis « Mes liens en cours » sur l'appareil qui l'a envoyé.`;
-  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#EEF1F4"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#EEF1F4"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#172033"><tr><td style="background:#172033;padding:18px 24px;font-size:19px;font-weight:bold;color:#ffffff">PDF Démarches</td></tr><tr><td style="padding:28px 28px 8px"><p style="margin:0 0 12px;font-size:21px;font-weight:bold;line-height:1.3">📥 Votre dossier a été téléchargé</p><p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#3d4555">${texte}</p><a href="${lien}" style="display:inline-block;background:#17784A;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;padding:14px 24px;border-radius:12px">Envoyer un autre dossier</a></td></tr><tr><td style="padding:18px 28px 24px;font-size:12px;line-height:1.5;color:#8a93a3">Vous recevez ce message une seule fois, parce que vous avez demandé à être prévenu lors de l'envoi. Votre adresse est effacée en même temps que le dossier. Le contenu du dossier est chiffré : PDF Démarches ne peut pas le lire.</td></tr></table></td></tr></table></body></html>`;
-  const text = texte.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "") + `\n\nEnvoyer un autre dossier : ${lien}`;
+  const lien = en ? "https://pdfdemarches.fr/en/send-documents/?src=notif" : "https://pdfdemarches.fr/envoyer-des-documents/?src=notif";
+  const fmtEN = (d: string | Date) => new Date(d).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+  const texte = en ? `The file you sent with PDF Démarches on ${fmtEN(depot)} has just been <b>downloaded by its recipient</b>, ${fmtEN(new Date())}.<br><br>It stays available until ${new Date(expire).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Paris" })}, then it is deleted automatically. You can also delete it earlier from « My active links » on the device that sent it.` : `Le dossier que vous avez envoyé avec PDF Démarches le ${quand(depot)} vient d'être <b>téléchargé par son destinataire</b>, ${quand(new Date())}.<br><br>Il reste disponible jusqu'au ${jour(expire)}, puis il sera supprimé automatiquement. Vous pouvez aussi le supprimer avant, depuis « Mes liens en cours » sur l'appareil qui l'a envoyé.`;
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#EEF1F4"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#EEF1F4"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#172033"><tr><td style="background:#172033;padding:18px 24px;font-size:19px;font-weight:bold;color:#ffffff">PDF Démarches</td></tr><tr><td style="padding:28px 28px 8px"><p style="margin:0 0 12px;font-size:21px;font-weight:bold;line-height:1.3">📥 ${en ? "Your file has been downloaded" : "Votre dossier a été téléchargé"}</p><p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#3d4555">${texte}</p><a href="${lien}" style="display:inline-block;background:#17784A;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;padding:14px 24px;border-radius:12px">${en ? "Send another file" : "Envoyer un autre dossier"}</a></td></tr><tr><td style="padding:18px 28px 24px;font-size:12px;line-height:1.5;color:#8a93a3">${en ? "You receive this message only once, because you asked to be notified when sending. Your address is deleted together with the file. The content is encrypted: PDF Démarches cannot read it." : "Vous recevez ce message une seule fois, parce que vous avez demandé à être prévenu lors de l'envoi. Votre adresse est effacée en même temps que le dossier. Le contenu du dossier est chiffré : PDF Démarches ne peut pas le lire."}</td></tr></table></td></tr></table></body></html>`;
+  const text = texte.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "") + (en ? `\n\nSend another file: ${lien}` : `\n\nEnvoyer un autre dossier : ${lien}`);
   for (const [k, from] of [["resend_cvlibre", "PDF Démarches <nepasrepondre@cvlibre.com>"], ["resend_qoaq", "PDF Démarches <nepasrepondre@qui-offre-a-qui.fr>"]]) {
     if (!c[k]) continue;
     try {
-      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${c[k]}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [to], reply_to: "contact@cvlibre.com", subject: "📥 Votre dossier a été téléchargé", html, text }) });
+      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${c[k]}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [to], reply_to: "contact@cvlibre.com", subject: en ? "📥 Your file has been downloaded" : "📥 Votre dossier a été téléchargé", html, text }) });
       if (r.ok) return true;
       console.log("resend", (await r.text()).slice(0, 200));
     } catch (e) { console.log("resend", String(e).slice(0, 200)); }
@@ -69,7 +70,7 @@ Deno.serve(async (req: Request) => {
     await purger();
     const { data: tot } = await sb.from("dm_partages").select("taille");
     if ((tot || []).reduce((a, r) => a + Number(r.taille), 0) + t > TOTAL_MAX) return J({ ok: false, raison: "plein" }, 503);
-    const { data: r } = await sb.from("dm_partages").insert({ meta: { iv: m.iv.slice(0, 40), ct: m.ct, sup }, taille: t, ip_hash: ipH, notif: notif || null }).select("id,expire").single();
+    const { data: r } = await sb.from("dm_partages").insert({ meta: { iv: m.iv.slice(0, 40), ct: m.ct, sup }, taille: t, ip_hash: ipH, notif: notif || null, lang: b.lang === "en" ? "en" : "fr" }).select("id,expire").single();
     if (!r) return J({ ok: false }, 500);
     const { data: u, error } = await sb.storage.from(BUCKET).createSignedUploadUrl(r.id);
     if (error || !u) { await sb.from("dm_partages").delete().eq("id", r.id); return J({ ok: false, raison: "stockage" }, 500); }
@@ -84,7 +85,7 @@ Deno.serve(async (req: Request) => {
   }
   if (b.action === "lire" || b.action === "telecharger") {
     if (!okId) return J({ ok: false, raison: "introuvable" }, 404);
-    const { data: r } = await sb.from("dm_partages").select("id,meta,taille,expire,pret,telechargements,notif,notif_at,premier_dl,created_at").eq("id", id).maybeSingle();
+    const { data: r } = await sb.from("dm_partages").select("id,meta,taille,expire,pret,telechargements,notif,notif_at,premier_dl,created_at,lang").eq("id", id).maybeSingle();
     if (!r || !r.pret || new Date(r.expire).getTime() < Date.now()) return J({ ok: false, raison: "introuvable" }, 404);
     const meta = { iv: (r.meta as any).iv, ct: (r.meta as any).ct };
     if (b.action === "lire") return J({ ok: true, meta, taille: r.taille, expire: r.expire });
@@ -97,7 +98,7 @@ Deno.serve(async (req: Request) => {
     if (r.notif && !r.notif_at) {
       // On marque d'abord (un seul mail même si deux téléchargements arrivent en même temps), puis on envoie.
       const { data: pris } = await sb.from("dm_partages").update({ notif_at: new Date().toISOString() }).eq("id", id).is("notif_at", null).select("id");
-      if (pris && pris.length) await prevenir(r.notif, r.created_at, r.expire);
+      if (pris && pris.length) await prevenir(r.notif, r.created_at, r.expire, r.lang === "en");
     }
     return J({ ok: true, url: u.signedUrl });
   }
