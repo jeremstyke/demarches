@@ -100,7 +100,7 @@
       out.innerHTML = h;
       var sv = out.querySelector('.cmp-suiv'); if (sv) sv.onclick = function () {
         var L = []; try { L = JSON.parse(localStorage.getItem('dm_demarches') || '[]'); } catch (e) {}
-        var t = Date.now(), x = { o: orgDe(r.organisme), t: (r.type || 'Courrier reçu').slice(0, 80), dl: out.querySelector('.cmp-dl').value || '', s: 'afaire', c: t, id: t.toString(36) + 'c', open: true, ck: (r.a_faire || []).slice(0, 8).map(function (a) { return { x: String(a).slice(0, 200), u: '', f: false }; }) };
+        var t = Date.now(), x = { p: 'Moi', u: t, o: orgDe(r.organisme), t: (r.type || 'Courrier reçu').slice(0, 80), dl: out.querySelector('.cmp-dl').value || '', s: 'afaire', c: t, id: t.toString(36) + 'c', open: true, ck: (r.a_faire || []).slice(0, 8).map(function (a) { return { x: String(a).slice(0, 200), u: '', f: false }; }) };
         if (r.organisme && x.o === 'Autre') x.t = (x.t + ' (' + r.organisme + ')').slice(0, 80);
         L.push(x); try { localStorage.setItem('dm_demarches', JSON.stringify(L)); } catch (e) {}
         hit('suivi'); sv.outerHTML = '<a class="go" href="/mon-dossier/#d-' + x.id + '">✓ Ajouté : voir Mon dossier</a>';

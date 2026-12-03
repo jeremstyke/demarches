@@ -30,6 +30,7 @@
   function liste(key, box) {
     api({ action: 'liste', s: ls('dm_s') }).then(function (j) {
       if (!j.ok) { box.innerHTML = '<p>Impossible de charger vos documents.</p>'; return; }
+      j.items = j.items.filter(function (it) { return it.kind !== 'suivi'; }); // 3 dec 2026 : le suivi de Mon dossier est synchronisé à part
       if (!j.items.length) { box.innerHTML = '<p>Aucun document pour l\'instant. Vos prochaines lettres, explications IA et CV gardés arriveront ici.</p>'; return; }
       box.innerHTML = '';
       j.items.forEach(function (it) {
@@ -124,7 +125,22 @@
     return enCours;
   }
   function retirerFichier(cid) { var s = ls('dm_s'); if (!s || !cid) return Promise.resolve(); return api({ action: 'fichier_retirer', s: s, id: cid }); }
-  window.DMC = { garder: garder, afficher: afficher, sync: sync, retirerFichier: retirerFichier };
+  // 3 dec 2026 (Jeremy) : synchronisation chiffrée du suivi de « Mon dossier » entre appareils (un seul élément « suivi » gardé).
+  function suiviLire() {
+    var s = ls('dm_s'); if (!s) return Promise.resolve(null);
+    return cleLocale().then(function (key) { if (!key) return null; return api({ action: 'liste', s: s }).then(function (j) {
+      if (!j.ok) return null; var it = (j.items || []).filter(function (x) { return x.kind === 'suivi'; });
+      if (!it.length) return { ids: [], data: null };
+      return dechiffrer(key, it[0].data).then(function (o) { return { ids: it.map(function (x) { return x.id; }), data: o }; }).catch(function () { return { ids: it.map(function (x) { return x.id; }), data: null }; });
+    }); });
+  }
+  function suiviGarder(obj, anciens) {
+    var s = ls('dm_s'); if (!s) return Promise.resolve(null);
+    return cleLocale().then(function (key) { if (!key) return null; return chiffrer(key, obj).then(function (d) { return api({ action: 'garder', s: s, kind: 'suivi', data: d }); }).then(function (j) {
+      if (!j.ok) return null; (anciens || []).forEach(function (id) { if (id !== j.id) api({ action: 'retirer', s: s, id: id }); }); return j.id;
+    }); });
+  }
+  window.DMC = { suiviLire: suiviLire, suiviGarder: suiviGarder, garder: garder, afficher: afficher, sync: sync, retirerFichier: retirerFichier };
 
   /* ---------- Page /compte/ ---------- */
   var root = document.querySelector('[data-compte]'); if (!root) return;
