@@ -84,6 +84,20 @@ Deno.serve(async (req: Request) => {
   }
   let b: Record<string, unknown> = {};
   try { b = await req.json(); } catch { return J(req, { ok: false, error: "json" }, 400); }
+  // 3 déc 2026 (Jeremy) : bouton « Signaler le problème » quand l'IA ou un outil ne marche pas. Mail d'alerte à Jeremy.
+  if (b.action === "signaler") {
+    const ipS = await hash("sig|" + (req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "?"));
+    const depuis = new Date(Date.now() - 864e5).toISOString();
+    const { count: nIp } = await sb.from("dm_signalements").select("id", { count: "exact", head: true }).eq("ip", ipS).gte("at", depuis);
+    const { count: nTot } = await sb.from("dm_signalements").select("id", { count: "exact", head: true }).gte("at", depuis);
+    if ((nIp || 0) >= 5 || (nTot || 0) >= 60) return J(req, { ok: true, limite: true });
+    const row = { ip: ipS, page: propre(b.page, 120), outil: propre(b.outil, 40), erreur: propre(b.erreur, 80), message: propre(b.message, 500), contact: EMAIL.test(String(b.contact || "")) ? String(b.contact).toLowerCase().slice(0, 254) : null, nav: propre(req.headers.get("user-agent"), 160) };
+    await sb.from("dm_signalements").insert(row);
+    if (c.resend_qoaq) {
+      try { await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${c.resend_qoaq}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Alertes Jérémy <alertes@qui-offre-a-qui.fr>", to: ["juryjeremy@gmail.com"], subject: `🛠️ Problème signalé sur PDF Démarches : ${row.outil || "?"}`, text: [`Page : https://pdfdemarches.fr${row.page}`, `Outil : ${row.outil}`, `Erreur : ${row.erreur || "?"}`, `Message : ${row.message || "(aucun)"}`, `Contact : ${row.contact || "(aucun)"}`, `Navigateur : ${row.nav}`, "", "Demande à Claude de regarder."].join("\n") }) }); } catch { /* rien */ }
+    }
+    return J(req, { ok: true });
+  }
   if (b.action === "suppr") {
     const t = String(b.tok || "");
     if (/^[0-9a-f]{48}$/.test(t)) await sb.from("dm_rappels").delete().eq("tok", t);
