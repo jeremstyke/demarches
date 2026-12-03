@@ -4,8 +4,7 @@
   try {
     // 29 nov 2026 : abonnés du compte PDF Démarches : pas de publicité (les demandes d'annonces restent en pause, pas de fenêtre cookies).
     var abo = false; try { var ab = JSON.parse(localStorage.getItem("dm_abo") || "null"); abo = !!(ab && ab.jusqu && Date.parse(ab.jusqu) > Date.now()); } catch (e) {}
-    // 2 déc 2026 (Jeremy) : plus aucune publicité sur le site pour l'instant (« on verra plus tard ») : comme pour un abonné, pas d'annonces ni de fenêtre cookies.
-    abo = true;
+    // 3 déc 2026 (Jeremy) : la pub revient (bannières AdSense), sauf pour les comptes complets.
     window.dmAbonne = abo;
     // 2 déc 2026 (Jeremy) : assistant de discussion (démarches et outils du site), sauf sur la page de récupération des documents envoyés.
     if (!window.dmNoAds) { var as = document.createElement("script"); as.src = "/assets/assistant.js?v=6"; as.defer = true; document.head.appendChild(as); }
@@ -57,6 +56,8 @@
     window.dmAd = function (ref, apres, article) {
       try {
         if (abo || window.dmNoAds || !ref || !ref.parentNode) return null;
+        // 3 déc 2026 : pas de trou ni d'étiquette « Publicité » tant qu'aucune annonce n'est servie (site en attente de validation AdSense).
+        if (!document.getElementById("dm-pub-css")) { var st = document.createElement("style"); st.id = "dm-pub-css"; st.textContent = ".dm-pub>p{display:none!important}.dm-pub:has(ins[data-ad-status=filled])>p{display:block!important}.dm-pub:has(ins[data-ad-status=unfilled]){display:none!important}"; document.head.appendChild(st); }
         var w = document.createElement("div"); w.className = "dm-pub";
         w.innerHTML = '<p style="margin:0 0 4px;font-size:12px;color:#4F5A6E;text-align:center">Publicité</p>' + (article === "feed" ? '<ins class="adsbygoogle" style="display:block" data-ad-format="fluid" data-ad-layout-key="-gw-3+1f-3d+2z" data-ad-client="ca-pub-8638687738606649" data-ad-slot="9205236204"></ins>' : article === "multiplex" ? '<ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8638687738606649" data-ad-slot="9601269135"></ins>' : article ? '<ins class="adsbygoogle" style="display:block;text-align:center" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8638687738606649" data-ad-slot="3714517632"></ins>' : '<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8638687738606649" data-ad-slot="' + SLOT + '" data-ad-format="horizontal" data-full-width-responsive="true"></ins>');
         w.style.cssText = "margin:24px 0;clear:both";
