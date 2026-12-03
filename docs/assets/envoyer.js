@@ -59,11 +59,13 @@
     var notifL = el('label', { class: 'env-lab', for: 'env-notif' }, '📩 Me prévenir par e-mail quand le dossier est téléchargé <small style="font-weight:400">(facultatif)</small>');
     var notif = el('input', { type: 'email', id: 'env-notif', autocomplete: 'email', placeholder: 'votre@email.fr', style: 'width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #c9d1de;border-radius:10px' });
     notif.value = ls('dm_rappel_mail') || '';
+    // Connecté au compte : l'adresse du compte est proposée d'office.
+    (function pre() { if (!window.dmEnvois) { if (document.readyState !== 'complete') window.addEventListener('load', pre); return; } window.dmEnvois.moi().then(function (c) { if (c && c.email && !notif.value) notif.value = c.email; }).catch(function () {}); })();
     root.appendChild(notifL); root.appendChild(notif);
     root.appendChild(el('p', { class: 'env-aide', style: 'margin:6px 0 14px;font-size:.9rem;color:#4F5A6E' }, 'Vous savez ainsi que l\'hôpital, la mutuelle ou l\'administration a bien récupéré vos documents. Un seul e-mail, et votre adresse est effacée avec l\'envoi.'));
     var go = el('button', { type: 'button', class: 'btn env-go', disabled: '' }, 'Créer le lien sécurisé'); root.appendChild(go);
     var out = el('div', { class: 'env-out', 'aria-live': 'polite' }); root.appendChild(out);
-    var anciens = mesEnvois(); if (anciens.length) root.appendChild(blocAnciens(anciens));
+    root.appendChild(blocAnciens());
     function maj() {
       var t = choix.reduce(function (a, f) { return a + f.size; }, 0);
       liste.innerHTML = choix.map(function (f, i) { return '<li><span>' + (/pdf/.test(f.type) ? '📄 ' : /image/.test(f.type) ? '🖼️ ' : '📁 ') + esc(f.name) + ' <small>' + taille(f.size) + '</small></span><button type="button" data-i="' + i + '" aria-label="Retirer">✕</button></li>'; }).join('') + (choix.length ? '<li class="env-tot">Total : ' + taille(t) + (t > MAX ? ' <b>(trop lourd : 50 Mo au maximum)</b>' : '') + '</li>' : '');
@@ -108,6 +110,7 @@
         var lien = location.origin + '/envoyer-des-documents/?d=' + e.id + '#k=' + e.k;
         var l = mesEnvois(); l.unshift({ id: e.id, jeton: jeton, nom: choix.length > 1 ? choix.length + ' documents' : choix[0].name, expire: e.expire, prevenu: !!(notif.value || '').trim() }); ls('dm_envois', JSON.stringify(l.slice(0, 30)));
         hit('cree:' + choix.length);
+        try { if (window.dmEnvois) window.dmEnvois.garder({ id: e.id, jeton: jeton, nom: l[0].nom, expire: e.expire, prevenu: l[0].prevenu }); } catch (x) {}
         // 1 dec 2026 (Jeremy) : les fichiers envoyés depuis l'appareil sont gardés dans Mes documents, catégorie « Envoyés » (et dans le compte pour les abonnés)
         try { if (window.PDFDemDocs) choix.forEach(function (f) { if (!f._md) window.PDFDemDocs.add(f.name, f, 'envoye').catch(function () {}); }); } catch (x) {}
         out.innerHTML = '<div class="env-ok"><p class="env-big">✅ Votre lien est prêt</p>' + ((notif.value || '').trim() ? '<p class="env-notif-ok" style="margin:0 0 10px;font-weight:600;color:#17784A">📩 Vous recevrez un e-mail dès que le dossier sera téléchargé.</p>' : '') + '<input class="env-lien" readonly value="' + esc(lien) + '"><div class="env-row"><button type="button" class="btn env-copy">Copier le lien</button>' + (navigator.share ? '<button type="button" class="env-sec env-share">Partager</button>' : '') + '<a class="env-sec env-mail" href="#">Envoyer par e-mail</a></div><label class="env-msg-l" style="display:block;font-weight:700;margin:14px 0 6px">Le message qui part avec le lien (vous pouvez le modifier)</label><textarea class="env-msg" rows="10" style="width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:10px;border:1px solid #c9d1de;border-radius:10px"></textarea><div class="env-row"><button type="button" class="env-sec env-copym">Copier le message</button></div>' + (window.PDFDemDocs && window.PDFDemDocs.connecte() ? '<p class="env-petit">📤 Vos fichiers sont gardés dans <a href="../mes-documents/">Mes documents</a>, rubrique « Envoyés », chiffrés avec votre clé secrète.</p>' : '<p class="env-petit">' + (window.PDFDemDocs ? window.PDFDemDocs.MSG : '') + '</p>') + '<p>Il expire le <b>' + jour(e.expire) + '</b>. Toute personne qui a ce lien peut télécharger les documents : envoyez-le seulement à la bonne personne.</p><p class="env-petit">🔒 La clé de déchiffrement est dans le lien lui-même, après le #. Elle n\'est jamais envoyée sur nos serveurs : nous ne pouvons pas lire vos documents.</p></div>';
@@ -124,19 +127,34 @@
       });
     };
   }
-  function blocAnciens(a) {
-    var d = el('div', { class: 'env-anciens' }, '<h3>Mes liens en cours (sur cet appareil)</h3>');
-    a.forEach(function (x) {
-      var p = el('p', {}, esc(x.nom) + ' <small>expire le ' + jour(x.expire) + '</small> <span class="env-etat" style="display:block;font-size:.92rem;margin:2px 0 4px"></span>');
-      (function (p, x) { api({ action: 'etat', id: x.id, jeton: x.jeton }).then(function (j) { var e = p.querySelector('.env-etat'); if (!e || !j.ok) return;
-        if (j.existe === false) { e.textContent = 'Expiré ou supprimé.'; return; }
-        if (j.premier_dl) { var d = new Date(j.premier_dl); e.innerHTML = '<b style="color:#17784A">✅ Téléchargé</b> le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ') + (j.telechargements > 1 ? ' (' + j.telechargements + ' fois)' : ''); }
-        else e.innerHTML = '⏳ Pas encore téléchargé' + (j.prevenu ? ' : vous serez prévenu par e-mail' : '');
-      }); })(p, x);
-      var b = el('button', { type: 'button', class: 'env-sec' }, 'Supprimer maintenant');
-      b.onclick = function () { b.disabled = true; api({ action: 'supprimer', id: x.id, jeton: x.jeton }).then(function (j) { if (j.ok) { ls('dm_envois', JSON.stringify(mesEnvois().filter(function (y) { return y.id !== x.id; }))); p.innerHTML = esc(x.nom) + ' : supprimé.'; } else { b.disabled = false; b.textContent = 'Échec, réessayez'; } }); };
-      p.appendChild(b); d.appendChild(p);
-    });
+  function blocAnciens() {
+    // 3 déc 2026 (Jeremy) : envois de cet appareil + ceux gardés dans le compte (tous les appareils), avec leur état de téléchargement.
+    var d = el('div', { class: 'env-anciens' }), cloud = [];
+    function jourH(x) { var t = new Date(x); return t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h '); }
+    function oublier(x) { ls('dm_envois', JSON.stringify(mesEnvois().filter(function (y) { return y.id !== x.id; }))); if (x.cid && window.dmEnvois) window.dmEnvois.retirer(x.cid); }
+    function dessiner() {
+      var vus = {}, a = [];
+      mesEnvois().concat(cloud).forEach(function (x) { if (!x || !x.id || new Date(x.expire) < new Date()) return; if (vus[x.id]) { if (x.cid) vus[x.id].cid = x.cid; return; } vus[x.id] = x; a.push(x); });
+      d.innerHTML = '';
+      var con = false; try { con = !!(localStorage.getItem('dm_s') && localStorage.getItem('dm_k')); } catch (e) {}
+      if (!a.length) { if (!con) d.innerHTML = '<p style="font-size:.92rem;color:#4F5A6E;margin:16px 0 0">💡 Avec un <a href="/compte/?src=envoyer">compte gratuit</a>, retrouvez vos envois et leur état de téléchargement sur tous vos appareils.</p>'; return; }
+      d.innerHTML = '<h3>Mes liens en cours' + (con ? '' : ' (sur cet appareil)') + '</h3>';
+      a.forEach(function (x) {
+        var p = el('p', {}, esc(x.nom) + ' <small>expire le ' + jour(x.expire) + '</small> <span class="env-etat" style="display:block;font-size:.92rem;margin:2px 0 4px">...</span>');
+        api({ action: 'etat', id: x.id, jeton: x.jeton }).then(function (j) { var e = p.querySelector('.env-etat'); if (!e) return; if (!j.ok) { e.textContent = ''; return; }
+          if (j.existe === false) { e.textContent = 'Expiré ou supprimé.'; oublier(x); return; }
+          if (j.premier_dl) e.innerHTML = '<b style="color:#17784A">✅ Téléchargé</b> le ' + jourH(j.premier_dl) + (j.telechargements > 1 ? ' (' + j.telechargements + ' fois)' : '');
+          else e.innerHTML = '⏳ Pas encore téléchargé' + (j.prevenu ? ' : vous serez prévenu par e-mail' : '');
+        });
+        var b = el('button', { type: 'button', class: 'env-sec' }, 'Supprimer maintenant');
+        b.onclick = function () { b.disabled = true; api({ action: 'supprimer', id: x.id, jeton: x.jeton }).then(function (j) { if (j.ok) { oublier(x); p.innerHTML = esc(x.nom) + ' : supprimé.'; } else { b.disabled = false; b.textContent = 'Échec, réessayez'; } }); };
+        p.appendChild(b); d.appendChild(p);
+      });
+      if (!con) d.appendChild(el('p', { style: 'font-size:.92rem;color:#4F5A6E' }, '💡 Avec un <a href="/compte/?src=envoyer">compte gratuit</a>, retrouvez ces envois sur tous vos appareils.'));
+    }
+    dessiner();
+    (function charger() { if (!window.dmEnvois) { if (document.readyState !== 'complete') window.addEventListener('load', charger); return; }
+      window.dmEnvois.lire().then(function (l) { if (l && l.length) { cloud = l; dessiner(); } }).catch(function () {}); })();
     return d;
   }
 

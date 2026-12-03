@@ -30,7 +30,7 @@
   function liste(key, box) {
     api({ action: 'liste', s: ls('dm_s') }).then(function (j) {
       if (!j.ok) { box.innerHTML = '<p>Impossible de charger vos documents.</p>'; return; }
-      j.items = j.items.filter(function (it) { return it.kind !== 'suivi'; }); // 3 dec 2026 : le suivi de Mon dossier est synchronisé à part
+      j.items = j.items.filter(function (it) { return it.kind !== 'suivi' && it.kind !== 'envoi'; }); // le suivi et les envois ont leur propre page // 3 dec 2026 : le suivi de Mon dossier est synchronisé à part
       if (!j.items.length) { box.innerHTML = '<p>Aucun document pour l\'instant. Vos prochaines lettres, explications IA et CV gardés arriveront ici.</p>'; return; }
       box.innerHTML = '';
       j.items.forEach(function (it) {
@@ -140,7 +140,17 @@
       if (!j.ok) return null; (anciens || []).forEach(function (id) { if (id !== j.id) api({ action: 'retirer', s: s, id: id }); }); return j.id;
     }); });
   }
-  window.DMC = { suiviLire: suiviLire, suiviGarder: suiviGarder, garder: garder, afficher: afficher, sync: sync, retirerFichier: retirerFichier };
+  // 3 dec 2026 (Jeremy) : envois par lien sécurisé rattachés au compte (chiffrés), pour les retrouver sur tous ses appareils.
+  function moi() { var s = ls('dm_s'); if (!s) return Promise.resolve(null); return api({ action: 'moi', s: s }).then(function (j) { return j.ok ? j.compte : null; }); }
+  function envoisLire() {
+    var s = ls('dm_s'); if (!s) return Promise.resolve([]);
+    return cleLocale().then(function (key) { if (!key) return []; return api({ action: 'liste', s: s }).then(function (j) {
+      var it = (j.items || []).filter(function (x) { return x.kind === 'envoi'; });
+      return Promise.all(it.map(function (x) { return dechiffrer(key, x.data).then(function (o) { o.cid = x.id; return o; }).catch(function () { return null; }); })).then(function (l) { return l.filter(Boolean); });
+    }); });
+  }
+  function envoiRetirer(cid) { var s = ls('dm_s'); if (!s || !cid) return Promise.resolve(); return api({ action: 'retirer', s: s, id: cid }); }
+  window.DMC = { moi: moi, envoisLire: envoisLire, envoiRetirer: envoiRetirer, suiviLire: suiviLire, suiviGarder: suiviGarder, garder: garder, afficher: afficher, sync: sync, retirerFichier: retirerFichier };
 
   /* ---------- Page /compte/ ---------- */
   var root = document.querySelector('[data-compte]'); if (!root) return;
@@ -250,6 +260,7 @@
     h += '<div class="cpt-card"><h2>Mes fichiers sauvegardés</h2><p class="cpt-petit">Les fichiers de <a href="/mes-documents/">Mes documents</a> sont sauvegardés ici automatiquement, chiffrés. Pour en supprimer un, utilisez Mes documents.</p>'
       + (C.quota ? '<p style="margin:10px 0 4px"><b>' + mo(C.utilise || 0) + '</b> utilisés sur ' + mo(C.quota) + '</p><div style="height:10px;border-radius:99px;background:#E6EAF0;overflow:hidden"><div style="height:100%;width:' + pc + '%;background:' + (pc >= 90 ? '#C2410C' : '#17784A') + '"></div></div>' + (!C.abonne ? '<p class="cpt-petit" style="margin-top:8px">' + (pc >= 90 ? '⚠️ Bientôt plein. ' : '') + 'Besoin de plus de place ? Le compte complet passe à <b>500 Mo</b>.</p>' : '') : '')
       + '<div id="cpt-fich">' + (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les voir.</p>') + '</div></div>';
+    h += '<div class="cpt-card"><h2>Mes démarches et mes envois</h2><p>📌 <a href="/mon-dossier/">Mon dossier</a> : vos démarches en cours et leurs dates limites, synchronisées sur tous vos appareils.</p><p>📤 <a href="/envoyer-des-documents/">Mes envois sécurisés</a> : vos liens en cours et s\'ils ont été téléchargés.</p></div>';
     h += '<div class="cpt-card"><h2>Lettres et explications gardées</h2><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Chaque lettre rédigée et chaque courrier expliqué par l\'IA seront gardés ici.</p>') + '</div></div>';
     h += offre;
     h += '<div class="cpt-card cpt-bas"><button type="button" class="cpt-sec" id="cpt-out">Se déconnecter</button> <button type="button" class="cpt-danger" id="cpt-del">Supprimer mon compte</button><p class="cpt-m" id="cpt-dm" role="status"></p></div>';
