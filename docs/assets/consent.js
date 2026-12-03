@@ -1,13 +1,15 @@
 /* 15 nov 2026 (Jeremy) : repris de CVLibre pour pdfdemarches.fr. 12 nov 2026 (Jeremy) : consentement aux cookies publicitaires (Google AdSense). Aucune pub n'est demandée avant le choix.
    Refus : annonces non personnalisées. Choix gardé 6 mois. Le lien « Cookies » en bas de page rouvre la fenêtre. */
 (function () {
+  // 3 déc 2026 (Jeremy) : version anglaise du site (/en/) : textes en anglais.
+  var EN = /^\/en(\/|$)/.test(location.pathname);
   try {
     // 29 nov 2026 : abonnés du compte PDF Démarches : pas de publicité (les demandes d'annonces restent en pause, pas de fenêtre cookies).
     var abo = false; try { var ab = JSON.parse(localStorage.getItem("dm_abo") || "null"); abo = !!(ab && ab.jusqu && Date.parse(ab.jusqu) > Date.now()); } catch (e) {}
     // 3 déc 2026 (Jeremy) : la pub revient (bannières AdSense), sauf pour les comptes complets.
     window.dmAbonne = abo;
     // 2 déc 2026 (Jeremy) : assistant de discussion (démarches et outils du site), sauf sur la page de récupération des documents envoyés.
-    if (!window.dmNoAds) { var as = document.createElement("script"); as.src = "/assets/assistant.js?v=6"; as.defer = true; document.head.appendChild(as); }
+    if (!window.dmNoAds) { var as = document.createElement("script"); as.src = EN ? "/assets/en/assistant.js?v=1" : "/assets/assistant.js?v=6"; as.defer = true; document.head.appendChild(as); }
     // Garde une copie chiffrée d'une lettre ou d'une explication IA dans le compte (chargé seulement si la personne est connectée).
     var dmcP = null;
     // Charge compte.js une seule fois, seulement si la personne est connectée avec sa clé (compte facultatif).
@@ -30,8 +32,8 @@
       hide();
       var b = document.createElement("div"); b.id = "cvl-ck"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "Cookies");
       b.innerHTML = '<style>#cvl-ck{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483646;max-width:620px;margin:0 auto;background:#fff;color:#1b1f27;border:1px solid #d5dbe6;border-radius:14px;padding:16px 18px;font:15px/1.5 "Source Sans 3",Arial,sans-serif;box-shadow:0 10px 40px rgba(16,24,40,.18)}#cvl-ck p{margin:0 0 12px}#cvl-ck a{color:#1f4fd8}#cvl-ck .r{display:flex;gap:10px;flex-wrap:wrap}#cvl-ck button{flex:1;min-width:130px;cursor:pointer;font:700 15px "Source Sans 3",Arial,sans-serif;padding:10px 14px;border-radius:10px;border:2px solid #1f4fd8;background:#fff;color:#1f4fd8}#cvl-ck button:focus-visible{outline:3px solid #1f4fd8;outline-offset:2px}@media print{#cvl-ck{display:none!important}}</style>'
-        + '<p>PDF Démarches France est gratuit grâce à la publicité (Google AdSense). Acceptez-vous les cookies publicitaires pour des annonces personnalisées ? Si vous refusez, vous verrez des annonces non personnalisées. <a href="/confidentialite/">En savoir plus</a></p>'
-        + '<div class="r"><button type="button" data-v="no">Tout refuser</button><button type="button" data-v="yes">Tout accepter</button></div>';
+        + (EN ? '<p>PDF Démarches is free thanks to advertising (Google AdSense). Do you accept advertising cookies for personalised ads? If you decline, you will see non-personalised ads. <a href="/confidentialite/">Learn more (in French)</a></p>' : '<p>PDF Démarches France est gratuit grâce à la publicité (Google AdSense). Acceptez-vous les cookies publicitaires pour des annonces personnalisées ? Si vous refusez, vous verrez des annonces non personnalisées. <a href="/confidentialite/">En savoir plus</a></p>')
+        + '<div class="r"><button type="button" data-v="no">' + (EN ? 'Decline all' : 'Tout refuser') + '</button><button type="button" data-v="yes">' + (EN ? 'Accept all' : 'Tout accepter') + '</button></div>';
       b.addEventListener("click", function (e) {
         var v = e.target && e.target.getAttribute ? e.target.getAttribute("data-v") : null; if (!v) return;
         try { localStorage.setItem(K, JSON.stringify({ v: v, t: Date.now() })); } catch (x) {}
@@ -45,9 +47,9 @@
     function foot() {
       // 29 nov 2026 : lien « Mon compte » à côté de « Cookies » ; pour un abonné, le lien Cookies disparaît (pas de pub).
       var ck = Array.prototype.filter.call(document.querySelectorAll("footer a"), function (x) { return /cvlCookies/.test(x.getAttribute("onclick") || ""); })[0];
-      if (ck && !document.getElementById("dm-cpt")) { var mc = document.createElement("a"); mc.href = "/compte/"; mc.id = "dm-cpt"; mc.textContent = "Mon compte"; ck.parentNode.insertBefore(mc, ck); ck.parentNode.insertBefore(document.createTextNode(" "), ck); if (abo) ck.style.display = "none"; return; }
+      if (ck && !document.getElementById("dm-cpt")) { var mc = document.createElement("a"); mc.href = "/compte/"; mc.id = "dm-cpt"; mc.textContent = EN ? "My account" : "Mon compte"; ck.parentNode.insertBefore(mc, ck); ck.parentNode.insertBefore(document.createTextNode(" "), ck); if (abo) ck.style.display = "none"; return; }
       var n = document.querySelector('.foot nav'); if (!n || document.getElementById("cvl-ckl")) return;
-      var m = document.createElement("a"); m.href = "/compte/"; m.textContent = "Mon compte"; n.appendChild(m);
+      var m = document.createElement("a"); m.href = "/compte/"; m.textContent = EN ? "My account" : "Mon compte"; n.appendChild(m);
       if (abo) return;
       var a = document.createElement("a"); a.href = "#"; a.id = "cvl-ckl"; a.textContent = "Cookies";
       a.onclick = function (e) { e.preventDefault(); show(); }; n.appendChild(a);
@@ -61,7 +63,7 @@
         // 3 déc 2026 : pas de trou ni d'étiquette « Publicité » tant qu'aucune annonce n'est servie (site en attente de validation AdSense).
         if (!document.getElementById("dm-pub-css")) { var st = document.createElement("style"); st.id = "dm-pub-css"; st.textContent = ".dm-pub>p{display:none!important}.dm-pub:has(ins[data-ad-status=filled])>p{display:block!important}.dm-pub:has(ins[data-ad-status=unfilled]){display:none!important}"; document.head.appendChild(st); }
         var w = document.createElement("div"); w.className = "dm-pub";
-        w.innerHTML = '<p style="margin:0 0 4px;font-size:12px;color:#4F5A6E;text-align:center">Publicité</p>' + (article === "feed" ? '<ins class="adsbygoogle" style="display:block" data-ad-format="fluid" data-ad-layout-key="-gw-3+1f-3d+2z" data-ad-client="ca-pub-8638687738606649" data-ad-slot="9205236204"></ins>' : article === "multiplex" ? '<ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8638687738606649" data-ad-slot="9601269135"></ins>' : article ? '<ins class="adsbygoogle" style="display:block;text-align:center" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8638687738606649" data-ad-slot="3714517632"></ins>' : '<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8638687738606649" data-ad-slot="' + SLOT + '" data-ad-format="horizontal" data-full-width-responsive="true"></ins>');
+        w.innerHTML = '<p style="margin:0 0 4px;font-size:12px;color:#4F5A6E;text-align:center">' + (EN ? 'Advertisement' : 'Publicité') + '</p>' + (article === "feed" ? '<ins class="adsbygoogle" style="display:block" data-ad-format="fluid" data-ad-layout-key="-gw-3+1f-3d+2z" data-ad-client="ca-pub-8638687738606649" data-ad-slot="9205236204"></ins>' : article === "multiplex" ? '<ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8638687738606649" data-ad-slot="9601269135"></ins>' : article ? '<ins class="adsbygoogle" style="display:block;text-align:center" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8638687738606649" data-ad-slot="3714517632"></ins>' : '<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8638687738606649" data-ad-slot="' + SLOT + '" data-ad-format="horizontal" data-full-width-responsive="true"></ins>');
         w.style.cssText = "margin:24px 0;clear:both";
         if (apres) ref.parentNode.insertBefore(w, ref.nextSibling); else ref.parentNode.insertBefore(w, ref);
         (window.adsbygoogle = window.adsbygoogle || []).push({});

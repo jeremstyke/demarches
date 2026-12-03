@@ -178,6 +178,12 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Calcul de la prime d'activité (estimation)](https://pdfdemarches.fr/calculateurs/prime-activite/): Estimez votre prime d'activité avec le barème CAF d'avril 2026 : seul ou en couple, enfants, logement. Estimation gratuite avant le simulateur officiel.
 - [Calcul du salaire brut en net (2026)](https://pdfdemarches.fr/calculateurs/salaire-brut-net/): Convertissez un salaire brut en net, ou net en brut, par mois, par an ou de l'heure. Cadre, non-cadre, fonctionnaire ou apprenti, prélèvement à la source.
 
+## English version (pour les expatriés et étudiants étrangers)
+- [Accueil en anglais](https://pdfdemarches.fr/en/): French paperwork made simple, outils PDF en anglais.
+- [My file](https://pdfdemarches.fr/en/my-file/): Mon dossier en anglais, dossiers guidés traduits, rappels par e-mail.
+- [Understand a French letter](https://pdfdemarches.fr/en/understand-a-letter/): l'IA explique un courrier français en anglais et rédige la réponse en français.
+- [Prepare my file](https://pdfdemarches.fr/en/prepare-my-file/), [Send documents](https://pdfdemarches.fr/en/send-documents/), [Scan a document](https://pdfdemarches.fr/en/scan-a-document/), [Compress a photo](https://pdfdemarches.fr/en/compress-photo/), [HEIC to JPG](https://pdfdemarches.fr/en/heic-to-jpg/).
+
 ## Sites du même éditeur
 - [CVLibre](https://cvlibre.com/): créateur de CV et de lettres de motivation gratuit, avec l'IA.
 - [Adresse temporaire](https://adresse-temporaire.fr/): adresse mail jetable gratuite.

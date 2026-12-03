@@ -310,3 +310,11 @@ nav.main a[href*="mon-dossier"]{color:var(--ink);background:var(--kraft);border-
 .mdh-chips{display:flex;flex-wrap:wrap;gap:8px}.mdh-chips a{font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#f6f8fb;color:var(--ink);text-decoration:none;white-space:nowrap}
 .mdh-chips a:hover{border-color:#1f4fd1}
 .mdh-tool{margin:0 0 40px;font-weight:700;color:var(--ink);font-size:17px}
+/* 3 dec 2026 (Jeremy) : version anglaise (/en/) */
+html[lang="en"] .tool:not([data-label])::before,html[lang="en"] .formbox::before,html[lang="en"] .mydocs::before{content:"My papers"}
+nav.main a[href="/en/my-file/"]{color:var(--ink);background:var(--kraft);border-radius:999px;padding:4px 12px}
+nav.main a.lang{color:#fff;opacity:.85}
+@media (max-width:760px){nav.main a[href="/en/my-file/"]{order:-3;padding:0 12px}nav.main a.lang{order:9}}
+.en-who{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0 22px}
+.en-who div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.en-who b{display:block;margin-bottom:4px}
+.en-gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 18px;margin:10px 0 20px}.en-gloss p{margin:0}
