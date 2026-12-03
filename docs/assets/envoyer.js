@@ -55,6 +55,12 @@
     var liste = el('ul', { class: 'env-liste' }); root.appendChild(liste);
     var msg = el('textarea', { class: 'env-msg', rows: '3', maxlength: '500', placeholder: 'Un message pour la personne (facultatif), par exemple : voici les justificatifs pour mon dossier.' });
     root.appendChild(el('label', { class: 'env-lab' }, 'Message (facultatif, chiffré lui aussi)')); root.appendChild(msg);
+    // 3 déc 2026 (Jeremy) : être prévenu par e-mail quand le destinataire télécharge le dossier
+    var notifL = el('label', { class: 'env-lab', for: 'env-notif' }, '📩 Me prévenir par e-mail quand le dossier est téléchargé <small style="font-weight:400">(facultatif)</small>');
+    var notif = el('input', { type: 'email', id: 'env-notif', autocomplete: 'email', placeholder: 'votre@email.fr', style: 'width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #c9d1de;border-radius:10px' });
+    notif.value = ls('dm_rappel_mail') || '';
+    root.appendChild(notifL); root.appendChild(notif);
+    root.appendChild(el('p', { class: 'env-aide', style: 'margin:6px 0 14px;font-size:.9rem;color:#4F5A6E' }, 'Vous savez ainsi que l\'hôpital, la mutuelle ou l\'administration a bien récupéré vos documents. Un seul e-mail, et votre adresse est effacée avec l\'envoi.'));
     var go = el('button', { type: 'button', class: 'btn env-go', disabled: '' }, 'Créer le lien sécurisé'); root.appendChild(go);
     var out = el('div', { class: 'env-out', 'aria-live': 'polite' }); root.appendChild(out);
     var anciens = mesEnvois(); if (anciens.length) root.appendChild(blocAnciens(anciens));
@@ -91,7 +97,8 @@
       }).then(function (r) {
         var blob = r[0], raw = new Uint8Array(r[3]);
         out.innerHTML = '<p>Envoi chiffré... <span class="env-pct">0 %</span></p><div class="env-bar"><i></i></div>';
-        return api({ action: 'creer', taille: blob.length, meta: r[1], sup: r[2] }).then(function (j) {
+        var nm = (notif.value || '').trim(); if (nm && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(nm)) throw 'email'; if (nm) ls('dm_rappel_mail', nm);
+        return api({ action: 'creer', taille: blob.length, meta: r[1], sup: r[2], notif: nm }).then(function (j) {
           if (!j.ok) throw j.raison || 'erreur';
           return put(j.url, new Blob([blob]), function (p) { var x = out.querySelector('.env-pct'), b = out.querySelector('.env-bar i'); if (x) x.textContent = Math.round(p * 100) + ' %'; if (b) b.style.width = Math.round(p * 100) + '%'; })
             .then(function () { return api({ action: 'pret', id: j.id }); })
@@ -99,11 +106,11 @@
         });
       }).then(function (e) {
         var lien = location.origin + '/envoyer-des-documents/?d=' + e.id + '#k=' + e.k;
-        var l = mesEnvois(); l.unshift({ id: e.id, jeton: jeton, nom: choix.length > 1 ? choix.length + ' documents' : choix[0].name, expire: e.expire }); ls('dm_envois', JSON.stringify(l.slice(0, 30)));
+        var l = mesEnvois(); l.unshift({ id: e.id, jeton: jeton, nom: choix.length > 1 ? choix.length + ' documents' : choix[0].name, expire: e.expire, prevenu: !!(notif.value || '').trim() }); ls('dm_envois', JSON.stringify(l.slice(0, 30)));
         hit('cree:' + choix.length);
         // 1 dec 2026 (Jeremy) : les fichiers envoyés depuis l'appareil sont gardés dans Mes documents, catégorie « Envoyés » (et dans le compte pour les abonnés)
         try { if (window.PDFDemDocs) choix.forEach(function (f) { if (!f._md) window.PDFDemDocs.add(f.name, f, 'envoye').catch(function () {}); }); } catch (x) {}
-        out.innerHTML = '<div class="env-ok"><p class="env-big">✅ Votre lien est prêt</p><input class="env-lien" readonly value="' + esc(lien) + '"><div class="env-row"><button type="button" class="btn env-copy">Copier le lien</button>' + (navigator.share ? '<button type="button" class="env-sec env-share">Partager</button>' : '') + '<a class="env-sec env-mail" href="#">Envoyer par e-mail</a></div><label class="env-msg-l" style="display:block;font-weight:700;margin:14px 0 6px">Le message qui part avec le lien (vous pouvez le modifier)</label><textarea class="env-msg" rows="10" style="width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:10px;border:1px solid #c9d1de;border-radius:10px"></textarea><div class="env-row"><button type="button" class="env-sec env-copym">Copier le message</button></div>' + (window.PDFDemDocs && window.PDFDemDocs.connecte() ? '<p class="env-petit">📤 Vos fichiers sont gardés dans <a href="../mes-documents/">Mes documents</a>, rubrique « Envoyés », chiffrés avec votre clé secrète.</p>' : '<p class="env-petit">' + (window.PDFDemDocs ? window.PDFDemDocs.MSG : '') + '</p>') + '<p>Il expire le <b>' + jour(e.expire) + '</b>. Toute personne qui a ce lien peut télécharger les documents : envoyez-le seulement à la bonne personne.</p><p class="env-petit">🔒 La clé de déchiffrement est dans le lien lui-même, après le #. Elle n\'est jamais envoyée sur nos serveurs : nous ne pouvons pas lire vos documents.</p></div>';
+        out.innerHTML = '<div class="env-ok"><p class="env-big">✅ Votre lien est prêt</p>' + ((notif.value || '').trim() ? '<p class="env-notif-ok" style="margin:0 0 10px;font-weight:600;color:#17784A">📩 Vous recevrez un e-mail dès que le dossier sera téléchargé.</p>' : '') + '<input class="env-lien" readonly value="' + esc(lien) + '"><div class="env-row"><button type="button" class="btn env-copy">Copier le lien</button>' + (navigator.share ? '<button type="button" class="env-sec env-share">Partager</button>' : '') + '<a class="env-sec env-mail" href="#">Envoyer par e-mail</a></div><label class="env-msg-l" style="display:block;font-weight:700;margin:14px 0 6px">Le message qui part avec le lien (vous pouvez le modifier)</label><textarea class="env-msg" rows="10" style="width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:10px;border:1px solid #c9d1de;border-radius:10px"></textarea><div class="env-row"><button type="button" class="env-sec env-copym">Copier le message</button></div>' + (window.PDFDemDocs && window.PDFDemDocs.connecte() ? '<p class="env-petit">📤 Vos fichiers sont gardés dans <a href="../mes-documents/">Mes documents</a>, rubrique « Envoyés », chiffrés avec votre clé secrète.</p>' : '<p class="env-petit">' + (window.PDFDemDocs ? window.PDFDemDocs.MSG : '') + '</p>') + '<p>Il expire le <b>' + jour(e.expire) + '</b>. Toute personne qui a ce lien peut télécharger les documents : envoyez-le seulement à la bonne personne.</p><p class="env-petit">🔒 La clé de déchiffrement est dans le lien lui-même, après le #. Elle n\'est jamais envoyée sur nos serveurs : nous ne pouvons pas lire vos documents.</p></div>';
         var ta = out.querySelector('.env-msg'), nbf = choix.length; ta.value = message(lien, e.expire, nbf);
         var sujet = nbf > 1 ? 'Mes documents (lien sécurisé)' : 'Mon document (lien sécurisé)';
         out.querySelector('.env-mail').onclick = function (ev) { ev.preventDefault(); hit('mail'); location.href = 'mailto:?subject=' + encodeURIComponent(sujet) + '&body=' + encodeURIComponent(ta.value); };
@@ -112,7 +119,7 @@
         var s = out.querySelector('.env-share'); if (s) s.onclick = function () { navigator.share({ title: sujet, text: ta.value }).catch(function () {}); };
         choix = []; maj();
       }).catch(function (err) {
-        var t = { taille: 'Les documents dépassent 50 Mo. Retirez-en un ou réduisez-les avec nos outils.', limite: 'Vous avez atteint la limite du jour (10 envois ou 300 Mo). Réessayez demain.', plein: 'Le service d\'envoi est très demandé en ce moment. Réessayez dans quelques heures.', reseau: 'La connexion a échoué. Vérifiez votre réseau et réessayez.' }[err] || 'L\'envoi n\'a pas abouti. Réessayez dans un instant.';
+        var t = { taille: 'Les documents dépassent 50 Mo. Retirez-en un ou réduisez-les avec nos outils.', limite: 'Vous avez atteint la limite du jour (10 envois ou 300 Mo). Réessayez demain.', plein: 'Le service d\'envoi est très demandé en ce moment. Réessayez dans quelques heures.', reseau: 'La connexion a échoué. Vérifiez votre réseau et réessayez.', email: 'L\'adresse e-mail pour être prévenu n\'est pas valide. Corrigez-la ou laissez le champ vide.' }[err] || 'L\'envoi n\'a pas abouti. Réessayez dans un instant.';
         out.innerHTML = '<p class="env-err">' + t + '</p>'; go.removeAttribute('disabled');
       });
     };
@@ -120,7 +127,12 @@
   function blocAnciens(a) {
     var d = el('div', { class: 'env-anciens' }, '<h3>Mes liens en cours (sur cet appareil)</h3>');
     a.forEach(function (x) {
-      var p = el('p', {}, esc(x.nom) + ' <small>expire le ' + jour(x.expire) + '</small> ');
+      var p = el('p', {}, esc(x.nom) + ' <small>expire le ' + jour(x.expire) + '</small> <span class="env-etat" style="display:block;font-size:.92rem;margin:2px 0 4px"></span>');
+      (function (p, x) { api({ action: 'etat', id: x.id, jeton: x.jeton }).then(function (j) { var e = p.querySelector('.env-etat'); if (!e || !j.ok) return;
+        if (j.existe === false) { e.textContent = 'Expiré ou supprimé.'; return; }
+        if (j.premier_dl) { var d = new Date(j.premier_dl); e.innerHTML = '<b style="color:#17784A">✅ Téléchargé</b> le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ') + (j.telechargements > 1 ? ' (' + j.telechargements + ' fois)' : ''); }
+        else e.innerHTML = '⏳ Pas encore téléchargé' + (j.prevenu ? ' : vous serez prévenu par e-mail' : '');
+      }); })(p, x);
       var b = el('button', { type: 'button', class: 'env-sec' }, 'Supprimer maintenant');
       b.onclick = function () { b.disabled = true; api({ action: 'supprimer', id: x.id, jeton: x.jeton }).then(function (j) { if (j.ok) { ls('dm_envois', JSON.stringify(mesEnvois().filter(function (y) { return y.id !== x.id; }))); p.innerHTML = esc(x.nom) + ' : supprimé.'; } else { b.disabled = false; b.textContent = 'Échec, réessayez'; } }); };
       p.appendChild(b); d.appendChild(p);
