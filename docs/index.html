@@ -24,9 +24,9 @@
 <link rel="icon" href="assets/favicon.ico" sizes="32x32"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/style.css?v=20261202x">
+<link rel="stylesheet" href="assets/style.css?v=20261203a">
 <link rel="preload" href="assets/app.js?v=13e" as="script">
-<script src="/assets/consent.js?v=20261203n" defer></script><script defer src="/assets/track.js?v=4"></script><script>(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1</script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8638687738606649" crossorigin="anonymous"></script>
+<script src="/assets/consent.js?v=20261203p" defer></script><script defer src="/assets/track.js?v=4"></script><script>(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1</script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8638687738606649" crossorigin="anonymous"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "PDF Démarches France", "url": "https://pdfdemarches.fr/", "inLanguage": "fr-FR", "description": "Fichier trop lourd pour la CAF, l'ANTS ou France Travail ? Réduisez votre PDF, transformez vos photos en PDF, fusionnez. Gratuit, sans inscription, sans envoi."}, {"@type": "WebApplication", "name": "Vos papiers au bon format pour vos démarches en ligne", "url": "https://pdfdemarches.fr/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Tous (navigateur web)", "browserRequirements": "Navigateur récent avec JavaScript", "inLanguage": "fr-FR", "isAccessibleForFree": true, "description": "Fichier trop lourd pour la CAF, l'ANTS ou France Travail ? Réduisez votre PDF, transformez vos photos en PDF, fusionnez. Gratuit, sans inscription, sans envoi.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Est-ce vraiment gratuit ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Tous les outils sont gratuits, sans inscription, sans limite de nombre de fichiers et sans filigrane."}}, {"@type": "Question", "name": "Mes documents sont-ils envoyés quelque part ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Le traitement se fait sur votre appareil, dans votre navigateur. Vos fichiers ne sont jamais transmis ni stockés sur un serveur."}}, {"@type": "Question", "name": "Est-ce un site officiel ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. PDF Démarches France est un site indépendant qui aide à préparer ses fichiers. Vos démarches se font toujours sur les sites officiels (caf.fr, ants.gouv.fr, impots.gouv.fr...)."}}, {"@type": "Question", "name": "Ça marche sur téléphone ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, sur iPhone comme sur Android, directement dans le navigateur. Rien à installer."}}]}]}</script>
 </head>
 <body>
@@ -39,6 +39,19 @@
 <h1>Vos papiers au bon format pour vos démarches en ligne</h1>
 <p class="lead">Fichier trop lourd, photo d'iPhone refusée, recto et verso à réunir : réglez le problème en quelques secondes. Gratuit, sans inscription, et vos documents sont traités directement sur votre téléphone ou votre ordinateur.</p><ul class="hero-pts"><li>Gratuit et sans inscription</li><li>Vos fichiers restent sur votre appareil</li><li>Déjà réglé pour la CAF, l'ANTS, les impôts...</li></ul>
 
+<section class="mdhero" aria-labelledby="mdh-t">
+<h2 id="mdh-t">Mon dossier : toutes vos démarches au même endroit</h2>
+<p class="mdh-cpt" id="mdh-cpt" hidden></p>
+<div class="mdh-go">
+<a href="/comprendre-un-courrier/"><i>📩</i><b>J'ai reçu un courrier</b><span>L'IA l'explique et vous dit quoi faire</span></a>
+<a href="/pack/"><i>🗂️</i><b>Je prépare un dossier</b><span>Toutes les pièces au bon format</span></a>
+<a href="/mon-dossier/#suivi"><i>📅</i><b>Je suis mes démarches</b><span>Dates limites, rappels par e-mail, pour moi et mes proches</span></a>
+</div>
+<p class="mdh-l">Dossiers guidés, étape par étape :</p>
+<div class="mdh-chips"><a href="/mon-dossier/?g=apl#guides">🏠 Demander l'APL</a><a href="/mon-dossier/?g=mdph#guides">♿ Faire une demande MDPH</a><a href="/mon-dossier/?g=identite#guides">🪪 Refaire sa carte d'identité ou son passeport</a><a href="/mon-dossier/?g=carte-grise#guides">🚗 Faire sa carte grise</a><a href="/mon-dossier/?g=france-travail#guides">💼 S'inscrire à France Travail</a><a href="/mon-dossier/?g=recours-caf#guides">⚖️ Contester une décision de la CAF</a><a href="/mon-dossier/?g=logement-social#guides">🏢 Demander un logement social</a><a href="/mon-dossier/?g=retraite#guides">🧓 Demander sa retraite</a><a href="/mon-dossier/?g=demenagement#guides">📦 Déménager sans rien oublier</a></div>
+<script>(function(){try{var L=JSON.parse(localStorage.getItem("dm_demarches")||"[]").filter(function(x){return x.s!=="fini"});if(!L.length)return;var n=new Date();n.setHours(12,0,0,0);var u=L.filter(function(x){return x.dl&&(new Date(x.dl+"T12:00:00")-n)/864e5<=3}).length;var e=document.getElementById("mdh-cpt");e.innerHTML='<a href="/mon-dossier/#suivi">📌 Vous avez '+L.length+' démarche'+(L.length>1?'s':'')+' en cours'+(u?', dont <b>'+u+' urgente'+(u>1?'s':'')+'</b>':'')+' : voir Mon dossier</a>';e.hidden=false}catch(x){}})();</script>
+</section>
+<p class="mdh-tool">Besoin de réduire ou convertir un fichier tout de suite ?</p>
 <div class="tool" id="outils" data-tool data-mode="compress" data-size="1m"><noscript><p>Activez JavaScript pour utiliser l'outil. Vos fichiers restent sur votre appareil.</p></noscript><p>Chargement de l'outil...</p></div>
 <div class="content">
 <p class="scn-promo" style="margin:14px 0;font-size:1.05rem">📷 <b>Pas de scanner ?</b> <a href="scanner-un-document/">Scannez vos papiers avec votre téléphone</a> : bords détectés, page redressée, PDF à la bonne taille.</p>

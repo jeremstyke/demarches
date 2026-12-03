@@ -141,7 +141,7 @@ nav.main a[href*="mes-documents"]{color:var(--ink);background:var(--kraft);borde
 /* l'outil : une chemise cartonnée, avec son onglet */
 .tool,.formbox,.mydocs{position:relative;border:0;border-radius:4px var(--r) var(--r) var(--r);box-shadow:0 1px 0 var(--line),0 14px 34px -18px rgba(23,32,51,.35);margin-top:34px;border-top:6px solid var(--kraft)}
 .tool[data-label]::before{content:"Pour " attr(data-label);position:absolute;left:0;top:-34px;height:28px;display:flex;align-items:center;padding:0 16px 0 14px;background:var(--kraft);color:var(--kraftink);font-weight:700;font-size:14px;border-radius:10px 14px 0 0}
-.tool:not([data-label])::before,.formbox::before,.mydocs::before{content:"Mon dossier";position:absolute;left:0;top:-34px;height:28px;display:flex;align-items:center;padding:0 16px 0 14px;background:var(--kraft);color:var(--kraftink);font-weight:700;font-size:14px;border-radius:10px 14px 0 0}
+.tool:not([data-label])::before,.formbox::before,.mydocs::before{content:"Mes papiers";position:absolute;left:0;top:-34px;height:28px;display:flex;align-items:center;padding:0 16px 0 14px;background:var(--kraft);color:var(--kraftink);font-weight:700;font-size:14px;border-radius:10px 14px 0 0}
 .tab{border-color:var(--line);color:var(--muted)}
 .tab.on{background:var(--ink);border-color:var(--ink)}
 .drop{border-color:#B8C2D3;background:#F7F9FB;border-radius:12px}
@@ -288,3 +288,25 @@ main.home>.hero-pts{display:block;grid-column:1;grid-row:3;align-self:start}
 }
 
 .hero-pts{display:none;list-style:none;padding:0;margin:6px 0 0}.hero-pts li{position:relative;padding-left:28px;margin:10px 0;font-weight:600;color:var(--ink)}.hero-pts li:before{content:"✓";position:absolute;left:0;top:-1px;width:20px;height:20px;border-radius:50%;background:#2e9e6b;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+
+/* 3 dec 2026 (Jeremy) : Mon dossier mis en avant dans le menu (en premier sur téléphone), Mes documents en lien normal */
+nav.main a[href*="mes-documents"]{color:#D7DEE9;background:none;border-radius:0;padding:0}
+nav.main a[href*="mes-documents"]:hover{color:#fff}
+nav.main a[href*="mon-dossier"]{color:var(--ink);background:var(--kraft);border-radius:999px;padding:4px 12px}
+@media (max-width:760px){nav.main a[href*="mon-dossier"]{order:-3;padding:0 12px}nav.main a[href*="mes-documents"]{padding:0}}
+/* 3 dec 2026 : encart Mon dossier après l'outil */
+.mdcta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:6px 0 24px;padding:16px 18px;border-radius:16px;background:#fff;border:2px solid var(--kraft)}
+.mdcta-i{font-size:28px;line-height:1}.mdcta-t{flex:1 1 220px}.mdcta-t b{display:block;font-size:17px;color:var(--ink)}.mdcta-t span{color:var(--muted);font-size:15px}
+.mdcta-b{display:inline-block;background:var(--ink);color:#fff;font-weight:700;text-decoration:none;padding:11px 18px;border-radius:12px;white-space:nowrap}
+.mdcta-b:hover{background:#1f4fd1;color:#fff}
+/* 3 dec 2026 (Jeremy) : Mon dossier au cœur de l'accueil */
+.mdhero{background:#fff;border:2px solid var(--kraft);border-radius:18px;padding:18px;margin:6px 0 22px}
+.mdhero h2{margin:0 0 12px;font-size:21px;line-height:1.25}
+.mdh-cpt{margin:0 0 12px}.mdh-cpt a{display:block;background:#fde8e8;color:#b42318;font-weight:600;text-decoration:none;padding:10px 12px;border-radius:12px}
+.mdh-go{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.mdh-go a{display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:14px;background:var(--ink);color:#fff;text-decoration:none}
+.mdh-go a:hover{background:#1f4fd1}.mdh-go i{font-style:normal;font-size:24px}.mdh-go b{font-size:17px}.mdh-go span{color:#D7DEE9;font-size:14px}
+.mdh-l{margin:16px 0 8px;font-weight:700;font-size:15px}
+.mdh-chips{display:flex;flex-wrap:wrap;gap:8px}.mdh-chips a{font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#f6f8fb;color:var(--ink);text-decoration:none;white-space:nowrap}
+.mdh-chips a:hover{border-color:#1f4fd1}
+.mdh-tool{margin:0 0 40px;font-weight:700;color:var(--ink);font-size:17px}
