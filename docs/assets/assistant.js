@@ -71,7 +71,7 @@
       "<br><b>Questions illimitées</b> avec le compte complet : 6,99 € pour 1 an, en un seul paiement, sans abonnement." +
       (noel ? "<br><b>Offre spéciale : 0,99 € pour 1 an</b> jusqu'au 31 décembre (au lieu de 6,99 €)." : "") +
       '<br><a href="/compte/">Voir le compte complet</a>';
-    d.querySelector("a").addEventListener("click", function () { hit("offre-clic"); });
+    d.querySelector("a").addEventListener("click", function () { hit("offre-clic"); close(true); });
     return d;
   }
   // 2 déc 2026 (Jeremy) : toutes les rubriques du site dans la bulle (liens directs, gratuits, sans IA).
