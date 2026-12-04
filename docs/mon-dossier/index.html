@@ -69,7 +69,7 @@
 .md-msg{padding:12px 14px;border-radius:12px;background:#e3f2eb;color:#17784a;font-weight:600;margin:0 0 16px}
 .md-msg.err{background:#fde8e8;color:#b42318}
 
-</style></head>
+.md-list>li{position:relative;padding-right:52px}.md-list>li>.sup{position:absolute;top:8px;right:0;min-width:40px;min-height:40px;padding:6px 8px;font-size:17px;line-height:1;background:#fff}</style></head>
 <body>
 <header class="top"><div class="wrap">
 <a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2.5 8.5a2 2 0 0 1 2-2h7.2l2.2 2.6h13.6a2 2 0 0 1 2 2V27a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2z" fill="#E8C77A"/><path d="M7.5 3.5h11.2l5.3 5.3v15.7H7.5z" fill="#fff" stroke="#172033" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.7 3.5v5.3H24" fill="none" stroke="#172033" stroke-width="1.6" stroke-linejoin="round"/><path d="M10.8 11.5h6.4M10.8 14.8h9" stroke="#172033" stroke-width="1.6" stroke-linecap="round"/><path d="M2.5 16.5h27V27a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2z" fill="#D7AE57"/><circle cx="23.6" cy="23.4" r="6.4" fill="#17784A" stroke="#fff" stroke-width="1.6"/><path d="M23.6 19.9v6.2m-2.7-2.7 2.7 2.7 2.7-2.7" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>PDF Démarches<small>Outils gratuits pour vos dossiers</small></span></a>
@@ -179,17 +179,17 @@ V.slice().sort(function(a,b){var fa=a.s==="fini",fb=b.s==="fini";if(fa!==fb)retu
 if(x.s==="fini"){cl+=" ok";tx="Terminé"}else if(j!==null){tx=j<0?"Dépassé de "+(-j)+" j":j===0?"Aujourd'hui":j===1?"Demain":"Dans "+j+" jours";if(j<=3)cl+=" urg"}
 var ck=x.ck||[],nf=ck.filter(function(c){return c.f}).length;
 var li=document.createElement("li");if(x.id)li.id="d-"+x.id;
-li.innerHTML='<span class="'+cl+'">'+tx+'</span><span class="t"><b>'+esc(x.t)+'</b><small>'+(P.length>1||x.p!=="Moi"?'<b style="display:inline;color:#1f4fd1">'+esc(x.p)+'</b> · ':'')+esc(x.o)+(x.dl?" · avant le "+fr(x.dl):"")+(ck.length?" · "+nf+"/"+ck.length+" étapes":"")+'</small></span>'+
+li.innerHTML='<button type="button" class="sup" aria-label="Supprimer cette démarche" title="Supprimer cette démarche">🗑️</button><span class="'+cl+'">'+tx+'</span><span class="t"><b>'+esc(x.t)+'</b><small>'+(P.length>1||x.p!=="Moi"?'<b style="display:inline;color:#1f4fd1">'+esc(x.p)+'</b> · ':'')+esc(x.o)+(x.dl?" · avant le "+fr(x.dl):"")+(ck.length?" · "+nf+"/"+ck.length+" étapes":"")+'</small></span>'+
 '<select aria-label="Statut"><option value="afaire">À faire</option><option value="envoye">Envoyé</option><option value="fini">Terminé</option></select>'+
 (x.dl&&x.s!=="fini"?'<button type="button" class="ag">Ajouter à mon agenda</button>'+(x.rt?'<span class="md-ok">'+(x.rc?"📧 Rappel e-mail activé":"📧 Rappel à confirmer (voir vos mails)")+'</span>':'<button type="button" class="rp">Rappel par e-mail</button>'):'')+
-(x.s!=="fini"?'<button type="button" class="fin" style="border-color:#16a34a;color:#15803d;font-weight:600">✓ Terminer</button>':'')+'<button type="button" class="sup" aria-label="Supprimer cette démarche">Supprimer</button>'+
+(x.s!=="fini"?'<button type="button" class="fin" style="border-color:#16a34a;color:#15803d;font-weight:600">✓ Terminer</button>':'')+
 '<details'+(x.open?" open":"")+'><summary>'+(ck.length?"Étapes à suivre":"Modifier la date")+'</summary>'+
 (ck.length?'<ul class="md-ck">'+ck.map(function(c,i){return '<li><input type="checkbox" id="c-'+(x.id||x.c)+'-'+i+'"'+(c.f?" checked":"")+' data-i="'+i+'"><label for="c-'+(x.id||x.c)+'-'+i+'"'+(c.f?' class="f"':'')+'>'+esc(c.x)+'</label>'+(c.u?' <a href="'+esc(c.u)+'"'+(/^https?:/.test(c.u)?' target="_blank" rel="noopener"':'')+'>'+(/^https?:/.test(c.u)?"Site officiel":"Ouvrir")+'</a>':'')+'</li>'}).join("")+'</ul>':'')+
 '<div class="md-ed"><label>Date limite <input type="date" value="'+esc(x.dl)+'"></label></div></details>';
 var sel=li.querySelector("select");sel.value=x.s||"afaire";sel.onchange=function(){x.s=sel.value;if(x.s==="fini")oubli(x);save(x);rendre();hit("statut-"+x.s)};
 var ag=li.querySelector(".ag");if(ag)ag.onclick=function(){ics(x)};
 var rp=li.querySelector(".rp");if(rp)rp.onclick=function(){rappel(x,li,rp)};
-var fin=li.querySelector(".fin");if(fin)fin.onclick=function(){x.s="fini";oubli(x);save(x);rendre();hit("statut-fini")};li.querySelector(".sup").onclick=function(){var b=this;if(!b.dataset.ok){b.dataset.ok="1";b.textContent="Confirmer la suppression";b.style.borderColor="#b42318";b.style.color="#b42318";setTimeout(function(){if(b.isConnected&&b.dataset.ok){delete b.dataset.ok;b.textContent="Supprimer";b.style.borderColor="";b.style.color=""}},6000);return}oubli(x);D.push(x.id);L=L.filter(function(y){return y!==x});save();rendre()};
+var fin=li.querySelector(".fin");if(fin)fin.onclick=function(){x.s="fini";oubli(x);save(x);rendre();hit("statut-fini")};li.querySelector(".sup").onclick=function(){var b=this;if(!b.dataset.ok){b.dataset.ok="1";b.textContent="Supprimer ?";b.style.borderColor="#b42318";b.style.color="#b42318";setTimeout(function(){if(b.isConnected&&b.dataset.ok){delete b.dataset.ok;b.textContent="🗑️";b.style.borderColor="";b.style.color=""}},6000);return}oubli(x);D.push(x.id);L=L.filter(function(y){return y!==x});save();rendre()};
 var dt=li.querySelector("details");dt.ontoggle=function(){x.open=dt.open;try{localStorage.setItem(K,JSON.stringify(L))}catch(e){}};
 Array.prototype.forEach.call(li.querySelectorAll(".md-ck input"),function(cb){cb.onchange=function(){ck[+cb.dataset.i].f=cb.checked;
 if(ck.length&&ck.every(function(c){return c.f})&&x.s==="afaire")x.s="envoye";save(x);rendre();hit("etape")}});
