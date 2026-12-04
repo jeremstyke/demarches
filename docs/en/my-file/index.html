@@ -174,14 +174,14 @@ var li=document.createElement("li");if(x.id)li.id="d-"+x.id;
 li.innerHTML='<span class="'+cl+'">'+tx+'</span><span class="t"><b>'+esc(x.t)+'</b><small>'+(P.length>1||x.p!=="Moi"?'<b style="display:inline;color:#1f4fd1">'+esc(nm(x.p))+'</b> · ':'')+esc(x.o)+(x.dl?" · by "+fr(x.dl):"")+(ck.length?" · "+nf+"/"+ck.length+" steps":"")+'</small></span>'+
 '<select aria-label="Status"><option value="afaire">To do</option><option value="envoye">Sent</option><option value="fini">Done</option></select>'+
 (x.dl&&x.s!=="fini"?'<button type="button" class="ag">Add to my calendar</button>'+(x.rt?'<span class="md-ok">'+(x.rc?"📧 Email reminder on":"📧 Reminder to confirm (check your email)")+'</span>':'<button type="button" class="rp">Email reminder</button>'):'')+
-'<button type="button" class="sup" aria-label="Delete this procedure">Delete</button>'+
+(x.s!=="fini"?'<button type="button" class="fin" style="border-color:#16a34a;color:#15803d;font-weight:600">✓ Mark as done</button>':'')+'<button type="button" class="sup" aria-label="Delete this procedure">Delete</button>'+
 '<details'+(x.open?" open":"")+'><summary>'+(ck.length?"Steps to follow":"Change the date")+'</summary>'+
 (ck.length?'<ul class="md-ck">'+ck.map(function(c,i){return '<li><input type="checkbox" id="c-'+(x.id||x.c)+'-'+i+'"'+(c.f?" checked":"")+' data-i="'+i+'"><label for="c-'+(x.id||x.c)+'-'+i+'"'+(c.f?' class="f"':'')+'>'+esc(c.x)+'</label>'+(c.u?' <a href="'+esc(c.u)+'"'+(/^https?:/.test(c.u)?' target="_blank" rel="noopener"':'')+'>'+(/^https?:/.test(c.u)?"Official site":"Open")+'</a>':'')+'</li>'}).join("")+'</ul>':'')+
 '<div class="md-ed"><label>Deadline <input type="date" value="'+esc(x.dl)+'"></label></div></details>';
 var sel=li.querySelector("select");sel.value=x.s||"afaire";sel.onchange=function(){x.s=sel.value;if(x.s==="fini")oubli(x);save(x);rendre();hit("statut-"+x.s)};
 var ag=li.querySelector(".ag");if(ag)ag.onclick=function(){ics(x)};
 var rp=li.querySelector(".rp");if(rp)rp.onclick=function(){rappel(x,li,rp)};
-li.querySelector(".sup").onclick=function(){if(!confirm("Delete « "+x.t+" » from your list?"))return;oubli(x);D.push(x.id);L=L.filter(function(y){return y!==x});save();rendre()};
+var fin=li.querySelector(".fin");if(fin)fin.onclick=function(){x.s="fini";oubli(x);save(x);rendre();hit("statut-fini")};li.querySelector(".sup").onclick=function(){var b=this;if(!b.dataset.ok){b.dataset.ok="1";b.textContent="Confirm delete";b.style.borderColor="#b42318";b.style.color="#b42318";setTimeout(function(){if(b.isConnected&&b.dataset.ok){delete b.dataset.ok;b.textContent="Delete";b.style.borderColor="";b.style.color=""}},6000);return}oubli(x);D.push(x.id);L=L.filter(function(y){return y!==x});save();rendre()};
 var dt=li.querySelector("details");dt.ontoggle=function(){x.open=dt.open;try{localStorage.setItem(K,JSON.stringify(L))}catch(e){}};
 Array.prototype.forEach.call(li.querySelectorAll(".md-ck input"),function(cb){cb.onchange=function(){ck[+cb.dataset.i].f=cb.checked;
 if(ck.length&&ck.every(function(c){return c.f})&&x.s==="afaire")x.s="envoye";save(x);rendre();hit("etape")}});
