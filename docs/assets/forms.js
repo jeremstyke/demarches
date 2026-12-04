@@ -232,6 +232,35 @@
         };
       }
     },
+    miseendemeure: {
+      name: 'mise-en-demeure-paiement', letter: true,
+      fields: [
+        ['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'],
+        ['debiteur', 'Personne ou entreprise qui vous doit de l\'argent : nom et adresse', 'textarea'],
+        ['montant', 'Somme due (euros)', 'text', null, '600'],
+        ['cause', 'Origine de la dette', 'textarea', null, 'Exemple : prêt de 600 euros consenti le 12 mai 2026, remboursable au plus tard le 30 septembre 2026'],
+        ['echeance', 'Date à laquelle la somme devait être payée', 'date'],
+        ['delai', 'Délai laissé pour payer', 'select', ['8 jours', '15 jours', '30 jours']],
+        ['ville', 'Fait à (ville)', 'text']
+      ],
+      doc: function (o) {
+        return {
+          from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')),
+          to: v(o, 'debiteur', '[nom]\n[adresse]').split('\n'),
+          object: 'Objet : mise en demeure de payer la somme de ' + v(o, 'montant', '[montant]') + ' euros (lettre recommandée avec accusé de réception)',
+          body: [
+            'Madame, Monsieur,',
+            'Vous me restez redevable de la somme de ' + v(o, 'montant', '[montant]') + ' euros au titre de : ' + v(o, 'cause', '[origine de la dette]').replace(/\n/g, ' ').replace(/\.$/, '') + '. Cette somme devait être payée au plus tard le ' + (fdate(o.echeance) || '[date]') + '. À ce jour, malgré mes demandes, elle ne m\'a pas été réglée.',
+            'Par la présente, je vous mets en demeure de me payer la somme de ' + v(o, 'montant', '[montant]') + ' euros dans un délai de ' + v(o, 'delai') + ' à compter de la réception de cette lettre.',
+            'Ce courrier vaut mise en demeure au sens de l\'article 1344 du Code civil. Il fait courir les intérêts au taux légal sur la somme due, conformément à l\'article 1231-6 du Code civil.',
+            'À défaut de paiement dans ce délai, je me réserve la possibilité de saisir un conciliateur de justice puis, si nécessaire, le tribunal compétent afin d\'obtenir le paiement de cette somme.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'
+          ],
+          place: v(o, 'ville', '[ville]'),
+          annex: 'Pièces jointes : copie des documents prouvant la dette (reconnaissance de dette, facture, échanges écrits, relevé de virement).'
+        };
+      }
+    },
     demission: {
       name: 'lettre-de-demission', letter: true,
       fields: [
@@ -531,6 +560,7 @@
     depotgarantie: ['Demande de restitution du dépôt de garantie', 'Article 22 de la loi du 6 juillet 1989 : restitution dans un délai d\'un mois si l\'état des lieux de sortie est conforme, de deux mois sinon ; majoration de 10 % du loyer mensuel hors charges par mois de retard commencé.'],
     changementadresse: ['Lettre de changement d\'adresse', ''],
     remisedettecaf: ['Demande de remise de dette (trop-perçu) à la CAF', 'Demande de remise gracieuse ou d\'échéancier adressée au directeur de la Caf, en raison de la précarité et de la bonne foi.'],
+    miseendemeure: ['Mise en demeure de payer une somme d\'argent due', 'Article 1344 du Code civil : la lettre doit interpeller clairement le débiteur ; elle fait courir les intérêts au taux légal (article 1231-6). Pour 5 000 euros ou moins, tentative amiable (conciliateur de justice, gratuit) obligatoire avant de saisir le juge.'],
     demission: ['Lettre de démission d\'un CDI', 'Pas de motif obligatoire. Préavis selon le contrat, la convention collective ou les usages.'],
     delaiimpots: ['Demande de délai de paiement au service des impôts des particuliers', ''],
     relance: ['Relance d\'un dossier administratif sans réponse', ''],
@@ -553,6 +583,7 @@
     depotgarantie: 'Exemple : j\'ai rendu les clés le 30 septembre, l\'état des lieux était identique à celui d\'entrée, et le propriétaire ne m\'a toujours pas rendu mes 750 euros de caution.',
     changementadresse: 'Exemple : je préviens ma banque que j\'ai déménagé le 1er décembre, du 12 rue des Lilas à Lyon au 4 avenue Jean Jaurès à Villeurbanne.',
     remisedettecaf: 'Exemple : la Caf me demande de rembourser 1 200 euros d\'APL. Je n\'ai pas déclaré à temps la baisse de mes revenus en mars, après ma perte d\'emploi. Je vis seule avec mon fils et je touche 980 euros par mois.',
+    miseendemeure: 'Exemple : j\'ai prêté 800 euros à un ancien collègue en mars, il devait me rembourser fin août. Il ne répond plus à mes messages depuis septembre. J\'ai les virements et ses SMS où il reconnaît la dette.',
     demission: 'Exemple : je démissionne de mon poste de vendeur chez Sport Deal pour un nouvel emploi. J\'aimerais partir avant la fin de mon préavis d\'un mois si possible.',
     delaiimpots: 'Exemple : je dois 1 450 euros d\'impôt sur le revenu pour le 15 décembre. J\'ai été en arrêt maladie 3 mois et je ne peux pas tout payer, je propose 6 mensualités.',
     relance: 'Exemple : j\'ai déposé ma demande de carte mobilité inclusion à la MDPH le 3 juin, dossier n° 87452, et je n\'ai aucune réponse. J\'en ai besoin pour me garer près de mon travail.',
