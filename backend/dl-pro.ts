@@ -1,0 +1,119 @@
+// Diagnostic Logement : espace des diagnostiqueurs (5 déc 2026, décision de Jeremy).
+// Connexion par un code reçu par e-mail (pas de mot de passe). Le pro choisit ses départements et voit les demandes de devis de sa zone
+// sans les coordonnées du client. « Voir le contact » coûte 1 crédit ; une demande est vendue à 3 diagnostiqueurs au maximum.
+// Lancement : 3 crédits offerts à l'inscription. Les packs de crédits payants (Gumroad) viendront ensuite.
+import { createClient } from "npm:@supabase/supabase-js@2";
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8768"];
+const ESPACE = "https://jeremstyke.github.io/diagnostic-logement/espace-pro/";
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
+const MAX_PAR_DEMANDE = 3;
+const DEPS = new Set([...Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, "0")).filter((d) => d !== "20"), "2A", "2B", "971", "972", "973", "974", "976"]);
+async function sha(s: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+const hasard = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, "0")).join("");
+const t = (x: unknown, n: number) => String(x ?? "").trim().slice(0, n);
+const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+async function envoyer(to: string, sujet: string, html: string) {
+  const { data } = await sb.from("tm_cfg").select("v").eq("k", "resend_qoaq").maybeSingle();
+  if (!data?.v) return false;
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${data.v}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Diagnostic Logement <alertes@qui-offre-a-qui.fr>", to: [to], reply_to: "contact@pdfdemarches.fr", subject: sujet, html }) }).catch(() => null);
+  if (!r || !r.ok) { console.log("resend", r ? (await r.text()).slice(0, 200) : "net"); return false; }
+  return true;
+}
+async function proDe(s: string) {
+  if (!s) return null;
+  const { data } = await sb.from("dl_sessions").select("pro_id,expire").eq("h", await sha("dls|" + s)).maybeSingle();
+  if (!data || new Date(data.expire) < new Date()) return null;
+  const { data: p } = await sb.from("dl_pros").select("*").eq("id", data.pro_id).maybeSingle();
+  return p;
+}
+const publicPro = (p: any) => ({ email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits });
+
+Deno.serve(async (req) => {
+  const o = req.headers.get("origin") || "";
+  const cors = { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
+  const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json", ...cors } });
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "POST") return out({ error: "methode" }, 405);
+  let b: any; try { b = await req.json(); } catch { return out({ error: "format" }, 400); }
+  const ip = (req.headers.get("x-forwarded-for") || "?").split(",")[0].trim();
+  const ipH = await sha("dl|" + ip);
+
+  if (b.a === "code") {
+    const email = t(b.email, 160).toLowerCase();
+    if (!EMAIL.test(email)) return out({ error: "email" }, 400);
+    const quart = new Date(Date.now() - 15 * 60e3).toISOString();
+    const [{ count: ne }, { count: ni }] = await Promise.all([
+      sb.from("dl_codes").select("id", { count: "exact", head: true }).eq("email", email).gte("cree", quart),
+      sb.from("dl_codes").select("id", { count: "exact", head: true }).eq("ip_h", ipH).gte("cree", quart)]);
+    if ((ne || 0) >= 3 || (ni || 0) >= 8) return out({ error: "limite" }, 429);
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    await sb.from("dl_codes").insert({ email, code_h: await sha("dlc|" + email + "|" + code), ip_h: ipH });
+    const ok = await envoyer(email, `${code} : votre code de connexion Diagnostic Logement`, `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:520px"><p>Bonjour,</p><p>Voici votre code pour vous connecter à votre espace diagnostiqueur :</p><p style="font-size:32px;font-weight:800;letter-spacing:6px">${code}</p><p>Il est valable 15 minutes. Si vous n'avez rien demandé, ignorez ce message.</p><p style="color:#56686D">Diagnostic Logement</p></div>`);
+    return ok ? out({ ok: true }) : out({ error: "envoi" }, 502);
+  }
+  if (b.a === "connexion") {
+    const email = t(b.email, 160).toLowerCase(), code = t(b.code, 6);
+    const { data: c } = await sb.from("dl_codes").select("id,code_h,essais,cree").eq("email", email).order("cree", { ascending: false }).limit(1).maybeSingle();
+    if (!c || Date.now() - new Date(c.cree).getTime() > 15 * 60e3) return out({ error: "expire" }, 400);
+    if (c.essais >= 5) return out({ error: "essais" }, 429);
+    if (c.code_h !== await sha("dlc|" + email + "|" + code)) { await sb.from("dl_codes").update({ essais: c.essais + 1 }).eq("id", c.id); return out({ error: "code" }, 400); }
+    await sb.from("dl_codes").delete().eq("email", email);
+    let { data: p } = await sb.from("dl_pros").select("*").ilike("email", email).maybeSingle();
+    let nouveau = false;
+    if (!p) {
+      const r = await sb.from("dl_pros").insert({ email, ip_h: ipH }).select("*").single();
+      p = r.data; nouveau = true;
+      await envoyer("juryjeremy@gmail.com", `🧰 Nouveau compte diagnostiqueur : ${email}`, `<p>Un diagnostiqueur vient de créer son compte : <b>${esc(email)}</b>.</p>`);
+    }
+    if (!p) return out({ error: "base" }, 500);
+    const s = hasard(32);
+    await sb.from("dl_sessions").insert({ h: await sha("dls|" + s), pro_id: p.id, expire: new Date(Date.now() + 60 * 864e5).toISOString() });
+    await sb.from("dl_pros").update({ derniere_connexion: new Date().toISOString() }).eq("id", p.id);
+    return out({ ok: true, s, nouveau });
+  }
+
+  const p = await proDe(t(b.s, 80));
+  if (!p) return out({ error: "session" }, 401);
+
+  if (b.a === "moi") {
+    let demandes: any[] = [];
+    if ((p.deps || []).length) {
+      const { data } = await sb.from("dl_demandes").select("id,cree,op,type,cp,ville,surface,annee,diags,delai,dep,nom,tel,email,message").in("dep", p.deps).neq("statut", "test").gte("cree", new Date(Date.now() - 60 * 864e5).toISOString()).order("cree", { ascending: false }).limit(60);
+      const ids = (data || []).map((d) => d.id);
+      const { data: achats } = ids.length ? await sb.from("dl_achats").select("pro_id,demande_id").in("demande_id", ids) : { data: [] };
+      demandes = (data || []).map((d) => {
+        const ach = (achats || []).filter((a) => a.demande_id === d.id);
+        const moi = ach.some((a) => a.pro_id === p.id);
+        const base = { id: d.id, cree: d.cree, op: d.op, type: d.type, cp: d.cp, ville: d.ville, surface: d.surface, annee: d.annee, diags: d.diags, delai: d.delai, pris: ach.length, complet: !moi && ach.length >= MAX_PAR_DEMANDE, debloquee: moi };
+        return moi ? { ...base, nom: d.nom, tel: d.tel, email: d.email, message: d.message } : base;
+      });
+    }
+    return out({ ok: true, pro: publicPro(p), demandes });
+  }
+  if (b.a === "profil") {
+    const deps = (Array.isArray(b.deps) ? b.deps : String(b.deps || "").split(/[\s,;]+/)).map((x: unknown) => t(x, 3).toUpperCase().replace(/^(\d)$/, "0$1")).filter((x: string) => DEPS.has(x));
+    const maj = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), deps: [...new Set(deps)].slice(0, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 12) };
+    await sb.from("dl_pros").update(maj).eq("id", p.id);
+    return out({ ok: true, pro: publicPro({ ...p, ...maj }) });
+  }
+  if (b.a === "debloquer") {
+    const id = Number(b.id) || 0;
+    if (!p.nom || !p.certif) return out({ error: "profil" }, 400);
+    const { data: d } = await sb.from("dl_demandes").select("*").eq("id", id).maybeSingle();
+    if (!d || !(p.deps || []).includes(d.dep)) return out({ error: "demande" }, 404);
+    const { data: deja } = await sb.from("dl_achats").select("id").eq("pro_id", p.id).eq("demande_id", id).maybeSingle();
+    if (!deja) {
+      if (p.credits < 1) return out({ error: "credits" }, 402);
+      const { count } = await sb.from("dl_achats").select("id", { count: "exact", head: true }).eq("demande_id", id);
+      if ((count || 0) >= MAX_PAR_DEMANDE) return out({ error: "complet" }, 409);
+      const { error } = await sb.from("dl_achats").insert({ pro_id: p.id, demande_id: id });
+      if (error) return out({ error: "base" }, 500);
+      await sb.from("dl_pros").update({ credits: p.credits - 1 }).eq("id", p.id);
+    }
+    return out({ ok: true, credits: deja ? p.credits : p.credits - 1, contact: { nom: d.nom, tel: d.tel, email: d.email, message: d.message } });
+  }
+  if (b.a === "deconnexion") { await sb.from("dl_sessions").delete().eq("h", await sha("dls|" + t(b.s, 80))); return out({ ok: true }); }
+  if (b.a === "supprimer") { await sb.from("dl_pros").delete().eq("id", p.id); return out({ ok: true }); }
+  return out({ error: "action" }, 400);
+});

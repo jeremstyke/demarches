@@ -35,8 +35,17 @@ Deno.serve(async (req) => {
     if (!Array.isArray(b.accord) || !b.accord.length) return out({ error: "champs", champ: "accord" }, 400);
     const { count } = await sb.from("dl_demandes").select("id", { count: "exact", head: true }).eq("ip_h", ipH).gte("cree", hier);
     if ((count || 0) >= 4) return out({ error: "limite" }, 429);
-    const { error } = await sb.from("dl_demandes").insert(d);
+    const dep = d.cp.startsWith("20") ? (Number(d.cp) < 20200 ? "2A" : "2B") : d.cp.startsWith("97") ? d.cp.slice(0, 3) : d.cp.slice(0, 2);
+    const { error } = await sb.from("dl_demandes").insert({ ...d, dep });
     if (error) { console.log("insert", error.message); return out({ error: "base" }, 500); }
+    // Alerte aux diagnostiqueurs inscrits sur ce département, sans les coordonnées du client.
+    const { data: pros } = await sb.from("dl_pros").select("email").contains("deps", [dep]).not("nom", "is", null).limit(30);
+    const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "resend_qoaq").maybeSingle();
+    for (const pr of pros || []) {
+      if (!kc?.v) break;
+      await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${kc.v}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Diagnostic Logement <alertes@qui-offre-a-qui.fr>", to: [pr.email], reply_to: "contact@pdfdemarches.fr", subject: `Nouvelle demande de devis à ${d.ville} (${d.cp})`,
+        html: `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:560px"><p>Une nouvelle demande vient d'arriver dans votre secteur :</p><p style="font-size:17px"><b>${esc(d.type)} de ${esc(d.surface)} m² à ${esc(d.ville)} (${esc(d.cp)})</b><br>Pour : ${esc(d.op)}. Construction : ${esc(d.annee)}. Délai : ${esc(d.delai)}.<br>Diagnostics : ${esc(d.diags.join(", ") || "non précisé")}</p><p>Elle est partagée entre 3 diagnostiqueurs au maximum.</p><p><a href="https://jeremstyke.github.io/diagnostic-logement/espace-pro/" style="background:#0B6E5C;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">Voir la demande</a></p></div>` }) }).catch(() => null);
+    }
     await mailJeremy(`🏠 Demande de devis : ${d.ville} (${d.cp}), ${d.type} ${d.surface} m²`, [["Pour", d.op], ["Logement", d.type], ["Ville", `${d.ville} (${d.cp})`], ["Surface", d.surface + " m²"], ["Construction", d.annee], ["Diagnostics", d.diags.join(", ") || "non précisé"], ["Délai", d.delai], ["Nom", d.nom], ["Téléphone", d.tel], ["E-mail", d.email], ["Précisions", d.message || "aucune"], ["Page", d.page]]);
     return out({ ok: true });
   }
