@@ -12,6 +12,8 @@ const SELF = "https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dl-pro";
 const ANNUAIRE = "https://diagnostiqueurs.din.developpement-durable.gouv.fr/";
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 const MAX_PAR_DEMANDE = 3;
+// Charte des diagnostiqueurs (5 déc 2026, Jeremy) : obligatoire avant l'inscription ; date et version enregistrées.
+const CHARTE = "1";
 const DEPS = new Set([...Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, "0")).filter((d) => d !== "20"), "2A", "2B", "971", "972", "973", "974", "976"]);
 async function sha(s: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
 const hasard = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -41,7 +43,7 @@ async function commune(insee: string) {
 function km(a: number, b: number, c: number, d: number) { const R = 6371, x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180; const h = Math.sin(x / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 const RAYONS = [10, 20, 30, 50, 80, 120];
 const couvre = (p: any, d: any) => (p.deps || []).includes(d.dep) || (p.lat != null && d.lat != null && km(p.lat, p.lon, d.lat, d.lon) <= (p.rayon || 30));
-const publicPro = (p: any) => ({ statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits });
+const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits });
 
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
@@ -97,7 +99,8 @@ Deno.serve(async (req) => {
     let { data: p } = await sb.from("dl_pros").select("*").ilike("email", email).maybeSingle();
     let nouveau = false;
     if (!p) {
-      const r = await sb.from("dl_pros").insert({ email, ip_h: ipH }).select("*").single();
+      if (b.charte !== true) return out({ error: "charte" }, 400);
+      const r = await sb.from("dl_pros").insert({ email, ip_h: ipH, charte_le: new Date().toISOString(), charte_version: CHARTE }).select("*").single();
       p = r.data; nouveau = true;
       await envoyer("juryjeremy@gmail.com", `🧰 Nouveau compte diagnostiqueur : ${email}`, mail({ apercu: email, titre: "Nouveau compte diagnostiqueur", corps: par(`Un diagnostiqueur vient de créer son compte : <b>${esc(email)}</b>. Il doit encore compléter son profil ; tu recevras alors le bouton de validation.`) }));
     }
@@ -134,6 +137,10 @@ Deno.serve(async (req) => {
     const rayon = RAYONS.includes(Number(b.rayon)) ? Number(b.rayon) : 30;
     const geo = com ? { insee: t(b.insee, 5), lat: com.lat, lon: com.lon, ville: com.nom } : {};
     const maj: any = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), deps: [...new Set(deps)].slice(0, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 12), rayon, ...geo };
+    if (!p.charte_le) {
+      if (b.charte !== true) return out({ error: "charte" }, 400);
+      maj.charte_le = new Date().toISOString(); maj.charte_version = CHARTE;
+    }
     const aVerifier = maj.nom && maj.certif && p.statut !== "valide" && (p.statut !== "attente" || p.certif !== maj.certif);
     const extra: any = aVerifier ? { statut: "attente", jeton: hasard(16) } : {};
     await sb.from("dl_pros").update({ ...maj, ...extra }).eq("id", p.id);
@@ -147,6 +154,7 @@ Deno.serve(async (req) => {
     const id = Number(b.id) || 0;
     if (!p.nom || !p.certif) return out({ error: "profil" }, 400);
     if (p.statut !== "valide") return out({ error: "attente" }, 403);
+    if (!p.charte_le) return out({ error: "charte" }, 403);
     const { data: d } = await sb.from("dl_demandes").select("*").eq("id", id).maybeSingle();
     if (!d || !couvre(p, d)) return out({ error: "demande" }, 404);
     const { data: deja } = await sb.from("dl_achats").select("id").eq("pro_id", p.id).eq("demande_id", id).maybeSingle();
