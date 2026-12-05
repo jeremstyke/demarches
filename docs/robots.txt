@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://pdfdemarches.fr/sitemap.xml
+Sitemap: https://pdfdemarches.fr/sitemap-news.xml
