@@ -1,5 +1,26 @@
 [
  {
+  "slug": "avance-credits-impot-modifier-avant-10-decembre-2026",
+  "card_t": "Avance de crédits d'impôt",
+  "card_s": "À modifier avant le 10 décembre",
+  "date": "2026-12-05",
+  "cat": "Impôts"
+ },
+ {
+  "slug": "france-travail-actualisation-15-decembre-paiement-4-janvier-2027",
+  "card_t": "Actualisation France Travail",
+  "card_s": "Avant le 15 décembre",
+  "date": "2026-12-05",
+  "cat": "Emploi"
+ },
+ {
+  "slug": "taxe-habitation-residence-secondaire-paiement-decembre-2026",
+  "card_t": "Taxe d'habitation 2026",
+  "card_s": "Dates limites de décembre",
+  "date": "2026-12-05",
+  "cat": "Impôts"
+ },
+ {
   "slug": "fin-cumul-aah-ass-1er-janvier-2027",
   "card_t": "Fin du cumul AAH et ASS au 1er janvier 2027",
   "card_s": "Qui est concerné, ce qu'il faut faire",
