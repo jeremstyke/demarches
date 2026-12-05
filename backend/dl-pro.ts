@@ -47,7 +47,8 @@ const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee:
 
 // Paiement Gumroad d'un pack de crédits (6 déc 2026 : Pack 5 contacts, 49 € HT). Le ping arrive par le relais gumroad-ping
 // avec la clé dl_ping_key (tm_cfg). Le site ajoute ?pro=<id> au lien Gumroad ; sinon on retrouve le pro par l'e-mail d'achat.
-const PACKS: [RegExp, number][] = [[/xkxiu|diagnostic-logement-5-contacts|Pack 5 contacts - Diagnostic Logement/i, 5]];
+// 5 déc 2026 (soir) : aussi « 1 contact » à 12 € HT (rjoir).
+const PACKS: [RegExp, number][] = [[/xkxiu|diagnostic-logement-5-contacts|Pack 5 contacts - Diagnostic Logement/i, 5], [/rjoir|diagnostic-logement-1-contact|1 contact - Diagnostic Logement/i, 1]];
 async function pingGumroad(cle: string, raw: string) {
   const J = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json" } });
   const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "dl_ping_key").maybeSingle();
@@ -83,7 +84,7 @@ async function pingGumroad(cle: string, raw: string) {
   }
   const total = (pro.credits || 0) + credits;
   await sb.from("dl_pros").update({ credits: total }).eq("id", pro.id);
-  await envoyer(pro.email, `${credits} crédits ajoutés à votre espace pro`, mail({ apercu: `${credits} crédits ajoutés`, titre: "Merci pour votre achat", corps: par(`Vos ${credits} crédits sont disponibles : vous avez maintenant <b>${total} crédits</b> pour débloquer les coordonnées des demandes de votre secteur.`) + bouton("Ouvrir mon espace pro", ESPACE) + par("Votre facture se télécharge depuis le reçu Gumroad (lien « Generate » en bas du reçu).") }));
+  await envoyer(pro.email, `${credits > 1 ? credits + " crédits ajoutés" : "1 crédit ajouté"} à votre espace pro`, mail({ apercu: "Crédits ajoutés", titre: "Merci pour votre achat", corps: par(`${credits > 1 ? "Vos " + credits + " crédits sont disponibles" : "Votre crédit est disponible"} : vous avez maintenant <b>${total} crédit${total > 1 ? "s" : ""}</b> pour débloquer les coordonnées des demandes de votre secteur.`) + bouton("Ouvrir mon espace pro", ESPACE) + par("Votre facture se télécharge depuis le reçu Gumroad (lien « Generate » en bas du reçu).") }));
   await envoyer("juryjeremy@gmail.com", `💶 Pack Diagnostic Logement vendu : ${pro.nom || pro.email}`, mail({ apercu: "Pack vendu", titre: "Pack de crédits vendu", corps: par(`${esc(pro.nom || "")} (${esc(pro.email)}) : +${credits} crédits, ${prix}. Ajout automatique, rien à faire.`) }));
   return J({ ok: true });
 }
@@ -175,12 +176,13 @@ Deno.serve(async (req) => {
       });
     }
     // Pack de crédits : le bouton n'apparaît que si le lien est enregistré dans tm_cfg (dl_pack_url), c'est-à-dire une fois le produit publié.
-    let pack: string | null = null;
+    let pack: string | null = null, un: string | null = null;
     if (p.statut === "valide") {
-      const { data: cu } = await sb.from("tm_cfg").select("v").eq("k", "dl_pack_url").maybeSingle();
-      if (cu?.v) pack = `${cu.v}?wanted=true&email=${encodeURIComponent(p.email)}&pro=${p.id}`;
+      const { data: cu } = await sb.from("tm_cfg").select("k,v").in("k", ["dl_pack_url", "dl_contact_url"]);
+      const q = `?wanted=true&email=${encodeURIComponent(p.email)}&pro=${p.id}`;
+      for (const c of cu || []) { if (c.k === "dl_pack_url" && c.v) pack = c.v + q; if (c.k === "dl_contact_url" && c.v) un = c.v + q; }
     }
-    return out({ ok: true, pro: publicPro(p), demandes, pack });
+    return out({ ok: true, pro: publicPro(p), demandes, pack, un });
   }
   if (b.a === "profil") {
     const deps = (Array.isArray(b.deps) ? b.deps : String(b.deps || "").split(/[\s,;]+/)).map((x: unknown) => t(x, 3).toUpperCase().replace(/^(\d)$/, "0$1")).filter((x: string) => DEPS.has(x));
