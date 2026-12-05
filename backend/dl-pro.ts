@@ -30,7 +30,17 @@ async function proDe(s: string) {
   const { data: p } = await sb.from("dl_pros").select("*").eq("id", data.pro_id).maybeSingle();
   return p;
 }
-const publicPro = (p: any) => ({ statut: p.statut, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits });
+async function commune(insee: string) {
+  if (!/^[0-9AB]{5}$/i.test(insee)) return null;
+  const r = await fetch(`https://geo.api.gouv.fr/communes/${insee}?fields=nom,centre,codeDepartement`, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+  if (!r || !r.ok) return null;
+  const c: any = await r.json().catch(() => null);
+  return c && c.centre ? { nom: c.nom, lat: c.centre.coordinates[1], lon: c.centre.coordinates[0], dep: c.codeDepartement } : null;
+}
+function km(a: number, b: number, c: number, d: number) { const R = 6371, x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180; const h = Math.sin(x / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+const RAYONS = [10, 20, 30, 50, 80, 120];
+const couvre = (p: any, d: any) => (p.deps || []).includes(d.dep) || (p.lat != null && d.lat != null && km(p.lat, p.lon, d.lat, d.lon) <= (p.rayon || 30));
+const publicPro = (p: any) => ({ statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits });
 
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
@@ -93,14 +103,16 @@ Deno.serve(async (req) => {
 
   if (b.a === "moi") {
     let demandes: any[] = [];
-    if ((p.deps || []).length) {
-      const { data } = await sb.from("dl_demandes").select("id,cree,op,type,cp,ville,surface,annee,diags,delai,dep,nom,tel,email,message").in("dep", p.deps).neq("statut", "test").gte("cree", new Date(Date.now() - 60 * 864e5).toISOString()).order("cree", { ascending: false }).limit(60);
+    if ((p.deps || []).length || p.lat != null) {
+      const { data: brut } = await sb.from("dl_demandes").select("id,cree,op,type,cp,ville,surface,annee,diags,delai,dep,lat,lon,nom,tel,email,message").neq("statut", "test").gte("cree", new Date(Date.now() - 60 * 864e5).toISOString()).order("cree", { ascending: false }).limit(1000);
+      const data = (brut || []).filter((d) => couvre(p, d)).slice(0, 60);
       const ids = (data || []).map((d) => d.id);
       const { data: achats } = ids.length ? await sb.from("dl_achats").select("pro_id,demande_id").in("demande_id", ids) : { data: [] };
       demandes = (data || []).map((d) => {
         const ach = (achats || []).filter((a) => a.demande_id === d.id);
         const moi = ach.some((a) => a.pro_id === p.id);
-        const base = { id: d.id, cree: d.cree, op: d.op, type: d.type, cp: d.cp, ville: d.ville, surface: d.surface, annee: d.annee, diags: d.diags, delai: d.delai, pris: ach.length, complet: !moi && ach.length >= MAX_PAR_DEMANDE, debloquee: moi };
+        const dist = p.lat != null && d.lat != null ? Math.round(km(p.lat, p.lon, d.lat, d.lon)) : null;
+        const base = { id: d.id, dist, cree: d.cree, op: d.op, type: d.type, cp: d.cp, ville: d.ville, surface: d.surface, annee: d.annee, diags: d.diags, delai: d.delai, pris: ach.length, complet: !moi && ach.length >= MAX_PAR_DEMANDE, debloquee: moi };
         return moi ? { ...base, nom: d.nom, tel: d.tel, email: d.email, message: d.message } : base;
       });
     }
@@ -108,13 +120,16 @@ Deno.serve(async (req) => {
   }
   if (b.a === "profil") {
     const deps = (Array.isArray(b.deps) ? b.deps : String(b.deps || "").split(/[\s,;]+/)).map((x: unknown) => t(x, 3).toUpperCase().replace(/^(\d)$/, "0$1")).filter((x: string) => DEPS.has(x));
-    const maj = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), deps: [...new Set(deps)].slice(0, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 12) };
+    const com = await commune(t(b.insee, 5));
+    const rayon = RAYONS.includes(Number(b.rayon)) ? Number(b.rayon) : 30;
+    const geo = com ? { insee: t(b.insee, 5), lat: com.lat, lon: com.lon, ville: com.nom } : {};
+    const maj: any = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), deps: [...new Set(deps)].slice(0, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 12), rayon, ...geo };
     const aVerifier = maj.nom && maj.certif && p.statut !== "valide" && (p.statut !== "attente" || p.certif !== maj.certif);
     const extra: any = aVerifier ? { statut: "attente", jeton: hasard(16) } : {};
     await sb.from("dl_pros").update({ ...maj, ...extra }).eq("id", p.id);
     if (aVerifier) {
       const lien = (x: string) => `${SELF}?a=${x}&id=${p.id}&j=${extra.jeton}`;
-      await envoyer("juryjeremy@gmail.com", `🧰 Diagnostiqueur à valider : ${maj.nom} (${maj.certif})`, `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:560px"><p>Un diagnostiqueur attend sa validation :</p><table style="border-collapse:collapse">${[["Nom", maj.nom], ["Entreprise", maj.entreprise], ["E-mail", p.email], ["Téléphone", maj.tel], ["Certification", maj.certif], ["Ville", maj.ville], ["Départements", maj.deps.join(", ")]].map(([k, v]) => `<tr><td style="padding:3px 12px 3px 0;color:#56686D">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table><p>Vérifiez son nom ou son numéro dans <a href="${ANNUAIRE}">l'annuaire officiel des diagnostiqueurs</a>, puis :</p><p><a href="${lien("valider")}" style="background:#0B6E5C;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700">Valider</a> &nbsp; <a href="${lien("refuser")}" style="color:#B3261E">Refuser</a></p></div>`);
+      await envoyer("juryjeremy@gmail.com", `🧰 Diagnostiqueur à valider : ${maj.nom} (${maj.certif})`, `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:560px"><p>Un diagnostiqueur attend sa validation :</p><table style="border-collapse:collapse">${[["Nom", maj.nom], ["Entreprise", maj.entreprise], ["E-mail", p.email], ["Téléphone", maj.tel], ["Certification", maj.certif], ["Ville", maj.ville], ["Zone", (maj.ville || p.ville || "") + " + " + maj.rayon + " km" + (maj.deps.length ? ", départements " + maj.deps.join(", ") : "")]].map(([k, v]) => `<tr><td style="padding:3px 12px 3px 0;color:#56686D">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table><p>Vérifiez son nom ou son numéro dans <a href="${ANNUAIRE}">l'annuaire officiel des diagnostiqueurs</a>, puis :</p><p><a href="${lien("valider")}" style="background:#0B6E5C;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700">Valider</a> &nbsp; <a href="${lien("refuser")}" style="color:#B3261E">Refuser</a></p></div>`);
     }
     return out({ ok: true, pro: publicPro({ ...p, ...maj, ...extra }) });
   }
@@ -123,7 +138,7 @@ Deno.serve(async (req) => {
     if (!p.nom || !p.certif) return out({ error: "profil" }, 400);
     if (p.statut !== "valide") return out({ error: "attente" }, 403);
     const { data: d } = await sb.from("dl_demandes").select("*").eq("id", id).maybeSingle();
-    if (!d || !(p.deps || []).includes(d.dep)) return out({ error: "demande" }, 404);
+    if (!d || !couvre(p, d)) return out({ error: "demande" }, 404);
     const { data: deja } = await sb.from("dl_achats").select("id").eq("pro_id", p.id).eq("demande_id", id).maybeSingle();
     if (!deja) {
       if (p.credits < 1) return out({ error: "credits" }, 402);

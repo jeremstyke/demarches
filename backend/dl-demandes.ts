@@ -7,6 +7,15 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 async function sha(s: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
 const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const t = (x: unknown, n: number) => String(x ?? "").trim().slice(0, n);
+// Commune officielle (API Géo de l'État) : nom, coordonnées et département, à partir du code INSEE choisi dans le formulaire.
+async function commune(insee: string) {
+  if (!/^[0-9AB]{5}$/i.test(insee)) return null;
+  const r = await fetch(`https://geo.api.gouv.fr/communes/${insee}?fields=nom,centre,codeDepartement,codesPostaux`, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+  if (!r || !r.ok) return null;
+  const c: any = await r.json().catch(() => null);
+  return c && c.centre ? { nom: c.nom, lat: c.centre.coordinates[1], lon: c.centre.coordinates[0], dep: c.codeDepartement, cps: c.codesPostaux || [] } : null;
+}
+function km(a: number, b: number, c: number, d: number) { const R = 6371, x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180; const h = Math.sin(x / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 async function mailJeremy(sujet: string, lignes: [string, unknown][]) {
   const { data } = await sb.from("tm_cfg").select("v").eq("k", "resend_qoaq").maybeSingle();
   if (!data?.v) return;
@@ -38,11 +47,15 @@ Deno.serve(async (req) => {
     if (!Array.isArray(b.accord) || !b.accord.length) return out({ error: "champs", champ: "accord" }, 400);
     const { count } = await sb.from("dl_demandes").select("id", { count: "exact", head: true }).eq("ip_h", ipH).gte("cree", hier);
     if ((count || 0) >= 4) return out({ error: "limite" }, 429);
-    const dep = d.cp.startsWith("20") ? (Number(d.cp) < 20200 ? "2A" : "2B") : d.cp.startsWith("97") ? d.cp.slice(0, 3) : d.cp.slice(0, 2);
-    const { error } = await sb.from("dl_demandes").insert({ ...d, dep });
+    const com = await commune(t(b.insee, 5));
+    let dep = d.cp.startsWith("20") ? (Number(d.cp) < 20200 ? "2A" : "2B") : d.cp.startsWith("97") ? d.cp.slice(0, 3) : d.cp.slice(0, 2);
+    if (com) { dep = com.dep; d.ville = com.nom; }
+    const geo = com ? { insee: t(b.insee, 5), lat: com.lat, lon: com.lon } : {};
+    const { error } = await sb.from("dl_demandes").insert({ ...d, dep, ...geo });
     if (error) { console.log("insert", error.message); return out({ error: "base" }, 500); }
     // Alerte aux diagnostiqueurs inscrits sur ce département, sans les coordonnées du client.
-    const { data: pros } = await sb.from("dl_pros").select("email").contains("deps", [dep]).eq("statut", "valide").limit(30);
+    const { data: tous } = await sb.from("dl_pros").select("email,deps,lat,lon,rayon").eq("statut", "valide").limit(1000);
+    const pros = (tous || []).filter((pr) => (pr.deps || []).includes(dep) || (com && pr.lat != null && km(com.lat, com.lon, pr.lat, pr.lon) <= (pr.rayon || 30)));
     const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "resend_qoaq").maybeSingle();
     for (const pr of pros || []) {
       if (!kc?.v) break;
