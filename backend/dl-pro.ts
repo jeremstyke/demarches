@@ -8,7 +8,7 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8768"];
 const ESPACE = "https://jeremstyke.github.io/diagnostic-logement/espace-pro/";
 const SELF = "https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dl-pro";
-const ANNUAIRE = "https://diagnostiqueurs.din.developpement-durable.gouv.fr/index.action";
+const ANNUAIRE = "https://diagnostiqueurs.din.developpement-durable.gouv.fr/";
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 const MAX_PAR_DEMANDE = 3;
 const DEPS = new Set([...Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, "0")).filter((d) => d !== "20"), "2A", "2B", "971", "972", "973", "974", "976"]);
