@@ -47,8 +47,8 @@ const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee:
 
 // Paiement Gumroad d'un pack de crédits (6 déc 2026 : Pack 5 contacts, 49 € HT). Le ping arrive par le relais gumroad-ping
 // avec la clé dl_ping_key (tm_cfg). Le site ajoute ?pro=<id> au lien Gumroad ; sinon on retrouve le pro par l'e-mail d'achat.
-// 5 déc 2026 (soir) : aussi « 1 contact » à 12 € HT (rjoir).
-const PACKS: [RegExp, number][] = [[/xkxiu|diagnostic-logement-5-contacts|Pack 5 contacts - Diagnostic Logement/i, 5], [/rjoir|diagnostic-logement-1-contact|1 contact - Diagnostic Logement/i, 1]];
+// 5 déc 2026 (soir) : aussi « 1 contact » à 12 € HT (rjoir) et « Pack 10 contacts » à 89 € HT (iqpbci).
+const PACKS: [RegExp, number][] = [[/xkxiu|diagnostic-logement-5-contacts|Pack 5 contacts - Diagnostic Logement/i, 5], [/rjoir|diagnostic-logement-1-contact|1 contact - Diagnostic Logement/i, 1], [/iqpbci|diagnostic-logement-10-contacts|Pack 10 contacts - Diagnostic Logement/i, 10]];
 async function pingGumroad(cle: string, raw: string) {
   const J = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json" } });
   const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "dl_ping_key").maybeSingle();
@@ -176,13 +176,13 @@ Deno.serve(async (req) => {
       });
     }
     // Pack de crédits : le bouton n'apparaît que si le lien est enregistré dans tm_cfg (dl_pack_url), c'est-à-dire une fois le produit publié.
-    let pack: string | null = null, un: string | null = null;
+    let pack: string | null = null, un: string | null = null, dix: string | null = null;
     if (p.statut === "valide") {
-      const { data: cu } = await sb.from("tm_cfg").select("k,v").in("k", ["dl_pack_url", "dl_contact_url"]);
+      const { data: cu } = await sb.from("tm_cfg").select("k,v").in("k", ["dl_pack_url", "dl_contact_url", "dl_pack10_url"]);
       const q = `?wanted=true&email=${encodeURIComponent(p.email)}&pro=${p.id}`;
-      for (const c of cu || []) { if (c.k === "dl_pack_url" && c.v) pack = c.v + q; if (c.k === "dl_contact_url" && c.v) un = c.v + q; }
+      for (const c of cu || []) { if (c.k === "dl_pack_url" && c.v) pack = c.v + q; if (c.k === "dl_contact_url" && c.v) un = c.v + q; if (c.k === "dl_pack10_url" && c.v) dix = c.v + q; }
     }
-    return out({ ok: true, pro: publicPro(p), demandes, pack, un });
+    return out({ ok: true, pro: publicPro(p), demandes, pack, un, dix });
   }
   if (b.a === "profil") {
     const deps = (Array.isArray(b.deps) ? b.deps : String(b.deps || "").split(/[\s,;]+/)).map((x: unknown) => t(x, 3).toUpperCase().replace(/^(\d)$/, "0$1")).filter((x: string) => DEPS.has(x));
