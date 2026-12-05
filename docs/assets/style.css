@@ -330,3 +330,14 @@ ul.actus time{font-size:13px;color:var(--muted)}
 ul.actus.court{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .actu-plus{margin-top:18px;font-weight:600}
 .src{font-size:13.5px;color:var(--muted)}
+/* rubrique Questions (5 déc 2026) */
+.q-pub{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14.5px;line-height:1.45}
+.q-pub input{margin-top:3px;width:18px;height:18px;flex:none}
+#q-texte,#t-form textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:10px;resize:vertical}
+.q-rep{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 18px 14px;margin-top:16px}
+.q-list{list-style:none;padding:0;margin:0}
+.q-list li{border-bottom:1px solid var(--line);padding:10px 0}
+.q-list a{font-weight:700}
+.q-list small{display:block;color:var(--muted);font-size:13px}
+.q-temoin{background:#FFFCF4;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
+.q-temoin small{color:var(--muted)}
