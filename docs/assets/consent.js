@@ -129,4 +129,30 @@
     function init() { try { foot(); } catch (e) {} if (abo || window.dmNoAds) return; try { pubs(); } catch (e) {} if (c) apply(c); else show(); }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   } catch (e) {}
+
+  // 5 déc 2026 (Jeremy) : demande d'avis Trustpilot juste après une action réussie (téléchargement d'un PDF),
+  // une fois par appareil au maximum tous les 60 jours, à tout le monde (règles Trustpilot : pas de tri des avis).
+  try {
+    if (!/^\/en\//.test(location.pathname)) document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[download], a.dl"); if (!a) return;
+      var K = "dm_avis", t = 0; try { t = +localStorage.getItem(K) || 0 } catch (x) {}
+      if (Date.now() - t < 60 * 864e5 || document.getElementById("dm-avis")) return;
+      try { localStorage.setItem(K, Date.now()) } catch (x) {}
+      setTimeout(function () {
+        var d = document.createElement("div"); d.id = "dm-avis"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Votre avis");
+        d.style.cssText = "position:fixed;left:12px;right:12px;top:12px;margin:0 auto;max-width:420px;z-index:60;background:#fff;color:#10204a;border-radius:16px;padding:16px 16px 14px;box-shadow:0 10px 40px rgba(16,32,74,.28);font:15px/1.4 inherit;transform:translateY(-20px);opacity:0;transition:transform .25s,opacity .25s";
+        var st = ""; for (var i = 0; i < 5; i++) st += '<span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#00b67a;color:#fff;font-size:14px;border-radius:3px">★</span>';
+        d.innerHTML = '<button type="button" aria-label="Fermer" style="position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;line-height:1;color:#4f5a6e;cursor:pointer;padding:6px">×</button>'
+          + '<p style="margin:0 0 4px;font-weight:700;font-size:16px">C\'est prêt 🎉</p><p style="margin:0 0 12px;color:#4f5a6e">PDF Démarches est gratuit et fait par une seule personne. Un avis aide d\'autres gens à trouver le site.</p>'
+          + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span aria-hidden="true" style="display:inline-flex;gap:3px">' + st + '</span>'
+          + '<a href="https://fr.trustpilot.com/review/pdfdemarches.fr" target="_blank" rel="noopener" style="flex:1;text-align:center;background:#10204a;color:#fff;text-decoration:none;font-weight:700;padding:10px 14px;border-radius:999px">Donner mon avis</a></div>';
+        document.body.appendChild(d);
+        requestAnimationFrame(function () { d.style.transform = "none"; d.style.opacity = "1"; });
+        function close() { d.remove(); }
+        d.querySelector("button").onclick = close;
+        d.querySelector("a").onclick = function () { try { window.dmHit && window.dmHit("partage", "avis:clic"); } catch (x) {} setTimeout(close, 300); };
+        try { window.dmHit && window.dmHit("partage", "avis:vu"); } catch (x) {}
+      }, 1500);
+    }, true);
+  } catch (e) {}
 })();
