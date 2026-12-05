@@ -1,7 +1,7 @@
 // Diagnostic Logement (5 déc 2026, décision de Jeremy) : demandes de devis des particuliers et inscriptions des diagnostiqueurs.
 // Phase de lancement : chaque demande est enregistrée et envoyée par e-mail à Jeremy. La vente des demandes aux diagnostiqueurs viendra ensuite.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { mail, mailAlerte, mailClient, mailJeremyDevis, fiche } from "./dl-mail.ts";
+import { mail, mailAlerte, mailClient, mailClientSansPro, mailJeremyDevis, fiche } from "./dl-mail.ts";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8767"];
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
@@ -57,8 +57,8 @@ Deno.serve(async (req) => {
     const pros = (tous || []).map((pr) => ({ ...pr, dist: com && pr.lat != null ? Math.round(km(com.lat, com.lon, pr.lat, pr.lon)) : null })).filter((pr) => (pr.dist != null && pr.dist <= (pr.rayon || 30)) || (pr.deps || []).includes(dep));
     const dd = { ...d, dep };
     for (const pr of pros) await envoyer(pr.email, pr.dist != null ? `Nouvelle demande à ${pr.dist} km : ${d.ville}` : `Nouvelle demande à ${d.ville} (${d.cp})`, mailAlerte(dd, pr.dist));
-    await envoyer(d.email, "Votre demande de devis est bien envoyée", mailClient(dd));
-    await envoyer("juryjeremy@gmail.com", `🏠 Demande de devis : ${d.ville} (${d.cp}), ${d.type} ${d.surface} m²`, mailJeremyDevis(dd, pros.length));
+    await envoyer(d.email, pros.length ? "Votre demande de devis est bien envoyée" : "Votre demande de devis est bien reçue", pros.length ? mailClient(dd) : mailClientSansPro(dd));
+    await envoyer("juryjeremy@gmail.com", `${pros.length ? "🏠" : "⚠️ SANS PRO"} Demande de devis : ${d.ville} (${d.cp}), ${d.type} ${d.surface} m²`, mailJeremyDevis(dd, pros.length));
     return out({ ok: true });
   }
   if (b.a === "pro") {

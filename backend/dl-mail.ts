@@ -62,6 +62,17 @@ export function mailRefus() {
     corps: p("Bonjour,") + encadre("Nous n'avons pas pu vérifier votre numéro de certification dans l'annuaire officiel des diagnostiqueurs certifiés.", "#B3261E", "#FDECEA") +
       p("Vérifiez votre numéro dans votre espace : une nouvelle vérification sera lancée automatiquement. Si vous pensez qu'il s'agit d'une erreur, répondez simplement à ce message.") + bouton("Corriger mon numéro", `${SITE}/espace-pro/`) });
 }
+// 5 déc 2026 : solution de secours quand aucun diagnostiqueur validé ne couvre la commune. Le client est prévenu honnêtement,
+// Jeremy reçoit une alerte rouge et cherche lui-même 2 ou 3 diagnostiqueurs du secteur (qui s'inscrivent pour voir le contact).
+export function mailClientSansPro(d: any) {
+  return mail({ apercu: "Nous cherchons un diagnostiqueur vérifié dans votre secteur.", titre: "Votre demande de devis est bien reçue",
+    corps: p(`Bonjour ${esc(d.nom)},`) + p("Merci pour votre demande. Voici ce que nous avons reçu :") +
+      fiche([["Logement", `${lib(d.type)} de ${d.surface} m²`], ["Commune", `${d.ville} (${d.cp})`], ["Projet", lib(d.op)], ["Diagnostics", (d.diags || []).map(lib).join(", ") || "Non précisé"], ["Délai", lib(d.delai)]]) +
+      p(`<b>La suite :</b> le service vient d'ouvrir et aucun diagnostiqueur vérifié n'est encore inscrit tout près de ${esc(d.ville)}. Nous contactons dès maintenant des diagnostiqueurs certifiés de votre secteur. Dès que l'un d'eux est vérifié, il vous appelle ou vous écrit avec son devis, en général sous 48 heures.`) +
+      encadre(`Votre demande est urgente ? Vous pouvez aussi chercher un diagnostiqueur certifié dans <a href="https://diagnostiqueurs.din.developpement-durable.gouv.fr/" style="color:inherit">l'annuaire officiel du ministère</a>, en indiquant votre commune.`) +
+      bouton("Vérifier mes diagnostics", `${SITE}/validite-diagnostics/`),
+    pied: "Vous avez reçu cet e-mail suite à votre demande de devis. Pour faire supprimer vos données, répondez à ce message." });
+}
 export function mailClient(d: any) {
   return mail({ apercu: "Des diagnostiqueurs vérifiés de votre secteur vont vous contacter.", titre: "Votre demande de devis est bien envoyée",
     corps: p(`Bonjour ${esc(d.nom)},`) + p("Merci pour votre demande. Voici ce que nous avons transmis :") +
@@ -71,8 +82,8 @@ export function mailClient(d: any) {
     pied: "Vous avez reçu cet e-mail suite à votre demande de devis. Pour faire supprimer vos données, répondez à ce message." });
 }
 export function mailJeremyDevis(d: any, nbPros: number) {
-  return mail({ apercu: `${d.ville} (${d.cp}), ${lib(d.type)} ${d.surface} m²`, titre: "Nouvelle demande de devis",
-    corps: fiche([["Projet", lib(d.op)], ["Logement", `${lib(d.type)} de ${d.surface} m²`], ["Commune", `${d.ville} (${d.cp})`], ["Construction", lib(d.annee)], ["Diagnostics", (d.diags || []).map(lib).join(", ") || "Non précisé"], ["Délai", lib(d.delai)], ["Nom", d.nom], ["Téléphone", d.tel], ["E-mail", d.email], ["Précisions", d.message], ["Pros prévenus", String(nbPros)]]) });
+  return mail({ apercu: `${d.ville} (${d.cp}), ${lib(d.type)} ${d.surface} m²`, titre: nbPros ? "Nouvelle demande de devis" : "⚠️ Demande sans diagnostiqueur",
+    corps: (nbPros ? "" : encadre("<b>Aucun diagnostiqueur validé ne couvre cette commune.</b> Le client a été prévenu (réponse sous 48 heures). Appelle 2 ou 3 diagnostiqueurs du secteur : « J'ai un client à " + esc(d.ville) + " pour un " + esc((d.diags || []).map(lib).join(", ") || "diagnostic") + ". Inscrivez-vous gratuitement sur diagnostic-logement.fr, vos 3 premiers contacts sont offerts. » Dès qu'un pro est validé et que sa zone couvre la commune, il voit la demande dans son espace.", "#D7261E", "#FDECEA")) + fiche([["Projet", lib(d.op)], ["Logement", `${lib(d.type)} de ${d.surface} m²`], ["Commune", `${d.ville} (${d.cp})`], ["Construction", lib(d.annee)], ["Diagnostics", (d.diags || []).map(lib).join(", ") || "Non précisé"], ["Délai", lib(d.delai)], ["Nom", d.nom], ["Téléphone", d.tel], ["E-mail", d.email], ["Précisions", d.message], ["Pros prévenus", String(nbPros)]]) });
 }
 export function mailJeremyPro(pro: any, valider: string, refuser: string, annuaire: string) {
   return mail({ apercu: `${pro.nom}, certification ${pro.certif}`, titre: "Diagnostiqueur à valider",
