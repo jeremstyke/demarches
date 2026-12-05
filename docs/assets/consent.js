@@ -34,7 +34,7 @@
           b.disabled = true; b.textContent = EN ? "Sending..." : "Envoi...";
           fetch("https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-rappels", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "signaler", page: location.pathname, outil: String(outil || ""), erreur: String(erreur || "") }) })
             .then(function () { d.textContent = EN ? "✓ Thank you, it has been reported. We are looking into it as soon as possible." : "✓ Merci, c'est signalé. Nous regardons au plus vite."; })
-            .catch(function () { d.textContent = EN ? "Could not send the report. Write to contact@cvlibre.com." : "Le signalement n'est pas parti. Écrivez à contact@cvlibre.com."; });
+            .catch(function () { d.textContent = EN ? "Could not send the report. Write to contact@pdfdemarches.fr." : "Le signalement n'est pas parti. Écrivez à contact@pdfdemarches.fr."; });
         };
         d.appendChild(b); apres.parentNode.insertBefore(d, apres.nextSibling);
       } catch (e) {}
