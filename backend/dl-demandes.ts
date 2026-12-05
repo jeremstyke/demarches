@@ -1,0 +1,53 @@
+// Diagnostic Logement (5 déc 2026, décision de Jeremy) : demandes de devis des particuliers et inscriptions des diagnostiqueurs.
+// Phase de lancement : chaque demande est enregistrée et envoyée par e-mail à Jeremy. La vente des demandes aux diagnostiqueurs viendra ensuite.
+import { createClient } from "npm:@supabase/supabase-js@2";
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8767"];
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
+async function sha(s: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const t = (x: unknown, n: number) => String(x ?? "").trim().slice(0, n);
+async function mailJeremy(sujet: string, lignes: [string, unknown][]) {
+  const { data } = await sb.from("tm_cfg").select("v").eq("k", "resend_qoaq").maybeSingle();
+  if (!data?.v) return;
+  const html = `<div style="font-family:system-ui,sans-serif;color:#14262B"><table style="border-collapse:collapse">${lignes.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#56686D">${esc(k)}</td><td style="padding:4px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table></div>`;
+  try {
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${data.v}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Diagnostic Logement <alertes@qui-offre-a-qui.fr>", to: ["juryjeremy@gmail.com"], subject: sujet, html }) });
+    if (!r.ok) console.log("resend", (await r.text()).slice(0, 200));
+  } catch (e) { console.log("resend", String(e).slice(0, 200)); }
+}
+Deno.serve(async (req) => {
+  const o = req.headers.get("origin") || "";
+  const cors = { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
+  const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json", ...cors } });
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "POST") return out({ error: "methode" }, 405);
+  let b: any; try { b = JSON.parse(await req.text()); } catch { return out({ error: "format" }, 400); }
+  if (b.a === "hit") { await sb.from("dl_hits").insert({ n: t(b.n, 40), p: t(b.p, 200) }); return out({ ok: true }); }
+  if (b.site) return out({ ok: true }); // robot (champ piège rempli)
+  const ip = (req.headers.get("x-forwarded-for") || "?").split(",")[0].trim();
+  const ipH = await sha("dl|" + ip);
+  const hier = new Date(Date.now() - 864e5).toISOString();
+  if (b.a === "devis") {
+    const d = { op: t(b.op, 20), type: t(b.type, 20), cp: t(b.cp, 5), ville: t(b.ville, 80), surface: t(b.surface, 6), annee: t(b.annee, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 10), delai: t(b.delai, 20), nom: t(b.nom, 80), tel: t(b.tel, 25), email: t(b.email, 160), message: t(b.message, 800), page: t(b.page, 200), ip_h: ipH };
+    const manque = !/^[0-9][0-9AB][0-9]{3}$/i.test(d.cp) ? "code postal" : !d.ville ? "ville" : !d.nom ? "nom" : d.tel.replace(/\D/g, "").length < 9 ? "téléphone" : !EMAIL.test(d.email) ? "e-mail" : "";
+    if (manque) return out({ error: "champs", champ: manque }, 400);
+    if (!Array.isArray(b.accord) || !b.accord.length) return out({ error: "champs", champ: "accord" }, 400);
+    const { count } = await sb.from("dl_demandes").select("id", { count: "exact", head: true }).eq("ip_h", ipH).gte("cree", hier);
+    if ((count || 0) >= 4) return out({ error: "limite" }, 429);
+    const { error } = await sb.from("dl_demandes").insert(d);
+    if (error) { console.log("insert", error.message); return out({ error: "base" }, 500); }
+    await mailJeremy(`🏠 Demande de devis : ${d.ville} (${d.cp}), ${d.type} ${d.surface} m²`, [["Pour", d.op], ["Logement", d.type], ["Ville", `${d.ville} (${d.cp})`], ["Surface", d.surface + " m²"], ["Construction", d.annee], ["Diagnostics", d.diags.join(", ") || "non précisé"], ["Délai", d.delai], ["Nom", d.nom], ["Téléphone", d.tel], ["E-mail", d.email], ["Précisions", d.message || "aucune"], ["Page", d.page]]);
+    return out({ ok: true });
+  }
+  if (b.a === "pro") {
+    const d = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), email: t(b.email, 160), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), zone: t(b.zone, 200), ip_h: ipH };
+    if (!d.nom || !EMAIL.test(d.email) || !d.ville) return out({ error: "champs", champ: !d.nom ? "nom" : !d.ville ? "ville" : "e-mail" }, 400);
+    const { count } = await sb.from("dl_pros").select("id", { count: "exact", head: true }).eq("ip_h", ipH).gte("cree", hier);
+    if ((count || 0) >= 3) return out({ error: "limite" }, 429);
+    await sb.from("dl_pros").insert(d);
+    await mailJeremy(`🧰 Nouveau diagnostiqueur inscrit : ${d.nom} (${d.ville})`, [["Nom", d.nom], ["Entreprise", d.entreprise], ["E-mail", d.email], ["Téléphone", d.tel], ["Certification", d.certif], ["Ville", d.ville], ["Zone", d.zone]]);
+    return out({ ok: true });
+  }
+  return out({ error: "action" }, 400);
+});
