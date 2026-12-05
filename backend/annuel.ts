@@ -15,7 +15,7 @@ async function mail(c: Record<string, string>, nom: string, to: string, sujet: s
   for (const [k, from] of [["resend_cvlibre", `${nom} <nepasrepondre@cvlibre.com>`], ["resend_qoaq", `${nom} <nepasrepondre@qui-offre-a-qui.fr>`]]) {
     if (!c[k]) continue;
     try {
-      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${c[k]}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [to], reply_to: "contact@cvlibre.com", subject: sujet, html, text }) });
+      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${c[k]}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [to], reply_to: nom === "PDF Démarches" ? "contact@pdfdemarches.fr" : "contact@cvlibre.com", subject: sujet, html, text }) });
       if (r.ok) return true;
       console.log("resend", (await r.text()).slice(0, 200));
     } catch (e) { console.log("resend", String(e).slice(0, 200)); }
