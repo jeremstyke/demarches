@@ -7,7 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { mail, p as par, mailCode, mailActive, mailRefus, mailJeremyPro, mailAlerte, mailClient, mailJeremyDevis } from "./dl-mail.ts";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8768"];
-const ESPACE = "https://jeremstyke.github.io/diagnostic-logement/espace-pro/";
+const ESPACE = "https://diagnostic-logement.fr/espace-pro/";
 const SELF = "https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dl-pro";
 const ANNUAIRE = "https://diagnostiqueurs.din.developpement-durable.gouv.fr/";
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;

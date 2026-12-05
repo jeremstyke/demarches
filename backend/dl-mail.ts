@@ -1,6 +1,6 @@
 // Diagnostic Logement : modèle commun des e-mails (5 déc 2026, Jeremy : « fais des jolis e-mails »).
 // Mise en page en tableaux et styles en ligne, pour un rendu correct dans Gmail, Outlook et sur téléphone.
-export const SITE = "https://jeremstyke.github.io/diagnostic-logement";
+export const SITE = "https://diagnostic-logement.fr";
 export const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const ENCRE = "#14262B", VERT = "#0B6E5C", GRIS = "#56686D", FOND = "#F4F7F6", LIGNE = "#D9E2E0";
 const ECHELLE = ["#00824A", "#4BA84A", "#B6CF3E", "#F2E52B", "#F5B52A", "#EC7A23", "#D7261E"];
