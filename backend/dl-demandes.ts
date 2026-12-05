@@ -29,6 +29,9 @@ Deno.serve(async (req) => {
   const ipH = await sha("dl|" + ip);
   const hier = new Date(Date.now() - 864e5).toISOString();
   if (b.a === "devis") {
+    // Durées de conservation annoncées dans la politique de confidentialité : demandes 12 mois, comptes pros inactifs 3 ans.
+    await sb.from("dl_demandes").delete().lt("cree", new Date(Date.now() - 365 * 864e5).toISOString());
+    await sb.from("dl_pros").delete().lt("derniere_connexion", new Date(Date.now() - 3 * 365 * 864e5).toISOString());
     const d = { op: t(b.op, 20), type: t(b.type, 20), cp: t(b.cp, 5), ville: t(b.ville, 80), surface: t(b.surface, 6), annee: t(b.annee, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 10), delai: t(b.delai, 20), nom: t(b.nom, 80), tel: t(b.tel, 25), email: t(b.email, 160), message: t(b.message, 800), page: t(b.page, 200), ip_h: ipH };
     const manque = !/^[0-9][0-9AB][0-9]{3}$/i.test(d.cp) ? "code postal" : !d.ville ? "ville" : !d.nom ? "nom" : d.tel.replace(/\D/g, "").length < 9 ? "téléphone" : !EMAIL.test(d.email) ? "e-mail" : "";
     if (manque) return out({ error: "champs", champ: manque }, 400);
