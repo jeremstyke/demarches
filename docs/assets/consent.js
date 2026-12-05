@@ -97,6 +97,8 @@
         // Recommandations (Multiplex) en fin de guide long.
         if (h.length >= 4 && m.lastElementChild) window.dmAd(m.lastElementChild, true, "multiplex");
       }
+      // 5 déc 2026 (Jeremy) : Recommandations (Multiplex) en bas de chaque actu aussi.
+      if (/^\/actus\/[^/]+\/$/.test(p) && m.lastElementChild) window.dmAd(m.lastElementChild, true, "multiplex");
       // Liste des guides : une annonce In-feed après la 6e carte, sur toute la largeur.
       if (p === "/guides/") {
         var g = m.querySelector(".grid"); var cs = g ? g.children : [];
