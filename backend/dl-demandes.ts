@@ -20,7 +20,7 @@ async function envoyer(to: string, sujet: string, html: string) {
   const { data } = await sb.from("tm_cfg").select("v").eq("k", "resend_qoaq").maybeSingle();
   if (!data?.v) return;
   try {
-    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${data.v}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Diagnostic Logement <alertes@qui-offre-a-qui.fr>", to: [to], reply_to: "contact@pdfdemarches.fr", subject: sujet, html }) });
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${data.v}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Diagnostic Logement <alertes@qui-offre-a-qui.fr>", to: [to], reply_to: "contact@diagnostic-logement.fr", subject: sujet, html }) });
     if (!r.ok) console.log("resend", (await r.text()).slice(0, 200));
   } catch (e) { console.log("resend", String(e).slice(0, 200)); }
 }
