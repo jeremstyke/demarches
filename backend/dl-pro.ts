@@ -84,8 +84,8 @@ async function pingGumroad(cle: string, raw: string) {
   }
   const total = (pro.credits || 0) + credits;
   await sb.from("dl_pros").update({ credits: total }).eq("id", pro.id);
-  await envoyer(pro.email, `${credits > 1 ? credits + " crédits ajoutés" : "1 crédit ajouté"} à votre espace pro`, mail({ apercu: "Crédits ajoutés", titre: "Merci pour votre achat", corps: par(`${credits > 1 ? "Vos " + credits + " crédits sont disponibles" : "Votre crédit est disponible"} : vous avez maintenant <b>${total} crédit${total > 1 ? "s" : ""}</b> pour débloquer les coordonnées des demandes de votre secteur.`) + bouton("Ouvrir mon espace pro", ESPACE) + par("Votre facture se télécharge depuis le reçu Gumroad (lien « Generate » en bas du reçu).") }));
-  await envoyer("juryjeremy@gmail.com", `💶 Pack Diagnostic Logement vendu : ${pro.nom || pro.email}`, mail({ apercu: "Pack vendu", titre: "Pack de crédits vendu", corps: par(`${esc(pro.nom || "")} (${esc(pro.email)}) : +${credits} crédits, ${prix}. Ajout automatique, rien à faire.`) }));
+  await envoyer(pro.email, `${credits > 1 ? credits + " contacts ajoutés" : "1 contact ajouté"} à votre espace pro`, mail({ apercu: "Contacts ajoutés", titre: "Merci pour votre achat", corps: par(`${credits > 1 ? "Vos " + credits + " contacts sont disponibles" : "Votre contact est disponible"} : vous avez maintenant <b>${total} contact${total > 1 ? "s" : ""} disponible${total > 1 ? "s" : ""}</b> pour débloquer les coordonnées des demandes de votre secteur.`) + bouton("Ouvrir mon espace pro", ESPACE) + par("Votre facture se télécharge depuis le reçu Gumroad (lien « Generate » en bas du reçu).") }));
+  await envoyer("juryjeremy@gmail.com", `💶 Pack Diagnostic Logement vendu : ${pro.nom || pro.email}`, mail({ apercu: "Pack vendu", titre: "Contacts vendus", corps: par(`${esc(pro.nom || "")} (${esc(pro.email)}) : +${credits} contacts, ${prix}. Ajout automatique, rien à faire.`) }));
   return J({ ok: true });
 }
 

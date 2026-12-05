@@ -54,7 +54,7 @@ export function mailAlerte(d: any, dist: number | null) {
 export function mailActive(nom: string, credits: number) {
   return mail({ apercu: "Votre numéro de certification est vérifié : vous pouvez recevoir des demandes.", titre: "Votre compte est activé",
     corps: p(`Bonjour ${esc(nom)},`) + encadre("&#10003; <b>Numéro de certification vérifié</b> dans l'annuaire officiel des diagnostiqueurs certifiés.") +
-      p(`Vous recevrez désormais un e-mail à chaque nouvelle demande de devis dans votre zone. Vous avez <b>${credits} crédit${credits > 1 ? "s" : ""} offert${credits > 1 ? "s" : ""}</b> : chaque crédit débloque les coordonnées d'un client.`) +
+      p(`Vous recevrez désormais un e-mail à chaque nouvelle demande de devis dans votre zone. Vous avez <b>${credits} contact${credits > 1 ? "s" : ""} client${credits > 1 ? "s" : ""} offert${credits > 1 ? "s" : ""}</b> : chacun débloque les coordonnées complètes d'un client de votre secteur.`) +
       bouton("Ouvrir mon espace", `${SITE}/espace-pro/`) });
 }
 export function mailRefus() {
