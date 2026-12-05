@@ -2,9 +2,9 @@
 // Connexion par un code reçu par e-mail (pas de mot de passe). Le pro choisit ses départements et voit les demandes de devis de sa zone
 // sans les coordonnées du client. « Voir le contact » coûte 1 crédit ; une demande est vendue à 3 diagnostiqueurs au maximum.
 // Chaque inscription est validée à la main par Jeremy (vérification du numéro de certification) : tant qu'elle ne l'est pas, pas d'alerte ni de contact.
-// Lancement : 3 crédits offerts à l'inscription. Les packs de crédits payants (Gumroad) viendront ensuite.
+// Lancement : 3 crédits offerts à l'inscription. Packs payants par Gumroad (pingGumroad), bouton visible quand dl_pack_url est rempli.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { mail, p as par, mailCode, mailActive, mailRefus, mailJeremyPro, mailAlerte, mailClient, mailJeremyDevis } from "./dl-mail.ts";
+import { mail, p as par, bouton, mailCode, mailActive, mailRefus, mailJeremyPro, mailAlerte, mailClient, mailJeremyDevis } from "./dl-mail.ts";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8768"];
 const ESPACE = "https://diagnostic-logement.fr/espace-pro/";
@@ -45,11 +45,56 @@ const RAYONS = [10, 20, 30, 50, 80, 120];
 const couvre = (p: any, d: any) => (p.deps || []).includes(d.dep) || (p.lat != null && d.lat != null && km(p.lat, p.lon, d.lat, d.lon) <= (p.rayon || 30));
 const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits });
 
+// Paiement Gumroad d'un pack de crédits (6 déc 2026 : Pack 5 contacts, 49 € HT). Le ping arrive par le relais gumroad-ping
+// avec la clé dl_ping_key (tm_cfg). Le site ajoute ?pro=<id> au lien Gumroad ; sinon on retrouve le pro par l'e-mail d'achat.
+const PACKS: [RegExp, number][] = [[/xkxiu|diagnostic-logement-5-contacts|Pack 5 contacts - Diagnostic Logement/i, 5]];
+async function pingGumroad(cle: string, raw: string) {
+  const J = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json" } });
+  const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "dl_ping_key").maybeSingle();
+  if (!kc?.v || cle !== kc.v) return J({ ok: false }, 403);
+  const f = new URLSearchParams(raw);
+  const perm = `${f.get("product_permalink") || ""} ${f.get("permalink") || ""} ${f.get("short_product_id") || ""} ${f.get("product_name") || ""}`;
+  const pk = PACKS.find(([re]) => re.test(perm));
+  if (!pk) return J({ ok: true, skip: true });
+  const credits = pk[1] * Math.max(1, Math.min(20, Number(f.get("quantity")) || 1));
+  const sale = t(f.get("sale_id"), 80), mailA = t(f.get("email"), 254).toLowerCase();
+  const prix = `${(Number(f.get("price") || 0) / 100).toFixed(2)} ${f.get("currency") || ""}`;
+  const rembourse = ["refunded", "disputed", "chargebacked"].some((k) => f.get(k) === "true");
+  if (!sale) return J({ ok: false, sans_vente: true });
+  const { data: deja } = await sb.from("dl_paiements").select("*").eq("sale_id", sale).maybeSingle();
+  if (deja) {
+    if (rembourse && !deja.rembourse) {
+      await sb.from("dl_paiements").update({ rembourse: true }).eq("id", deja.id);
+      if (deja.pro_id) { const { data: pr } = await sb.from("dl_pros").select("credits").eq("id", deja.pro_id).maybeSingle(); if (pr) await sb.from("dl_pros").update({ credits: Math.max(0, (pr.credits || 0) - deja.credits) }).eq("id", deja.pro_id); }
+      await envoyer("juryjeremy@gmail.com", "↩️ Pack Diagnostic Logement remboursé", mail({ apercu: "Remboursement", titre: "Pack remboursé", corps: par(`Vente ${esc(sale)} (${esc(deja.email)}) : ${deja.credits} crédits retirés.`) }));
+    }
+    return J({ ok: true, deja: true });
+  }
+  if (rembourse) return J({ ok: true, ignore: true });
+  let pro: any = null;
+  const idP = Number(f.get("url_params[pro]")) || 0;
+  if (idP) { const { data } = await sb.from("dl_pros").select("id,email,nom,credits").eq("id", idP).maybeSingle(); pro = data; }
+  if (!pro && mailA) { const { data } = await sb.from("dl_pros").select("id,email,nom,credits").ilike("email", mailA).maybeSingle(); pro = data; }
+  const { error } = await sb.from("dl_paiements").insert({ sale_id: sale, pro_id: pro?.id || null, email: mailA, credits, prix });
+  if (error) return J({ ok: true, deja: true });
+  if (!pro) {
+    await envoyer("juryjeremy@gmail.com", "⚠️ Pack Diagnostic Logement payé sans compte", mail({ apercu: "Paiement sans compte", titre: "Paiement à rattacher", corps: par(`E-mail d'achat : ${esc(mailA)}. Vente ${esc(sale)}, ${prix}. Aucun compte pro trouvé : demande à Claude d'ajouter les ${credits} crédits au bon compte.`) }));
+    return J({ ok: true, sans_compte: true });
+  }
+  const total = (pro.credits || 0) + credits;
+  await sb.from("dl_pros").update({ credits: total }).eq("id", pro.id);
+  await envoyer(pro.email, `${credits} crédits ajoutés à votre espace pro`, mail({ apercu: `${credits} crédits ajoutés`, titre: "Merci pour votre achat", corps: par(`Vos ${credits} crédits sont disponibles : vous avez maintenant <b>${total} crédits</b> pour débloquer les coordonnées des demandes de votre secteur.`) + bouton("Ouvrir mon espace pro", ESPACE) + par("Votre facture se télécharge depuis le reçu Gumroad (lien « Generate » en bas du reçu).") }));
+  await envoyer("juryjeremy@gmail.com", `💶 Pack Diagnostic Logement vendu : ${pro.nom || pro.email}`, mail({ apercu: "Pack vendu", titre: "Pack de crédits vendu", corps: par(`${esc(pro.nom || "")} (${esc(pro.email)}) : +${credits} crédits, ${prix}. Ajout automatique, rien à faire.`) }));
+  return J({ ok: true });
+}
+
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
   const cors = { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
   const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json", ...cors } });
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const uq = new URL(req.url);
+  if (req.method === "POST" && uq.searchParams.get("gumroad")) return await pingGumroad(uq.searchParams.get("gumroad")!, await req.text());
   if (req.method === "GET") {
     // Liens « Valider » et « Refuser » de l'e-mail envoyé à Jeremy.
     const u = new URL(req.url), a = u.searchParams.get("a") || "", id = Number(u.searchParams.get("id")) || 0, j = u.searchParams.get("j") || "";
@@ -129,7 +174,13 @@ Deno.serve(async (req) => {
         return moi ? { ...base, nom: d.nom, tel: d.tel, email: d.email, message: d.message } : base;
       });
     }
-    return out({ ok: true, pro: publicPro(p), demandes });
+    // Pack de crédits : le bouton n'apparaît que si le lien est enregistré dans tm_cfg (dl_pack_url), c'est-à-dire une fois le produit publié.
+    let pack: string | null = null;
+    if (p.statut === "valide") {
+      const { data: cu } = await sb.from("tm_cfg").select("v").eq("k", "dl_pack_url").maybeSingle();
+      if (cu?.v) pack = `${cu.v}?wanted=true&email=${encodeURIComponent(p.email)}&pro=${p.id}`;
+    }
+    return out({ ok: true, pro: publicPro(p), demandes, pack });
   }
   if (b.a === "profil") {
     const deps = (Array.isArray(b.deps) ? b.deps : String(b.deps || "").split(/[\s,;]+/)).map((x: unknown) => t(x, 3).toUpperCase().replace(/^(\d)$/, "0$1")).filter((x: string) => DEPS.has(x));
