@@ -4,6 +4,7 @@
 // Chaque inscription est validée à la main par Jeremy (vérification du numéro de certification) : tant qu'elle ne l'est pas, pas d'alerte ni de contact.
 // Lancement : 3 crédits offerts à l'inscription. Les packs de crédits payants (Gumroad) viendront ensuite.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { mail, p as par, mailCode, mailActive, mailRefus, mailJeremyPro, mailAlerte, mailClient, mailJeremyDevis } from "./dl-mail.ts";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8768"];
 const ESPACE = "https://jeremstyke.github.io/diagnostic-logement/espace-pro/";
@@ -55,8 +56,8 @@ Deno.serve(async (req) => {
     if (!p || !j || p.jeton !== j || !["valider", "refuser"].includes(a)) return page("Lien invalide", "Ce lien ne correspond à aucune inscription.");
     const ok = a === "valider";
     await sb.from("dl_pros").update({ statut: ok ? "valide" : "refuse", valide_le: ok ? new Date().toISOString() : null }).eq("id", id);
-    if (ok) await envoyer(p.email, "Votre compte diagnostiqueur est activé", `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:540px"><p>Bonjour ${esc(p.nom || "")},</p><p>Votre numéro de certification a été vérifié : <b>votre compte est activé</b>. Vous recevrez désormais un e-mail à chaque nouvelle demande de devis dans vos départements, et vos 3 crédits offerts vous permettent de voir vos 3 premiers contacts.</p><p><a href="${ESPACE}" style="background:#0B6E5C;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">Ouvrir mon espace</a></p></div>`);
-    else await envoyer(p.email, "Votre inscription diagnostiqueur", `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:540px"><p>Bonjour,</p><p>Nous n'avons pas pu vérifier votre numéro de certification dans l'annuaire officiel des diagnostiqueurs certifiés. Vérifiez-le dans votre espace, ou répondez à ce message si vous pensez qu'il s'agit d'une erreur.</p></div>`);
+    if (ok) await envoyer(p.email, "Votre compte diagnostiqueur est activé", mailActive(p.nom || "", p.credits));
+    else await envoyer(p.email, "Vérification de votre inscription", mailRefus());
     return page(ok ? "Diagnostiqueur validé" : "Inscription refusée", ok ? `${esc(p.nom)} a reçu un e-mail : son compte est actif.` : `${esc(p.email)} a été prévenu.`);
   }
   if (req.method !== "POST") return out({ error: "methode" }, 405);
@@ -64,6 +65,15 @@ Deno.serve(async (req) => {
   const ip = (req.headers.get("x-forwarded-for") || "?").split(",")[0].trim();
   const ipH = await sha("dl|" + ip);
 
+  if (b.a === "apercu") {
+    const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "dm_ia_key").maybeSingle();
+    if (!kc?.v || String(b.k || "") !== kc.v) return out({ error: "interdit" }, 403);
+    const ex = { op: "vente", type: "maison", cp: "38200", ville: "Vienne", surface: "110", annee: "1949-1997", diags: ["dpe", "amiante", "elec", "gaz"], delai: "15j", nom: "Marie Exemple", tel: "06 00 00 00 00", email: "client@exemple.fr", message: "Maison avec sous-sol, disponible le samedi." };
+    const pro = { nom: "Paul Exemple", entreprise: "Diag Exemple", email: "pro@exemple.fr", tel: "06 11 11 11 11", certif: "CPDI0000", zone: "Vienne + 30 km" };
+    const liste: [string, string][] = [["1. Code de connexion", mailCode("482913")], ["2. Alerte nouvelle demande à côté de chez eux", mailAlerte(ex, 12)], ["3. Compte activé", mailActive("Paul Exemple", 3)], ["4. Inscription refusée", mailRefus()], ["5. Confirmation au client", mailClient(ex)], ["6. Pour toi : nouvelle demande", mailJeremyDevis(ex, 2)], ["7. Pour toi : diagnostiqueur à valider", mailJeremyPro(pro, ESPACE, ESPACE, ANNUAIRE)]];
+    for (const [sujet, html] of liste) await envoyer("juryjeremy@gmail.com", "[Aperçu] " + sujet, html);
+    return out({ ok: true, envoyes: liste.length });
+  }
   if (b.a === "code") {
     const email = t(b.email, 160).toLowerCase();
     if (!EMAIL.test(email)) return out({ error: "email" }, 400);
@@ -74,7 +84,7 @@ Deno.serve(async (req) => {
     if ((ne || 0) >= 3 || (ni || 0) >= 8) return out({ error: "limite" }, 429);
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
     await sb.from("dl_codes").insert({ email, code_h: await sha("dlc|" + email + "|" + code), ip_h: ipH });
-    const ok = await envoyer(email, `${code} : votre code de connexion Diagnostic Logement`, `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:520px"><p>Bonjour,</p><p>Voici votre code pour vous connecter à votre espace diagnostiqueur :</p><p style="font-size:32px;font-weight:800;letter-spacing:6px">${code}</p><p>Il est valable 15 minutes. Si vous n'avez rien demandé, ignorez ce message.</p><p style="color:#56686D">Diagnostic Logement</p></div>`);
+    const ok = await envoyer(email, `${code} : votre code de connexion`, mailCode(code));
     return ok ? out({ ok: true }) : out({ error: "envoi" }, 502);
   }
   if (b.a === "connexion") {
@@ -89,7 +99,7 @@ Deno.serve(async (req) => {
     if (!p) {
       const r = await sb.from("dl_pros").insert({ email, ip_h: ipH }).select("*").single();
       p = r.data; nouveau = true;
-      await envoyer("juryjeremy@gmail.com", `🧰 Nouveau compte diagnostiqueur : ${email}`, `<p>Un diagnostiqueur vient de créer son compte : <b>${esc(email)}</b>.</p>`);
+      await envoyer("juryjeremy@gmail.com", `🧰 Nouveau compte diagnostiqueur : ${email}`, mail({ apercu: email, titre: "Nouveau compte diagnostiqueur", corps: par(`Un diagnostiqueur vient de créer son compte : <b>${esc(email)}</b>. Il doit encore compléter son profil ; tu recevras alors le bouton de validation.`) }));
     }
     if (!p) return out({ error: "base" }, 500);
     const s = hasard(32);
@@ -129,7 +139,7 @@ Deno.serve(async (req) => {
     await sb.from("dl_pros").update({ ...maj, ...extra }).eq("id", p.id);
     if (aVerifier) {
       const lien = (x: string) => `${SELF}?a=${x}&id=${p.id}&j=${extra.jeton}`;
-      await envoyer("juryjeremy@gmail.com", `🧰 Diagnostiqueur à valider : ${maj.nom} (${maj.certif})`, `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:560px"><p>Un diagnostiqueur attend sa validation :</p><table style="border-collapse:collapse">${[["Nom", maj.nom], ["Entreprise", maj.entreprise], ["E-mail", p.email], ["Téléphone", maj.tel], ["Certification", maj.certif], ["Ville", maj.ville], ["Zone", (maj.ville || p.ville || "") + " + " + maj.rayon + " km" + (maj.deps.length ? ", départements " + maj.deps.join(", ") : "")]].map(([k, v]) => `<tr><td style="padding:3px 12px 3px 0;color:#56686D">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table><p>Vérifiez son nom ou son numéro dans <a href="${ANNUAIRE}">l'annuaire officiel des diagnostiqueurs</a>, puis :</p><p><a href="${lien("valider")}" style="background:#0B6E5C;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700">Valider</a> &nbsp; <a href="${lien("refuser")}" style="color:#B3261E">Refuser</a></p></div>`);
+      await envoyer("juryjeremy@gmail.com", `🧰 Diagnostiqueur à valider : ${maj.nom} (${maj.certif})`, mailJeremyPro({ ...maj, email: p.email, zone: (maj.ville || p.ville || "") + " + " + maj.rayon + " km" + (maj.deps.length ? ", départements " + maj.deps.join(", ") : "") }, lien("valider"), lien("refuser"), ANNUAIRE));
     }
     return out({ ok: true, pro: publicPro({ ...p, ...maj, ...extra }) });
   }

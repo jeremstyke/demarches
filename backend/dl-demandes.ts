@@ -1,11 +1,11 @@
 // Diagnostic Logement (5 déc 2026, décision de Jeremy) : demandes de devis des particuliers et inscriptions des diagnostiqueurs.
 // Phase de lancement : chaque demande est enregistrée et envoyée par e-mail à Jeremy. La vente des demandes aux diagnostiqueurs viendra ensuite.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { mail, mailAlerte, mailClient, mailJeremyDevis, fiche } from "./dl-mail.ts";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8767"];
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 async function sha(s: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
-const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const t = (x: unknown, n: number) => String(x ?? "").trim().slice(0, n);
 // Commune officielle (API Géo de l'État) : nom, coordonnées et département, à partir du code INSEE choisi dans le formulaire.
 async function commune(insee: string) {
@@ -16,12 +16,11 @@ async function commune(insee: string) {
   return c && c.centre ? { nom: c.nom, lat: c.centre.coordinates[1], lon: c.centre.coordinates[0], dep: c.codeDepartement, cps: c.codesPostaux || [] } : null;
 }
 function km(a: number, b: number, c: number, d: number) { const R = 6371, x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180; const h = Math.sin(x / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
-async function mailJeremy(sujet: string, lignes: [string, unknown][]) {
+async function envoyer(to: string, sujet: string, html: string) {
   const { data } = await sb.from("tm_cfg").select("v").eq("k", "resend_qoaq").maybeSingle();
   if (!data?.v) return;
-  const html = `<div style="font-family:system-ui,sans-serif;color:#14262B"><table style="border-collapse:collapse">${lignes.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#56686D">${esc(k)}</td><td style="padding:4px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table></div>`;
   try {
-    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${data.v}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Diagnostic Logement <alertes@qui-offre-a-qui.fr>", to: ["juryjeremy@gmail.com"], subject: sujet, html }) });
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${data.v}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Diagnostic Logement <alertes@qui-offre-a-qui.fr>", to: [to], reply_to: "contact@pdfdemarches.fr", subject: sujet, html }) });
     if (!r.ok) console.log("resend", (await r.text()).slice(0, 200));
   } catch (e) { console.log("resend", String(e).slice(0, 200)); }
 }
@@ -53,16 +52,13 @@ Deno.serve(async (req) => {
     const geo = com ? { insee: t(b.insee, 5), lat: com.lat, lon: com.lon } : {};
     const { error } = await sb.from("dl_demandes").insert({ ...d, dep, ...geo });
     if (error) { console.log("insert", error.message); return out({ error: "base" }, 500); }
-    // Alerte aux diagnostiqueurs inscrits sur ce département, sans les coordonnées du client.
+    // Alerte aux diagnostiqueurs vérifiés dont la zone couvre la commune (rayon autour de leur ville, ou département entier), sans les coordonnées du client.
     const { data: tous } = await sb.from("dl_pros").select("email,deps,lat,lon,rayon").eq("statut", "valide").limit(1000);
-    const pros = (tous || []).filter((pr) => (pr.deps || []).includes(dep) || (com && pr.lat != null && km(com.lat, com.lon, pr.lat, pr.lon) <= (pr.rayon || 30)));
-    const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "resend_qoaq").maybeSingle();
-    for (const pr of pros || []) {
-      if (!kc?.v) break;
-      await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${kc.v}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Diagnostic Logement <alertes@qui-offre-a-qui.fr>", to: [pr.email], reply_to: "contact@pdfdemarches.fr", subject: `Nouvelle demande de devis à ${d.ville} (${d.cp})`,
-        html: `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:560px"><p>Une nouvelle demande vient d'arriver dans votre secteur :</p><p style="font-size:17px"><b>${esc(d.type)} de ${esc(d.surface)} m² à ${esc(d.ville)} (${esc(d.cp)})</b><br>Pour : ${esc(d.op)}. Construction : ${esc(d.annee)}. Délai : ${esc(d.delai)}.<br>Diagnostics : ${esc(d.diags.join(", ") || "non précisé")}</p><p>Elle est partagée entre 3 diagnostiqueurs au maximum.</p><p><a href="https://jeremstyke.github.io/diagnostic-logement/espace-pro/" style="background:#0B6E5C;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">Voir la demande</a></p></div>` }) }).catch(() => null);
-    }
-    await mailJeremy(`🏠 Demande de devis : ${d.ville} (${d.cp}), ${d.type} ${d.surface} m²`, [["Pour", d.op], ["Logement", d.type], ["Ville", `${d.ville} (${d.cp})`], ["Surface", d.surface + " m²"], ["Construction", d.annee], ["Diagnostics", d.diags.join(", ") || "non précisé"], ["Délai", d.delai], ["Nom", d.nom], ["Téléphone", d.tel], ["E-mail", d.email], ["Précisions", d.message || "aucune"], ["Page", d.page]]);
+    const pros = (tous || []).map((pr) => ({ ...pr, dist: com && pr.lat != null ? Math.round(km(com.lat, com.lon, pr.lat, pr.lon)) : null })).filter((pr) => (pr.dist != null && pr.dist <= (pr.rayon || 30)) || (pr.deps || []).includes(dep));
+    const dd = { ...d, dep };
+    for (const pr of pros) await envoyer(pr.email, pr.dist != null ? `Nouvelle demande à ${pr.dist} km : ${d.ville}` : `Nouvelle demande à ${d.ville} (${d.cp})`, mailAlerte(dd, pr.dist));
+    await envoyer(d.email, "Votre demande de devis est bien envoyée", mailClient(dd));
+    await envoyer("juryjeremy@gmail.com", `🏠 Demande de devis : ${d.ville} (${d.cp}), ${d.type} ${d.surface} m²`, mailJeremyDevis(dd, pros.length));
     return out({ ok: true });
   }
   if (b.a === "pro") {
@@ -71,7 +67,7 @@ Deno.serve(async (req) => {
     const { count } = await sb.from("dl_pros").select("id", { count: "exact", head: true }).eq("ip_h", ipH).gte("cree", hier);
     if ((count || 0) >= 3) return out({ error: "limite" }, 429);
     await sb.from("dl_pros").insert(d);
-    await mailJeremy(`🧰 Nouveau diagnostiqueur inscrit : ${d.nom} (${d.ville})`, [["Nom", d.nom], ["Entreprise", d.entreprise], ["E-mail", d.email], ["Téléphone", d.tel], ["Certification", d.certif], ["Ville", d.ville], ["Zone", d.zone]]);
+    await envoyer("juryjeremy@gmail.com", `🧰 Nouveau diagnostiqueur inscrit : ${d.nom} (${d.ville})`, mail({ apercu: d.nom, titre: "Nouveau diagnostiqueur inscrit", corps: fiche([["Nom", d.nom], ["Entreprise", d.entreprise], ["E-mail", d.email], ["Téléphone", d.tel], ["Certification", d.certif], ["Ville", d.ville], ["Zone", d.zone]]) }));
     return out({ ok: true });
   }
   return out({ error: "action" }, 400);
