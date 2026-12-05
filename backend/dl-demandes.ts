@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     const { error } = await sb.from("dl_demandes").insert({ ...d, dep });
     if (error) { console.log("insert", error.message); return out({ error: "base" }, 500); }
     // Alerte aux diagnostiqueurs inscrits sur ce département, sans les coordonnées du client.
-    const { data: pros } = await sb.from("dl_pros").select("email").contains("deps", [dep]).not("nom", "is", null).limit(30);
+    const { data: pros } = await sb.from("dl_pros").select("email").contains("deps", [dep]).eq("statut", "valide").limit(30);
     const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "resend_qoaq").maybeSingle();
     for (const pr of pros || []) {
       if (!kc?.v) break;

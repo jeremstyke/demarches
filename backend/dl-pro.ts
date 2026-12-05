@@ -1,11 +1,14 @@
 // Diagnostic Logement : espace des diagnostiqueurs (5 déc 2026, décision de Jeremy).
 // Connexion par un code reçu par e-mail (pas de mot de passe). Le pro choisit ses départements et voit les demandes de devis de sa zone
 // sans les coordonnées du client. « Voir le contact » coûte 1 crédit ; une demande est vendue à 3 diagnostiqueurs au maximum.
+// Chaque inscription est validée à la main par Jeremy (vérification du numéro de certification) : tant qu'elle ne l'est pas, pas d'alerte ni de contact.
 // Lancement : 3 crédits offerts à l'inscription. Les packs de crédits payants (Gumroad) viendront ensuite.
 import { createClient } from "npm:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8768"];
 const ESPACE = "https://jeremstyke.github.io/diagnostic-logement/espace-pro/";
+const SELF = "https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dl-pro";
+const ANNUAIRE = "https://diagnostiqueurs.din.developpement-durable.gouv.fr/index.action";
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 const MAX_PAR_DEMANDE = 3;
 const DEPS = new Set([...Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, "0")).filter((d) => d !== "20"), "2A", "2B", "971", "972", "973", "974", "976"]);
@@ -27,13 +30,25 @@ async function proDe(s: string) {
   const { data: p } = await sb.from("dl_pros").select("*").eq("id", data.pro_id).maybeSingle();
   return p;
 }
-const publicPro = (p: any) => ({ email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits });
+const publicPro = (p: any) => ({ statut: p.statut, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits });
 
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
   const cors = { "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" };
   const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json", ...cors } });
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method === "GET") {
+    // Liens « Valider » et « Refuser » de l'e-mail envoyé à Jeremy.
+    const u = new URL(req.url), a = u.searchParams.get("a") || "", id = Number(u.searchParams.get("id")) || 0, j = u.searchParams.get("j") || "";
+    const page = (titre: string, txt: string) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titre)}</title><body style="font-family:system-ui,sans-serif;max-width:520px;margin:60px auto;padding:0 20px;color:#14262B"><h1 style="font-size:22px">${esc(titre)}</h1><p>${txt}</p></body>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    const { data: p } = await sb.from("dl_pros").select("*").eq("id", id).maybeSingle();
+    if (!p || !j || p.jeton !== j || !["valider", "refuser"].includes(a)) return page("Lien invalide", "Ce lien ne correspond à aucune inscription.");
+    const ok = a === "valider";
+    await sb.from("dl_pros").update({ statut: ok ? "valide" : "refuse", valide_le: ok ? new Date().toISOString() : null }).eq("id", id);
+    if (ok) await envoyer(p.email, "Votre compte diagnostiqueur est activé", `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:540px"><p>Bonjour ${esc(p.nom || "")},</p><p>Votre numéro de certification a été vérifié : <b>votre compte est activé</b>. Vous recevrez désormais un e-mail à chaque nouvelle demande de devis dans vos départements, et vos 3 crédits offerts vous permettent de voir vos 3 premiers contacts.</p><p><a href="${ESPACE}" style="background:#0B6E5C;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">Ouvrir mon espace</a></p></div>`);
+    else await envoyer(p.email, "Votre inscription diagnostiqueur", `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:540px"><p>Bonjour,</p><p>Nous n'avons pas pu vérifier votre numéro de certification dans l'annuaire officiel des diagnostiqueurs certifiés. Vérifiez-le dans votre espace, ou répondez à ce message si vous pensez qu'il s'agit d'une erreur.</p></div>`);
+    return page(ok ? "Diagnostiqueur validé" : "Inscription refusée", ok ? `${esc(p.nom)} a reçu un e-mail : son compte est actif.` : `${esc(p.email)} a été prévenu.`);
+  }
   if (req.method !== "POST") return out({ error: "methode" }, 405);
   let b: any; try { b = await req.json(); } catch { return out({ error: "format" }, 400); }
   const ip = (req.headers.get("x-forwarded-for") || "?").split(",")[0].trim();
@@ -94,12 +109,19 @@ Deno.serve(async (req) => {
   if (b.a === "profil") {
     const deps = (Array.isArray(b.deps) ? b.deps : String(b.deps || "").split(/[\s,;]+/)).map((x: unknown) => t(x, 3).toUpperCase().replace(/^(\d)$/, "0$1")).filter((x: string) => DEPS.has(x));
     const maj = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), deps: [...new Set(deps)].slice(0, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 12) };
-    await sb.from("dl_pros").update(maj).eq("id", p.id);
-    return out({ ok: true, pro: publicPro({ ...p, ...maj }) });
+    const aVerifier = maj.nom && maj.certif && p.statut !== "valide" && (p.statut !== "attente" || p.certif !== maj.certif);
+    const extra: any = aVerifier ? { statut: "attente", jeton: hasard(16) } : {};
+    await sb.from("dl_pros").update({ ...maj, ...extra }).eq("id", p.id);
+    if (aVerifier) {
+      const lien = (x: string) => `${SELF}?a=${x}&id=${p.id}&j=${extra.jeton}`;
+      await envoyer("juryjeremy@gmail.com", `🧰 Diagnostiqueur à valider : ${maj.nom} (${maj.certif})`, `<div style="font-family:system-ui,sans-serif;color:#14262B;max-width:560px"><p>Un diagnostiqueur attend sa validation :</p><table style="border-collapse:collapse">${[["Nom", maj.nom], ["Entreprise", maj.entreprise], ["E-mail", p.email], ["Téléphone", maj.tel], ["Certification", maj.certif], ["Ville", maj.ville], ["Départements", maj.deps.join(", ")]].map(([k, v]) => `<tr><td style="padding:3px 12px 3px 0;color:#56686D">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table><p>Vérifiez son nom ou son numéro dans <a href="${ANNUAIRE}">l'annuaire officiel des diagnostiqueurs</a>, puis :</p><p><a href="${lien("valider")}" style="background:#0B6E5C;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700">Valider</a> &nbsp; <a href="${lien("refuser")}" style="color:#B3261E">Refuser</a></p></div>`);
+    }
+    return out({ ok: true, pro: publicPro({ ...p, ...maj, ...extra }) });
   }
   if (b.a === "debloquer") {
     const id = Number(b.id) || 0;
     if (!p.nom || !p.certif) return out({ error: "profil" }, 400);
+    if (p.statut !== "valide") return out({ error: "attente" }, 403);
     const { data: d } = await sb.from("dl_demandes").select("*").eq("id", id).maybeSingle();
     if (!d || !(p.deps || []).includes(d.dep)) return out({ error: "demande" }, 404);
     const { data: deja } = await sb.from("dl_achats").select("id").eq("pro_id", p.id).eq("demande_id", id).maybeSingle();
