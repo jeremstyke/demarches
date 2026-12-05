@@ -146,6 +146,10 @@
           + '<p style="margin:0 0 4px;font-weight:700;font-size:16px">C\'est prêt 🎉</p><p style="margin:0 0 12px;color:#4f5a6e">PDF Démarches est gratuit et fait par une seule personne. Un avis aide d\'autres gens à trouver le site.</p>'
           + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span aria-hidden="true" style="display:inline-flex;gap:3px">' + st + '</span>'
           + '<a href="https://fr.trustpilot.com/review/pdfdemarches.fr" target="_blank" rel="noopener" style="flex:1;text-align:center;background:#10204a;color:#fff;text-decoration:none;font-weight:700;padding:10px 14px;border-radius:999px">Donner mon avis</a></div>';
+        // Sous la pub ancrée AdSense si elle est en haut de l'écran, pour ne pas être cachée.
+        var top = 12; Array.prototype.forEach.call(document.querySelectorAll('ins.adsbygoogle[data-anchor-status], ins.adsbygoogle[data-anchor-shown], .adsbygoogle-noablate'), function (x) {
+          var r = x.getBoundingClientRect(), cs = getComputedStyle(x); if (r.height > 0 && r.top < 5 && (cs.position === "fixed" || x.closest("[style*=fixed]"))) top = Math.max(top, r.bottom + 8); });
+        d.style.top = top + "px";
         document.body.appendChild(d);
         requestAnimationFrame(function () { d.style.transform = "none"; d.style.opacity = "1"; });
         function close() { d.remove(); }
