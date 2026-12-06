@@ -43,8 +43,17 @@ async function commune(insee: string) {
 }
 function km(a: number, b: number, c: number, d: number) { const R = 6371, x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180; const h = Math.sin(x / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 const RAYONS = [10, 20, 30, 50, 80, 120];
+// Pièces justificatives (6 déc 2026, Jeremy) : déposées par le pro dans son espace, stockées dans un espace privé (bucket dl-pieces),
+// visibles seulement par Jeremy depuis le lien de l'e-mail de validation. Effacées avec le compte.
+const PIECES: Record<string, string> = { certif: "Attestation de certification", assurance: "Attestation d'assurance RC professionnelle", kbis: "Kbis ou avis de situation SIRET" };
+const MIMES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+async function piecesDe(id: number) {
+  const { data } = await sb.from("dl_pieces").select("id,type,chemin,nom,taille,recu").eq("pro_id", id).order("recu", { ascending: false });
+  return data || [];
+}
+const lienPieces = (p: any) => `${SELF}?a=pieces&id=${p.id}&j=${p.jeton}`;
 const couvre = (p: any, d: any) => (p.deps || []).includes(d.dep) || (p.lat != null && d.lat != null && km(p.lat, p.lon, d.lat, d.lon) <= (p.rayon || 30));
-const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits, visible: !!p.visible });
+const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits, visible: !!p.visible, siret: p.siret || "" });
 
 // Paiement Gumroad d'un pack de crédits (6 déc 2026 : Pack 5 contacts, 49 € HT). Le ping arrive par le relais gumroad-ping
 // avec la clé dl_ping_key (tm_cfg). Le site ajoute ?pro=<id> au lien Gumroad ; sinon on retrouve le pro par l'e-mail d'achat.
@@ -102,6 +111,16 @@ Deno.serve(async (req) => {
     const u = new URL(req.url), a = u.searchParams.get("a") || "", id = Number(u.searchParams.get("id")) || 0, j = u.searchParams.get("j") || "";
     const page = (titre: string, txt: string) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titre)}</title><body style="font-family:system-ui,sans-serif;max-width:520px;margin:60px auto;padding:0 20px;color:#14262B"><h1 style="font-size:22px">${esc(titre)}</h1><p>${txt}</p></body>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
     const { data: p } = await sb.from("dl_pros").select("*").eq("id", id).maybeSingle();
+    if (a === "pieces" && p && j && p.jeton === j) {
+      const ps = await piecesDe(id);
+      let li = "";
+      for (const x of ps) {
+        const { data: su } = await sb.storage.from("dl-pieces").createSignedUrl(x.chemin, 3600);
+        li += `<li style="margin:10px 0"><b>${esc(PIECES[x.type] || x.type)}</b><br><a href="${esc(su?.signedUrl || "#")}">${esc(x.nom || "fichier")}</a> <span style="color:#56686D">(${Math.round((x.taille || 0) / 1024)} Ko, reçu le ${new Date(x.recu).toLocaleDateString("fr-FR")})</span></li>`;
+      }
+      const lien = (x: string) => `${SELF}?a=${x}&id=${p.id}&j=${p.jeton}`;
+      return page(`Pièces de ${p.nom || p.email}`, `Certification : <b>${esc(p.certif)}</b> · SIRET : <b>${esc(p.siret || "non indiqué")}</b> · <a href="${ANNUAIRE}">annuaire officiel</a></p><ul style="padding-left:18px">${li || "<li>Aucune pièce déposée pour l'instant.</li>"}</ul><p style="color:#56686D">Les liens sont valables 1 heure. Rechargez la page pour en obtenir de nouveaux.</p><p><a href="${lien("valider")}" style="background:#0B6E5C;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Valider</a> &nbsp; <a href="${lien("refuser")}" style="color:#B3261E">Refuser</a>`);
+    }
     if (!p || !j || p.jeton !== j || !["valider", "refuser"].includes(a)) return page("Lien invalide", "Ce lien ne correspond à aucune inscription.");
     const ok = a === "valider";
     await sb.from("dl_pros").update({ statut: ok ? "valide" : "refuse", valide_le: ok ? new Date().toISOString() : null }).eq("id", id);
@@ -123,6 +142,15 @@ Deno.serve(async (req) => {
     const pros = (ps || []).filter((x: any) => couvre(x, c)).map((x: any) => ({ nom: x.entreprise || x.nom || "", ville: x.ville || "", diags: x.diags || [], km: x.lat != null ? Math.round(km(x.lat, x.lon, c.lat, c.lon)) : null }))
       .filter((x: any) => x.nom).sort((x: any, y: any) => (x.km ?? 999) - (y.km ?? 999)).slice(0, 8);
     return out({ pros });
+  }
+  // Purge quotidienne (tâche pg_cron dl-pieces-purge) : justificatifs des inscriptions refusées depuis plus de 3 mois.
+  if (b.a === "purge") {
+    const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "dm_ia_key").maybeSingle();
+    if (!kc?.v || String(b.k || "") !== kc.v) return out({ error: "interdit" }, 403);
+    const { data: refus } = await sb.from("dl_pros").select("id").eq("statut", "refuse").lt("derniere_connexion", new Date(Date.now() - 90 * 864e5).toISOString());
+    let n = 0;
+    for (const r of refus || []) { const ps = await piecesDe(r.id); if (ps.length) { await sb.storage.from("dl-pieces").remove(ps.map((x: any) => x.chemin)); await sb.from("dl_pieces").delete().eq("pro_id", r.id); n += ps.length; } }
+    return out({ ok: true, effaces: n });
   }
   if (b.a === "apercu") {
     const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "dm_ia_key").maybeSingle();
@@ -201,14 +229,15 @@ Deno.serve(async (req) => {
       const q = `?wanted=true&email=${encodeURIComponent(p.email)}&pro=${p.id}`;
       for (const c of cu || []) { if (c.k === "dl_pack_url" && c.v) pack = c.v + q; if (c.k === "dl_contact_url" && c.v) un = c.v + q; if (c.k === "dl_pack10_url" && c.v) dix = c.v + q; }
     }
-    return out({ ok: true, pro: publicPro(p), demandes, pack, un, dix });
+    const pieces = (await piecesDe(p.id)).map((x: any) => ({ type: x.type, nom: x.nom, recu: x.recu }));
+    return out({ ok: true, pro: publicPro(p), demandes, pack, un, dix, pieces });
   }
   if (b.a === "profil") {
     const deps = (Array.isArray(b.deps) ? b.deps : String(b.deps || "").split(/[\s,;]+/)).map((x: unknown) => t(x, 3).toUpperCase().replace(/^(\d)$/, "0$1")).filter((x: string) => DEPS.has(x));
     const com = await commune(t(b.insee, 5));
     const rayon = RAYONS.includes(Number(b.rayon)) ? Number(b.rayon) : 30;
     const geo = com ? { insee: t(b.insee, 5), lat: com.lat, lon: com.lon, ville: com.nom } : {};
-    const maj: any = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), deps: [...new Set(deps)].slice(0, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 12), rayon, visible: b.visible === true, ...geo };
+    const maj: any = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), deps: [...new Set(deps)].slice(0, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 12), rayon, visible: b.visible === true, siret: t(b.siret, 20).replace(/\D/g, "").slice(0, 14), ...geo };
     if (!p.charte_le) {
       if (b.charte !== true) return out({ error: "charte" }, 400);
       maj.charte_le = new Date().toISOString(); maj.charte_version = CHARTE;
@@ -218,7 +247,7 @@ Deno.serve(async (req) => {
     await sb.from("dl_pros").update({ ...maj, ...extra }).eq("id", p.id);
     if (aVerifier) {
       const lien = (x: string) => `${SELF}?a=${x}&id=${p.id}&j=${extra.jeton}`;
-      await envoyer("juryjeremy@gmail.com", `🧰 Diagnostiqueur à valider : ${maj.nom} (${maj.certif})`, mailJeremyPro({ ...maj, email: p.email, zone: (maj.ville || p.ville || "") + " + " + maj.rayon + " km" + (maj.deps.length ? ", départements " + maj.deps.join(", ") : "") }, lien("valider"), lien("refuser"), ANNUAIRE));
+      await envoyer("juryjeremy@gmail.com", `🧰 Diagnostiqueur à valider : ${maj.nom} (${maj.certif})`, mailJeremyPro({ ...maj, email: p.email, pieces: lienPieces({ ...p, ...extra }), nbPieces: (await piecesDe(p.id)).length, zone: (maj.ville || p.ville || "") + " + " + maj.rayon + " km" + (maj.deps.length ? ", départements " + maj.deps.join(", ") : "") }, lien("valider"), lien("refuser"), ANNUAIRE));
     }
     return out({ ok: true, pro: publicPro({ ...p, ...maj, ...extra }) });
   }
@@ -259,6 +288,29 @@ Deno.serve(async (req) => {
     return error ? out({ error: "base" }, 500) : out({ ok: true });
   }
   if (b.a === "deconnexion") { await sb.from("dl_sessions").delete().eq("h", await sha("dls|" + t(b.s, 80))); return out({ ok: true }); }
-  if (b.a === "supprimer") { await sb.from("dl_pros").delete().eq("id", p.id); return out({ ok: true }); }
+  if (b.a === "piece") {
+    const type = t(b.type, 20), mime = t(b.mime, 40).toLowerCase();
+    if (!PIECES[type] || !MIMES[mime]) return out({ error: "format" }, 400);
+    let bytes: Uint8Array;
+    try { bytes = Uint8Array.from(atob(String(b.data || "")), (c) => c.charCodeAt(0)); } catch { return out({ error: "format" }, 400); }
+    if (!bytes.length || bytes.length > 6 * 1024 * 1024) return out({ error: "taille" }, 400);
+    const chemin = `${p.id}/${type}-${Date.now()}.${MIMES[mime]}`;
+    const { error } = await sb.storage.from("dl-pieces").upload(chemin, bytes, { contentType: mime });
+    if (error) { console.log("piece", error.message); return out({ error: "envoi" }, 500); }
+    const anciennes = (await piecesDe(p.id)).filter((x: any) => x.type === type);
+    if (anciennes.length) { await sb.storage.from("dl-pieces").remove(anciennes.map((x: any) => x.chemin)); await sb.from("dl_pieces").delete().in("id", anciennes.map((x: any) => x.id)); }
+    await sb.from("dl_pieces").insert({ pro_id: p.id, type, chemin, nom: t(b.nom, 120), taille: bytes.length });
+    const toutes = await piecesDe(p.id);
+    // Dès que les 2 pièces obligatoires sont là, Jeremy est prévenu (une seule fois par jeton de vérification).
+    if (p.statut === "attente" && p.jeton && type !== "kbis" && ["certif", "assurance"].every((k) => toutes.some((x: any) => x.type === k))) {
+      await envoyer("juryjeremy@gmail.com", `📎 Pièces reçues : ${p.nom || p.email} (${p.certif || "?"})`, mail({ apercu: "Les justificatifs sont arrivés.", titre: "Pièces reçues", corps: par(`${esc(p.nom || p.email)} a déposé son attestation de certification et son attestation d'assurance.`) + bouton("Voir les pièces et valider", lienPieces(p)) }));
+    }
+    return out({ ok: true, pieces: toutes.map((x: any) => ({ type: x.type, nom: x.nom, recu: x.recu })) });
+  }
+  if (b.a === "supprimer") {
+    const ps = await piecesDe(p.id);
+    if (ps.length) await sb.storage.from("dl-pieces").remove(ps.map((x: any) => x.chemin));
+    await sb.from("dl_pros").delete().eq("id", p.id); return out({ ok: true });
+  }
   return out({ error: "action" }, 400);
 });
