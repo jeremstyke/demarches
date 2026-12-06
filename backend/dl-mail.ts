@@ -87,7 +87,7 @@ export function mailJeremyDevis(d: any, nbPros: number) {
 }
 export function mailJeremyPro(pro: any, valider: string, refuser: string, annuaire: string) {
   return mail({ apercu: `${pro.nom}, certification ${pro.certif}`, titre: "Diagnostiqueur à valider",
-    corps: p("Un diagnostiqueur attend sa validation :") + fiche([["Nom", pro.nom], ["Entreprise", pro.entreprise], ["E-mail", pro.email], ["Téléphone", pro.tel], ["Certification", pro.certif], ["SIRET", pro.siret || "non indiqué"], ["Zone", pro.zone], ["Pièces déposées", String(pro.nbPieces ?? 0) + " (attestation de certification et assurance demandées)"]]) +
+    corps: p("Un diagnostiqueur attend sa validation :") + fiche([["Nom", pro.nom], ["Entreprise", pro.entreprise], ["E-mail", pro.email], ["Téléphone", pro.tel], ["Certification", pro.certif], ["SIRET", pro.siret || "non indiqué"], ["Code partenaire", pro.code_partenaire || "aucun"], ["Zone", pro.zone], ["Pièces déposées", String(pro.nbPieces ?? 0) + " (attestation de certification et assurance demandées)"]]) +
       (pro.pieces ? p(`<a href="${esc(pro.pieces)}" style="color:${VERT}">Voir ses pièces justificatives</a> (vous recevrez aussi un e-mail quand les 2 pièces obligatoires seront arrivées).`) : "") +
       p(`Vérifiez son nom ou son numéro dans <a href="${esc(annuaire)}" style="color:${VERT}">l'annuaire officiel des diagnostiqueurs</a>, puis :`) +
       `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td>${bouton("Valider", valider)}</td><td style="padding-left:12px">${bouton("Refuser", refuser, "#B3261E")}</td></tr></table>` });

@@ -53,7 +53,7 @@ async function piecesDe(id: number) {
 }
 const lienPieces = (p: any) => `${SELF}?a=pieces&id=${p.id}&j=${p.jeton}`;
 const couvre = (p: any, d: any) => (p.deps || []).includes(d.dep) || (p.lat != null && d.lat != null && km(p.lat, p.lon, d.lat, d.lon) <= (p.rayon || 30));
-const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits, visible: !!p.visible, siret: p.siret || "" });
+const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits, visible: !!p.visible, siret: p.siret || "", code_partenaire: p.code_partenaire || "" });
 
 // Paiement Gumroad d'un pack de crédits (6 déc 2026 : Pack 5 contacts, 49 € HT). Le ping arrive par le relais gumroad-ping
 // avec la clé dl_ping_key (tm_cfg). Le site ajoute ?pro=<id> au lien Gumroad ; sinon on retrouve le pro par l'e-mail d'achat.
@@ -242,14 +242,22 @@ Deno.serve(async (req) => {
       if (b.charte !== true) return out({ error: "charte" }, 400);
       maj.charte_le = new Date().toISOString(); maj.charte_version = CHARTE;
     }
+    // Code partenaire (6 déc 2026) : un centre de formation ou un partenaire donne un code à ses stagiaires ; une seule fois par compte, contacts offerts en plus.
+    let codeEtat = "";
+    const codeSaisi = t(b.code, 30).toUpperCase().replace(/\s+/g, "");
+    if (codeSaisi && !p.code_partenaire) {
+      const { data: cp } = await sb.from("dl_partenaires").select("code,bonus,actif").eq("code", codeSaisi).maybeSingle();
+      if (cp && cp.actif) { maj.code_partenaire = cp.code; maj.credits = (p.credits || 0) + (cp.bonus || 0); codeEtat = "ok"; }
+      else codeEtat = "invalide";
+    }
     const aVerifier = maj.nom && maj.certif && p.statut !== "valide" && (p.statut !== "attente" || p.certif !== maj.certif);
     const extra: any = aVerifier ? { statut: "attente", jeton: hasard(16) } : {};
     await sb.from("dl_pros").update({ ...maj, ...extra }).eq("id", p.id);
     if (aVerifier) {
       const lien = (x: string) => `${SELF}?a=${x}&id=${p.id}&j=${extra.jeton}`;
-      await envoyer("juryjeremy@gmail.com", `🧰 Diagnostiqueur à valider : ${maj.nom} (${maj.certif})`, mailJeremyPro({ ...maj, email: p.email, pieces: lienPieces({ ...p, ...extra }), nbPieces: (await piecesDe(p.id)).length, zone: (maj.ville || p.ville || "") + " + " + maj.rayon + " km" + (maj.deps.length ? ", départements " + maj.deps.join(", ") : "") }, lien("valider"), lien("refuser"), ANNUAIRE));
+      await envoyer("juryjeremy@gmail.com", `🧰 Diagnostiqueur à valider : ${maj.nom} (${maj.certif})`, mailJeremyPro({ ...maj, email: p.email, code_partenaire: maj.code_partenaire || p.code_partenaire || "", pieces: lienPieces({ ...p, ...extra }), nbPieces: (await piecesDe(p.id)).length, zone: (maj.ville || p.ville || "") + " + " + maj.rayon + " km" + (maj.deps.length ? ", départements " + maj.deps.join(", ") : "") }, lien("valider"), lien("refuser"), ANNUAIRE));
     }
-    return out({ ok: true, pro: publicPro({ ...p, ...maj, ...extra }) });
+    return out({ ok: true, code: codeEtat, pro: publicPro({ ...p, ...maj, ...extra }) });
   }
   if (b.a === "debloquer") {
     const id = Number(b.id) || 0;
