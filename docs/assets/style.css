@@ -356,3 +356,7 @@ ul.actus.court{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 @media(max-width:719px){.cats ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cats a{padding:10px 6px;align-items:center;text-align:center}.cats small{display:none}.cats b{font-size:.78rem}}
 @media(min-width:720px){.home>.mdh-tool{display:none}}
 @media(max-width:719px){.home #organismes~.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.home #organismes~.grid .card{padding:10px}.home #organismes~.grid .card span{font-size:.75rem}.home .mdh-tool{margin:0 0 12px}}
+.som ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.som a{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font-size:.88rem;font-weight:600}
+.som a:hover{border-color:var(--brand)}
+@media(max-width:719px){.som~.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.som~.grid .card{padding:10px}.som~.grid .card b{font-size:.85rem}.som~.grid .card span{font-size:.75rem}}
