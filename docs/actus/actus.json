@@ -1,5 +1,26 @@
 [
  {
+  "slug": "chomage-conge-paternite-indisponible-france-travail",
+  "card_t": "Chômage et congé de paternité",
+  "card_s": "Plus besoin d'être disponible",
+  "date": "2026-12-06",
+  "cat": "Emploi"
+ },
+ {
+  "slug": "aide-carburant-grands-rouleurs-100-euros-avant-31-decembre",
+  "card_t": "Aide carburant de 100 €",
+  "card_s": "À demander avant le 31 décembre",
+  "date": "2026-12-06",
+  "cat": "Aides"
+ },
+ {
+  "slug": "application-carte-vitale-franceconnect",
+  "card_t": "Carte Vitale et FranceConnect",
+  "card_s": "Connexion avec l'appli",
+  "date": "2026-12-06",
+  "cat": "Santé"
+ },
+ {
   "slug": "avance-credits-impot-modifier-avant-10-decembre-2026",
   "card_t": "Avance de crédits d'impôt",
   "card_s": "À modifier avant le 10 décembre",
