@@ -42,3 +42,6 @@
     if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
   } catch (e) {}
 })();
+
+// Encarto : encarts sponsorisés dans les articles (https://jeremstyke.github.io/encarto/)
+(function(){try{var s=document.createElement('script');s.src='https://jeremstyke.github.io/encarto/e.js';s.async=true;document.head.appendChild(s);}catch(e){}})();
