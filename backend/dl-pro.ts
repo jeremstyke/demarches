@@ -143,6 +143,18 @@ Deno.serve(async (req) => {
       .filter((x: any) => x.nom).sort((x: any, y: any) => (x.km ?? 999) - (y.km ?? 999)).slice(0, 8);
     return out({ pros });
   }
+  // Formulaire « Devenir partenaire » (6 déc 2026, Jeremy veut que les partenaires le contactent eux-mêmes) : public, 3 envois par IP et par jour.
+  if (b.a === "partenaire") {
+    const TYPES: Record<string, string> = { formation: "Centre de formation", certification: "Organisme de certification", assurance: "Assureur", logiciel: "Éditeur de logiciel", materiel: "Matériel", federation: "Fédération ou syndicat", autre: "Autre" };
+    const d = { type: TYPES[t(b.type, 20)] ? t(b.type, 20) : "autre", organisme: t(b.organisme, 120), nom: t(b.nom, 80), email: t(b.email, 190).toLowerCase(), tel: t(b.tel, 25), site: t(b.site, 200), message: t(b.message, 2000) };
+    if (String(b.piege || "")) return out({ ok: true });
+    if (!d.organisme || !EMAIL.test(d.email) || d.message.length < 10) return out({ error: "champs" }, 400);
+    const { count } = await sb.from("dl_demandes_partenaires").select("id", { count: "exact", head: true }).eq("ip_h", ipH).gte("cree", new Date(Date.now() - 864e5).toISOString());
+    if ((count || 0) >= 3) return out({ error: "limite" }, 429);
+    await sb.from("dl_demandes_partenaires").insert({ ...d, ip_h: ipH });
+    await envoyer("juryjeremy@gmail.com", `🤝 Demande de partenariat : ${d.organisme} (${TYPES[d.type]})`, mail({ apercu: `${d.organisme} veut devenir partenaire.`, titre: "Demande de partenariat", corps: par("Une demande est arrivée depuis la page « Devenir partenaire » :") + `<table style="font:15px/1.6 Arial,sans-serif">${[["Type", TYPES[d.type]], ["Organisme", d.organisme], ["Nom", d.nom], ["E-mail", d.email], ["Téléphone", d.tel], ["Site", d.site]].map(([k, v]) => `<tr><td style="color:#56686D;padding-right:12px">${k}</td><td>${esc(v || "")}</td></tr>`).join("")}</table>` + par(esc(d.message).replace(/\n/g, "<br>")) + par("Réponds simplement à cette personne depuis ta boîte contact@diagnostic-logement.fr.") }));
+    return out({ ok: true });
+  }
   // Purge quotidienne (tâche pg_cron dl-pieces-purge) : justificatifs des inscriptions refusées depuis plus de 3 mois.
   if (b.a === "purge") {
     const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "dm_ia_key").maybeSingle();
