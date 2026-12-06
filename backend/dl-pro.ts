@@ -164,13 +164,13 @@ Deno.serve(async (req) => {
   if (b.a === "moi") {
     let demandes: any[] = [];
     if ((p.deps || []).length || p.lat != null) {
-      const { data: brut } = await sb.from("dl_demandes").select("id,cree,op,type,cp,ville,surface,annee,diags,delai,dep,lat,lon,nom,tel,email,message").neq("statut", "test").gte("cree", new Date(Date.now() - 60 * 864e5).toISOString()).order("cree", { ascending: false }).limit(1000);
+      const { data: brut } = await sb.from("dl_demandes").select("id,cree,op,type,cp,ville,surface,annee,diags,delai,dep,lat,lon,nom,tel,email,message,statut").not("statut", "in", "(test,annulee)").gte("cree", new Date(Date.now() - 60 * 864e5).toISOString()).order("cree", { ascending: false }).limit(1000);
       const data = (brut || []).filter((d) => couvre(p, d)).slice(0, 60);
       // 6 déc 2026 : les clients débloqués restent visibles même après 60 jours ou hors zone, pour le suivi.
       const { data: mesA } = await sb.from("dl_achats").select("demande_id").eq("pro_id", p.id).order("id", { ascending: false }).limit(300);
       const manquants = (mesA || []).map((a) => a.demande_id).filter((id) => !data.some((d) => d.id === id));
       if (manquants.length) {
-        const { data: anciens } = await sb.from("dl_demandes").select("id,cree,op,type,cp,ville,surface,annee,diags,delai,dep,lat,lon,nom,tel,email,message").in("id", manquants);
+        const { data: anciens } = await sb.from("dl_demandes").select("id,cree,op,type,cp,ville,surface,annee,diags,delai,dep,lat,lon,nom,tel,email,message,statut").in("id", manquants);
         data.push(...(anciens || []));
       }
       const ids = (data || []).map((d) => d.id);
@@ -180,7 +180,7 @@ Deno.serve(async (req) => {
         const mien = ach.find((a) => a.pro_id === p.id);
         const moi = !!mien;
         const dist = p.lat != null && d.lat != null ? Math.round(km(p.lat, p.lon, d.lat, d.lon)) : null;
-        const base = { id: d.id, dist, cree: d.cree, op: d.op, type: d.type, cp: d.cp, ville: d.ville, surface: d.surface, annee: d.annee, diags: d.diags, delai: d.delai, pris: ach.length, complet: !moi && ach.length >= MAX_PAR_DEMANDE, debloquee: moi };
+        const base = { id: d.id, dist, cree: d.cree, op: d.op, type: d.type, cp: d.cp, ville: d.ville, surface: d.surface, annee: d.annee, diags: d.diags, delai: d.delai, pris: ach.length, complet: !moi && ach.length >= MAX_PAR_DEMANDE, debloquee: moi, annulee: d.statut === "annulee" };
         return moi ? { ...base, nom: d.nom, tel: d.tel, email: d.email, message: d.message, suivi: mien.suivi, note: mien.note || "", suivi_le: mien.suivi_le, archive: !!mien.archive } : base;
       });
     }
@@ -218,7 +218,7 @@ Deno.serve(async (req) => {
     if (p.statut !== "valide") return out({ error: "attente" }, 403);
     if (!p.charte_le) return out({ error: "charte" }, 403);
     const { data: d } = await sb.from("dl_demandes").select("*").eq("id", id).maybeSingle();
-    if (!d || !couvre(p, d)) return out({ error: "demande" }, 404);
+    if (!d || !couvre(p, d) || d.statut === "annulee") return out({ error: "demande" }, 404);
     const { data: deja } = await sb.from("dl_achats").select("id").eq("pro_id", p.id).eq("demande_id", id).maybeSingle();
     if (!deja) {
       if (p.credits < 1) return out({ error: "credits" }, 402);

@@ -1,7 +1,7 @@
 // Diagnostic Logement (5 déc 2026, décision de Jeremy) : demandes de devis des particuliers et inscriptions des diagnostiqueurs.
 // Phase de lancement : chaque demande est enregistrée et envoyée par e-mail à Jeremy. La vente des demandes aux diagnostiqueurs viendra ensuite.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { mail, mailAlerte, mailClient, mailClientSansPro, mailJeremyDevis, fiche } from "./dl-mail.ts";
+import { mail, mailAlerte, mailClient, mailClientSansPro, mailJeremyDevis, fiche, esc, SITE } from "./dl-mail.ts";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGINS = ["https://jeremstyke.github.io", "https://diagnostic-logement.fr", "https://www.diagnostic-logement.fr", "http://localhost:8767"];
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
@@ -50,16 +50,41 @@ Deno.serve(async (req) => {
     let dep = d.cp.startsWith("20") ? (Number(d.cp) < 20200 ? "2A" : "2B") : d.cp.startsWith("97") ? d.cp.slice(0, 3) : d.cp.slice(0, 2);
     if (com) { dep = com.dep; d.ville = com.nom; }
     const geo = com ? { insee: t(b.insee, 5), lat: com.lat, lon: com.lon } : {};
-    const { error } = await sb.from("dl_demandes").insert({ ...d, dep, ...geo });
-    if (error) { console.log("insert", error.message); return out({ error: "base" }, 500); }
+    const jeton = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, "0")).join("");
+    const { data: cree, error } = await sb.from("dl_demandes").insert({ ...d, dep, ...geo, jeton }).select("id").single();
+    if (error || !cree) { console.log("insert", error?.message); return out({ error: "base" }, 500); }
     // Alerte aux diagnostiqueurs vérifiés dont la zone couvre la commune (rayon autour de leur ville, ou département entier), sans les coordonnées du client.
     const { data: tous } = await sb.from("dl_pros").select("email,deps,lat,lon,rayon").eq("statut", "valide").limit(1000);
     const pros = (tous || []).map((pr) => ({ ...pr, dist: com && pr.lat != null ? Math.round(km(com.lat, com.lon, pr.lat, pr.lon)) : null })).filter((pr) => (pr.dist != null && pr.dist <= (pr.rayon || 30)) || (pr.deps || []).includes(dep));
-    const dd = { ...d, dep };
+    const dd = { ...d, dep, annuler: `${SITE}/annuler-ma-demande/?id=${cree.id}&j=${jeton}` };
     for (const pr of pros) await envoyer(pr.email, pr.dist != null ? `Nouvelle demande à ${pr.dist} km : ${d.ville}` : `Nouvelle demande à ${d.ville} (${d.cp})`, mailAlerte(dd, pr.dist));
     await envoyer(d.email, pros.length ? "Votre demande de devis est bien envoyée" : "Votre demande de devis est bien reçue", pros.length ? mailClient(dd) : mailClientSansPro(dd));
     await envoyer("juryjeremy@gmail.com", `${pros.length ? "🏠" : "⚠️ SANS PRO"} Demande de devis : ${d.ville} (${d.cp}), ${d.type} ${d.surface} m²`, mailJeremyDevis(dd, pros.length));
     return out({ ok: true });
+  }
+  // Annulation par le client (6 déc 2026), depuis le lien de son e-mail de confirmation (page /annuler-ma-demande/).
+  // Les pros qui avaient débloqué le contact sont prévenus et recrédités, sauf si le client a trouvé son diagnostiqueur grâce au site
+  // ou si le pro a marqué le client « Gagné ».
+  if (b.a === "etat" || b.a === "annuler") {
+    const id = Number(b.id) || 0, j = t(b.j, 40);
+    const { data: dm } = await sb.from("dl_demandes").select("id,cree,type,surface,ville,cp,op,jeton,statut,annulee_le,nom").eq("id", id).maybeSingle();
+    if (!dm || !dm.jeton || dm.jeton !== j) return out({ error: "lien" }, 404);
+    const resume = { type: dm.type, surface: dm.surface, ville: dm.ville, cp: dm.cp, op: dm.op, cree: dm.cree, annulee: !!dm.annulee_le };
+    if (b.a === "etat" || dm.annulee_le) return out({ ok: true, demande: resume });
+    const MOTIFS = ["trouve_site", "trouve_ailleurs", "abandon", "erreur", "autre"];
+    const motif = MOTIFS.includes(t(b.motif, 20)) ? t(b.motif, 20) : "autre";
+    await sb.from("dl_demandes").update({ statut: "annulee", annulee_le: new Date().toISOString(), motif }).eq("id", id);
+    const { data: achats } = await sb.from("dl_achats").select("id,pro_id,suivi").eq("demande_id", id);
+    for (const a of achats || []) {
+      const { data: pr } = await sb.from("dl_pros").select("id,email,credits").eq("id", a.pro_id).maybeSingle();
+      if (!pr) continue;
+      const rend = motif !== "trouve_site" && a.suivi !== "gagne";
+      if (rend) await sb.from("dl_pros").update({ credits: (pr.credits || 0) + 1 }).eq("id", pr.id);
+      await envoyer(pr.email, `Demande annulée par le client : ${dm.ville}`, mail({ apercu: "Le client a annulé sa demande", titre: "Demande annulée par le client",
+        corps: fiche([["Logement", `${dm.type} de ${dm.surface} m²`], ["Commune", `${dm.ville} (${dm.cp})`]]) + `<p style="margin:0 0 14px">${esc(dm.nom)} a annulé sa demande de devis${motif === "trouve_site" ? " : il a trouvé son diagnostiqueur grâce au site." : "."} ${rend ? "<b>Le contact vous est rendu</b> : il est de nouveau disponible dans votre solde." : ""}</p>` }));
+    }
+    await envoyer("juryjeremy@gmail.com", `↩️ Demande annulée par le client : ${dm.ville}`, mail({ apercu: "Demande annulée", titre: "Demande annulée par le client", corps: `<p style="margin:0 0 14px">Demande n°${id} (${esc(dm.ville)}), motif : ${motif}. ${(achats || []).length} pro(s) prévenu(s).</p>` }));
+    return out({ ok: true, demande: { ...resume, annulee: true } });
   }
   if (b.a === "pro") {
     const d = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), email: t(b.email, 160), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), zone: t(b.zone, 200), ip_h: ipH };

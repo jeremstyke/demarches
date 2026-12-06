@@ -70,7 +70,7 @@ export function mailClientSansPro(d: any) {
       fiche([["Logement", `${lib(d.type)} de ${d.surface} m²`], ["Commune", `${d.ville} (${d.cp})`], ["Projet", lib(d.op)], ["Diagnostics", (d.diags || []).map(lib).join(", ") || "Non précisé"], ["Délai", lib(d.delai)]]) +
       p(`<b>La suite :</b> le service vient d'ouvrir et aucun diagnostiqueur vérifié n'est encore inscrit tout près de ${esc(d.ville)}. Nous contactons dès maintenant des diagnostiqueurs certifiés de votre secteur. Dès que l'un d'eux est vérifié, il vous appelle ou vous écrit avec son devis, en général sous 48 heures.`) +
       encadre(`Votre demande est urgente ? Vous pouvez aussi chercher un diagnostiqueur certifié dans <a href="https://diagnostiqueurs.din.developpement-durable.gouv.fr/" style="color:inherit">l'annuaire officiel du ministère</a>, en indiquant votre commune.`) +
-      bouton("Vérifier mes diagnostics", `${SITE}/validite-diagnostics/`),
+      bouton("Vérifier mes diagnostics", `${SITE}/validite-diagnostics/`) + (d.annuler ? p(`Vous avez trouvé un diagnostiqueur ou changé d'avis ? <a href="${d.annuler}" style="color:inherit">Annuler ma demande</a>`) : ""),
     pied: "Vous avez reçu cet e-mail suite à votre demande de devis. Pour faire supprimer vos données, répondez à ce message." });
 }
 export function mailClient(d: any) {
@@ -78,7 +78,7 @@ export function mailClient(d: any) {
     corps: p(`Bonjour ${esc(d.nom)},`) + p("Merci pour votre demande. Voici ce que nous avons transmis :") +
       fiche([["Logement", `${lib(d.type)} de ${d.surface} m²`], ["Commune", `${d.ville} (${d.cp})`], ["Projet", lib(d.op)], ["Diagnostics", (d.diags || []).map(lib).join(", ") || "Non précisé"], ["Délai", lib(d.delai)]]) +
       p("<b>La suite :</b> jusqu'à 3 diagnostiqueurs certifiés de votre secteur vont vous appeler ou vous écrire avec leur devis, en général sous 48 heures. Chacun a été vérifié dans l'annuaire officiel des diagnostiqueurs certifiés. Vous restez libre de choisir, sans engagement.") +
-      encadre("En attendant, vérifiez si certains de vos diagnostics sont encore valables : inutile de payer deux fois.") + bouton("Vérifier mes diagnostics", `${SITE}/validite-diagnostics/`),
+      encadre("En attendant, vérifiez si certains de vos diagnostics sont encore valables : inutile de payer deux fois.") + bouton("Vérifier mes diagnostics", `${SITE}/validite-diagnostics/`) + (d.annuler ? p(`Vous avez trouvé un diagnostiqueur ou changé d'avis ? <a href="${d.annuler}" style="color:inherit">Annuler ma demande</a>`) : ""),
     pied: "Vous avez reçu cet e-mail suite à votre demande de devis. Pour faire supprimer vos données, répondez à ce message." });
 }
 export function mailJeremyDevis(d: any, nbPros: number) {
