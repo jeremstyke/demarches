@@ -11,7 +11,7 @@ const ESPACE = "https://diagnostic-logement.fr/espace-pro/";
 const SELF = "https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dl-pro";
 const ANNUAIRE = "https://diagnostiqueurs.din.developpement-durable.gouv.fr/";
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
-const SUIVIS = ["a_appeler", "appele", "attente", "relance", "devis", "gagne", "perdu", "non_valable"];
+const SUIVIS = ["a_appeler", "appele", "attente", "relance", "devis", "gagne", "perdu", "sans_reponse", "non_valable"];
 const MAX_PAR_DEMANDE = 3;
 // Charte des diagnostiqueurs (5 déc 2026, Jeremy) : obligatoire avant l'inscription ; date et version enregistrées.
 const CHARTE = "1";
@@ -174,14 +174,14 @@ Deno.serve(async (req) => {
         data.push(...(anciens || []));
       }
       const ids = (data || []).map((d) => d.id);
-      const { data: achats } = ids.length ? await sb.from("dl_achats").select("pro_id,demande_id,suivi,note,suivi_le").in("demande_id", ids) : { data: [] };
+      const { data: achats } = ids.length ? await sb.from("dl_achats").select("pro_id,demande_id,suivi,note,suivi_le,archive").in("demande_id", ids) : { data: [] };
       demandes = (data || []).map((d) => {
         const ach = (achats || []).filter((a) => a.demande_id === d.id);
         const mien = ach.find((a) => a.pro_id === p.id);
         const moi = !!mien;
         const dist = p.lat != null && d.lat != null ? Math.round(km(p.lat, p.lon, d.lat, d.lon)) : null;
         const base = { id: d.id, dist, cree: d.cree, op: d.op, type: d.type, cp: d.cp, ville: d.ville, surface: d.surface, annee: d.annee, diags: d.diags, delai: d.delai, pris: ach.length, complet: !moi && ach.length >= MAX_PAR_DEMANDE, debloquee: moi };
-        return moi ? { ...base, nom: d.nom, tel: d.tel, email: d.email, message: d.message, suivi: mien.suivi, note: mien.note || "", suivi_le: mien.suivi_le } : base;
+        return moi ? { ...base, nom: d.nom, tel: d.tel, email: d.email, message: d.message, suivi: mien.suivi, note: mien.note || "", suivi_le: mien.suivi_le, archive: !!mien.archive } : base;
       });
     }
     // Pack de crédits : le bouton n'apparaît que si le lien est enregistré dans tm_cfg (dl_pack_url), c'est-à-dire une fois le produit publié.
@@ -242,6 +242,11 @@ Deno.serve(async (req) => {
       await envoyer("juryjeremy@gmail.com", `⚠️ Contact signalé non valable : ${p.nom || p.email}`, mail({ apercu: "Contact signalé", titre: "Contact signalé non valable", corps: par(`${esc(p.nom || "")} (${esc(p.email)}) signale la demande n°${id} comme non valable${recent ? "" : " (débloquée il y a plus de 7 jours)"}. Note : ${esc(t(b.note, 1000)) || "aucune"}.`) + par("Vérifie, puis demande à Claude de recréditer 1 contact si c'est justifié.") }));
     }
     return out({ ok: true });
+  }
+  // Archiver ou ressortir un client (6 déc 2026).
+  if (b.a === "archiver") {
+    const { error } = await sb.from("dl_achats").update({ archive: b.archive === true }).eq("pro_id", p.id).eq("demande_id", Number(b.id) || 0);
+    return error ? out({ error: "base" }, 500) : out({ ok: true });
   }
   if (b.a === "deconnexion") { await sb.from("dl_sessions").delete().eq("h", await sha("dls|" + t(b.s, 80))); return out({ ok: true }); }
   if (b.a === "supprimer") { await sb.from("dl_pros").delete().eq("id", p.id); return out({ ok: true }); }
