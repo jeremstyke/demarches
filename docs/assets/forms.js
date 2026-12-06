@@ -418,6 +418,56 @@
           place: v(o, 'ville', '[ville]') };
       }
     },
+    diagbail: {
+      name: 'demande-diagnostics-bailleur', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Adresse du logement loué (ou visité)', 'textarea'], ['proprio', 'Propriétaire ou agence : nom et adresse', 'textarea'],
+        ['manque', 'Documents qui vous manquent', 'textarea', null, 'Exemple : le DPE et le diagnostic électricité'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'proprio', '[propriétaire]\n[adresse]').split('\n'),
+          object: 'Objet : demande du dossier de diagnostic technique du logement',
+          body: ['Madame, Monsieur,',
+            'Je suis locataire (ou candidat à la location) du logement situé ' + v(o, 'adresse', '[adresse]').replace(/\n/g, ', ') + '.',
+            'L\'article 3-3 de la loi du 6 juillet 1989 prévoit qu\'un dossier de diagnostic technique est fourni par le bailleur et annexé au bail : diagnostic de performance énergétique, état des risques et, selon le logement, constat de risque d\'exposition au plomb, états de l\'installation intérieure d\'électricité et de gaz, et informations sur l\'amiante.',
+            'À ce jour, il me manque les documents suivants : ' + v(o, 'manque', '[documents manquants]') + '. Je vous remercie de bien vouloir me les transmettre dans les meilleurs délais, par courrier ou par e-mail.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: 'Pièce jointe : copie du bail, si vous l\'avez signé.' };
+      }
+    },
+    contestdpe: {
+      name: 'contestation-dpe', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adressep', 'Votre adresse', 'textarea'], ['diag', 'Diagnostiqueur : nom de l\'entreprise et adresse', 'textarea'],
+        ['logement', 'Adresse du logement concerné', 'textarea'], ['numero', 'Numéro du DPE (13 caractères, en haut du rapport)', 'text'], ['date', 'Date du DPE', 'date'],
+        ['classe', 'Classe indiquée sur le DPE', 'text', null, 'Exemple : F'],
+        ['erreurs', 'Les erreurs que vous avez constatées', 'textarea', null, 'Exemple : surface de 72 m² au lieu de 85 m², isolation des combles de 2019 non prise en compte, chaudière à condensation notée comme chaudière ancienne'],
+        ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adressep', '[adresse]').split('\n')), to: v(o, 'diag', '[diagnostiqueur]\n[adresse]').split('\n'),
+          object: 'Objet : contestation du DPE n° ' + v(o, 'numero', '[numéro]') + ' et demande de rectification',
+          body: ['Madame, Monsieur,',
+            'Vous avez réalisé le ' + (fdate(o.date) || '[date]') + ' le diagnostic de performance énergétique n° ' + v(o, 'numero', '[numéro]') + ' du logement situé ' + v(o, 'logement', '[adresse]').replace(/\n/g, ', ') + ', qui le classe en ' + v(o, 'classe', '[classe]') + '.',
+            'Ce diagnostic comporte selon moi les erreurs suivantes : ' + v(o, 'erreurs', '[erreurs constatées]'),
+            'Depuis le 1er juillet 2021, le DPE est opposable : ses résultats engagent la responsabilité de son auteur. Je vous demande donc de vérifier ces éléments et, si les erreurs sont confirmées, de réaliser sans frais un DPE rectifié et de le déposer auprès de l\'ADEME, dans un délai de 30 jours.',
+            'À défaut de réponse dans ce délai, je me réserve la possibilité de déclarer le sinistre à votre assureur de responsabilité civile professionnelle, de saisir votre organisme de certification et, si nécessaire, le conciliateur de justice.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: 'Pièces jointes : copie du DPE contesté et justificatifs des erreurs (plans, factures de travaux, photos).' };
+      }
+    },
+    loyerdpe: {
+      name: 'refus-augmentation-loyer-dpe', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Adresse du logement loué', 'textarea'], ['proprio', 'Propriétaire ou agence : nom et adresse', 'textarea'],
+        ['classe', 'Classe du DPE du logement (F ou G)', 'text', null, 'Exemple : G'], ['hausse', 'L\'augmentation demandée', 'text', null, 'Exemple : 18 euros par mois à partir du 1er janvier, annoncée par courrier du 2 décembre'],
+        ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'proprio', '[propriétaire]\n[adresse]').split('\n'),
+          object: 'Objet : contestation de l\'augmentation de loyer d\'un logement classé ' + v(o, 'classe', '[F ou G]'),
+          body: ['Madame, Monsieur,',
+            'Je suis locataire du logement situé ' + v(o, 'adresse', '[adresse]').replace(/\n/g, ', ') + '. Vous m\'avez informé d\'une augmentation de loyer : ' + v(o, 'hausse', '[augmentation demandée]') + '.',
+            'Or ce logement est classé ' + v(o, 'classe', '[F ou G]') + ' au diagnostic de performance énergétique. Depuis le 24 août 2022, en application de la loi Climat et résilience, le loyer d\'un logement classé F ou G ne peut plus être augmenté, ni lors de la révision annuelle, ni lors du renouvellement du bail, ni lors d\'une nouvelle location.',
+            'Je vous demande donc de renoncer à cette augmentation et, si des sommes ont déjà été versées à ce titre, de me les rembourser.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: 'Pièces jointes : copie du DPE du logement et du courrier annonçant l\'augmentation.' };
+      }
+    },
     travaux: {
       name: 'demande-travaux-proprietaire', letter: true,
       fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Adresse du logement loué', 'textarea'], ['proprio', 'Propriétaire ou agence : nom et adresse', 'textarea'],
@@ -566,6 +616,9 @@
     relance: ['Relance d\'un dossier administratif sans réponse', ''],
     recourscpam: ['Recours amiable contre une décision de la CPAM (Assurance Maladie)', 'Recours devant la commission de recours amiable de la CPAM, dans les deux mois qui suivent la notification de la décision.'],
     retractation: ['Exercice du droit de rétractation après un achat à distance', 'Article L221-18 du Code de la consommation : 14 jours pour se rétracter ; le vendeur rembourse dans les 14 jours, frais de livraison initiaux compris.'],
+    diagbail: ['Demande du dossier de diagnostic technique au propriétaire', 'Article 3-3 de la loi du 6 juillet 1989 : le dossier de diagnostic technique est fourni par le bailleur et annexé au bail.'],
+    contestdpe: ['Contestation d\'un DPE auprès du diagnostiqueur', 'Le DPE est opposable depuis le 1er juillet 2021 : le diagnostiqueur engage sa responsabilité et doit être assuré.'],
+    loyerdpe: ['Contestation d\'une hausse de loyer dans un logement classé F ou G', 'Loi Climat et résilience : pas d\'augmentation de loyer pour un logement classé F ou G depuis le 24 août 2022.'],
     travaux: ['Demande de réparations au propriétaire du logement loué', ''],
     echeancierloyer: ['Demande d\'échéancier au propriétaire pour un retard de loyer', ''],
     reclamation: ['Réclamation auprès du service clients d\'une entreprise', 'En cas d\'échec, le consommateur peut saisir gratuitement le médiateur de la consommation de l\'entreprise.'],
