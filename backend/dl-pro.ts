@@ -44,7 +44,7 @@ async function commune(insee: string) {
 function km(a: number, b: number, c: number, d: number) { const R = 6371, x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180; const h = Math.sin(x / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 const RAYONS = [10, 20, 30, 50, 80, 120];
 const couvre = (p: any, d: any) => (p.deps || []).includes(d.dep) || (p.lat != null && d.lat != null && km(p.lat, p.lon, d.lat, d.lon) <= (p.rayon || 30));
-const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits });
+const publicPro = (p: any) => ({ charte: !!p.charte_le, statut: p.statut, insee: p.insee || "", rayon: p.rayon || 30, email: p.email, nom: p.nom || "", entreprise: p.entreprise || "", tel: p.tel || "", certif: p.certif || "", ville: p.ville || "", deps: p.deps || [], diags: p.diags || [], credits: p.credits, visible: !!p.visible });
 
 // Paiement Gumroad d'un pack de crédits (6 déc 2026 : Pack 5 contacts, 49 € HT). Le ping arrive par le relais gumroad-ping
 // avec la clé dl_ping_key (tm_cfg). Le site ajoute ?pro=<id> au lien Gumroad ; sinon on retrouve le pro par l'e-mail d'achat.
@@ -114,6 +114,16 @@ Deno.serve(async (req) => {
   const ip = (req.headers.get("x-forwarded-for") || "?").split(",")[0].trim();
   const ipH = await sha("dl|" + ip);
 
+  // Encadré public des pages de villes (6 déc 2026, option C de Jeremy) : seuls les pros validés qui ont coché « Apparaître sur la page de ma ville ».
+  // Jamais d'e-mail ni de téléphone : le client passe par la demande de devis.
+  if (b.a === "pros_ville") {
+    const { data: c } = await sb.from("dl_communes").select("lat,lon,dep").ilike("nom", t(b.ville, 60)).eq("dep", t(b.dep, 3)).order("pop", { ascending: false }).limit(1).maybeSingle();
+    if (!c) return out({ pros: [] });
+    const { data: ps } = await sb.from("dl_pros").select("nom,entreprise,ville,deps,diags,lat,lon,rayon").eq("statut", "valide").eq("visible", true).limit(500);
+    const pros = (ps || []).filter((x: any) => couvre(x, c)).map((x: any) => ({ nom: x.entreprise || x.nom || "", ville: x.ville || "", diags: x.diags || [], km: x.lat != null ? Math.round(km(x.lat, x.lon, c.lat, c.lon)) : null }))
+      .filter((x: any) => x.nom).sort((x: any, y: any) => (x.km ?? 999) - (y.km ?? 999)).slice(0, 8);
+    return out({ pros });
+  }
   if (b.a === "apercu") {
     const { data: kc } = await sb.from("tm_cfg").select("v").eq("k", "dm_ia_key").maybeSingle();
     if (!kc?.v || String(b.k || "") !== kc.v) return out({ error: "interdit" }, 403);
@@ -198,7 +208,7 @@ Deno.serve(async (req) => {
     const com = await commune(t(b.insee, 5));
     const rayon = RAYONS.includes(Number(b.rayon)) ? Number(b.rayon) : 30;
     const geo = com ? { insee: t(b.insee, 5), lat: com.lat, lon: com.lon, ville: com.nom } : {};
-    const maj: any = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), deps: [...new Set(deps)].slice(0, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 12), rayon, ...geo };
+    const maj: any = { nom: t(b.nom, 80), entreprise: t(b.entreprise, 120), tel: t(b.tel, 25), certif: t(b.certif, 60), ville: t(b.ville, 80), deps: [...new Set(deps)].slice(0, 20), diags: (Array.isArray(b.diags) ? b.diags : []).map((x: unknown) => t(x, 20)).slice(0, 12), rayon, visible: b.visible === true, ...geo };
     if (!p.charte_le) {
       if (b.charte !== true) return out({ error: "charte" }, 400);
       maj.charte_le = new Date().toISOString(); maj.charte_version = CHARTE;
