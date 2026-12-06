@@ -11,6 +11,7 @@ const ESPACE = "https://diagnostic-logement.fr/espace-pro/";
 const SELF = "https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dl-pro";
 const ANNUAIRE = "https://diagnostiqueurs.din.developpement-durable.gouv.fr/";
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
+const SUIVIS = ["a_appeler", "appele", "attente", "relance", "devis", "gagne", "perdu", "non_valable"];
 const MAX_PAR_DEMANDE = 3;
 // Charte des diagnostiqueurs (5 déc 2026, Jeremy) : obligatoire avant l'inscription ; date et version enregistrées.
 const CHARTE = "1";
@@ -165,14 +166,22 @@ Deno.serve(async (req) => {
     if ((p.deps || []).length || p.lat != null) {
       const { data: brut } = await sb.from("dl_demandes").select("id,cree,op,type,cp,ville,surface,annee,diags,delai,dep,lat,lon,nom,tel,email,message").neq("statut", "test").gte("cree", new Date(Date.now() - 60 * 864e5).toISOString()).order("cree", { ascending: false }).limit(1000);
       const data = (brut || []).filter((d) => couvre(p, d)).slice(0, 60);
+      // 6 déc 2026 : les clients débloqués restent visibles même après 60 jours ou hors zone, pour le suivi.
+      const { data: mesA } = await sb.from("dl_achats").select("demande_id").eq("pro_id", p.id).order("id", { ascending: false }).limit(300);
+      const manquants = (mesA || []).map((a) => a.demande_id).filter((id) => !data.some((d) => d.id === id));
+      if (manquants.length) {
+        const { data: anciens } = await sb.from("dl_demandes").select("id,cree,op,type,cp,ville,surface,annee,diags,delai,dep,lat,lon,nom,tel,email,message").in("id", manquants);
+        data.push(...(anciens || []));
+      }
       const ids = (data || []).map((d) => d.id);
-      const { data: achats } = ids.length ? await sb.from("dl_achats").select("pro_id,demande_id").in("demande_id", ids) : { data: [] };
+      const { data: achats } = ids.length ? await sb.from("dl_achats").select("pro_id,demande_id,suivi,note,suivi_le").in("demande_id", ids) : { data: [] };
       demandes = (data || []).map((d) => {
         const ach = (achats || []).filter((a) => a.demande_id === d.id);
-        const moi = ach.some((a) => a.pro_id === p.id);
+        const mien = ach.find((a) => a.pro_id === p.id);
+        const moi = !!mien;
         const dist = p.lat != null && d.lat != null ? Math.round(km(p.lat, p.lon, d.lat, d.lon)) : null;
         const base = { id: d.id, dist, cree: d.cree, op: d.op, type: d.type, cp: d.cp, ville: d.ville, surface: d.surface, annee: d.annee, diags: d.diags, delai: d.delai, pris: ach.length, complet: !moi && ach.length >= MAX_PAR_DEMANDE, debloquee: moi };
-        return moi ? { ...base, nom: d.nom, tel: d.tel, email: d.email, message: d.message } : base;
+        return moi ? { ...base, nom: d.nom, tel: d.tel, email: d.email, message: d.message, suivi: mien.suivi, note: mien.note || "", suivi_le: mien.suivi_le } : base;
       });
     }
     // Pack de crédits : le bouton n'apparaît que si le lien est enregistré dans tm_cfg (dl_pack_url), c'est-à-dire une fois le produit publié.
@@ -220,6 +229,19 @@ Deno.serve(async (req) => {
       await sb.from("dl_pros").update({ credits: p.credits - 1 }).eq("id", p.id);
     }
     return out({ ok: true, credits: deja ? p.credits : p.credits - 1, contact: { nom: d.nom, tel: d.tel, email: d.email, message: d.message } });
+  }
+  // Suivi des clients débloqués (6 déc 2026) : statut et note privée du pro. « non_valable » prévient Jeremy (contact à recréditer après vérification).
+  if (b.a === "suivi") {
+    const id = Number(b.id) || 0, st = t(b.suivi, 20);
+    if (!SUIVIS.includes(st)) return out({ error: "suivi" }, 400);
+    const { data: a } = await sb.from("dl_achats").select("id,suivi,cree").eq("pro_id", p.id).eq("demande_id", id).maybeSingle();
+    if (!a) return out({ error: "demande" }, 404);
+    await sb.from("dl_achats").update({ suivi: st, note: t(b.note, 1000), suivi_le: new Date().toISOString() }).eq("id", a.id);
+    if (st === "non_valable" && a.suivi !== "non_valable") {
+      const recent = Date.now() - new Date(a.cree).getTime() < 7 * 864e5;
+      await envoyer("juryjeremy@gmail.com", `⚠️ Contact signalé non valable : ${p.nom || p.email}`, mail({ apercu: "Contact signalé", titre: "Contact signalé non valable", corps: par(`${esc(p.nom || "")} (${esc(p.email)}) signale la demande n°${id} comme non valable${recent ? "" : " (débloquée il y a plus de 7 jours)"}. Note : ${esc(t(b.note, 1000)) || "aucune"}.`) + par("Vérifie, puis demande à Claude de recréditer 1 contact si c'est justifié.") }));
+    }
+    return out({ ok: true });
   }
   if (b.a === "deconnexion") { await sb.from("dl_sessions").delete().eq("h", await sha("dls|" + t(b.s, 80))); return out({ ok: true }); }
   if (b.a === "supprimer") { await sb.from("dl_pros").delete().eq("id", p.id); return out({ ok: true }); }
