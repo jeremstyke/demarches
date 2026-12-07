@@ -1,7 +1,7 @@
 // PDF Démarches : rubrique « Questions sur vos démarches » (5 déc 2026, décision de Jeremy).
 // Un visiteur pose une question sans compte. L'IA (service Railway cvlibre-ai, route /question-ia) l'anonymise et y répond tout de suite.
 // Seule la question anonymisée est gardée. Si la personne accepte la publication et que l'IA la juge utile à d'autres,
-// Jeremy reçoit un e-mail avec un lien « Publier » ; la page statique est créée par la synchronisation du site (toutes les heures).
+// Publiée tout de suite (7 déc 2026), Jeremy reçoit un e-mail avec un lien « Retirer » ; la page statique est créée par la synchronisation du site (toutes les heures).
 // Les visiteurs peuvent ajouter leur expérience sous une question publiée : anonymisée, filtrée par l'IA, puis validée par Jeremy de la même façon.
 import { createClient } from "npm:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -156,13 +156,14 @@ Deno.serve(async (req) => {
     let slug = slugify(r.titre);
     const { count: pris } = await sb.from("dm_questions").select("id", { count: "exact", head: true }).eq("slug", slug);
     if (pris) slug = (slug + "-" + jeton().slice(0, 4));
-    const { data: row, error } = await sb.from("dm_questions").insert({ statut: publier ? "attente" : "privee", titre: r.titre, question: r.question, reponse: r.reponse, liens: r.liens || [], categorie: r.categorie || "autre", slug: publier ? slug : null, jeton: j, ip_h: ipH, email: publier && EMAIL.test(String(b.email || "")) ? String(b.email).trim().toLowerCase().slice(0, 254) : null }).select("id").single();
+    const { data: row, error } = await sb.from("dm_questions").insert({ statut: publier ? "publiee" : "privee", ...(publier ? { publie_le: new Date().toISOString(), reponse_le: new Date().toISOString() } : {}), titre: r.titre, question: r.question, reponse: r.reponse, liens: r.liens || [], categorie: r.categorie || "autre", slug: publier ? slug : null, jeton: j, ip_h: ipH, email: publier && EMAIL.test(String(b.email || "")) ? String(b.email).trim().toLowerCase().slice(0, 254) : null }).select("id").single();
     if (error) console.log("insert", error.message);
     if (publier && row) {
       const lien = (x: string) => `${SELF}?a=${x}&type=q&id=${row.id}&j=${j}`;
-      await mailJeremy(`❓ Question à valider : ${r.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><h2 style="font-size:18px">${esc(r.titre)}</h2><p><b>Question (anonymisée)</b><br>${esc(r.question).replace(/\n/g, "<br>")}</p><p><b>Réponse de l'IA</b><br>${esc(r.reponse).replace(/\n/g, "<br>")}</p><p>Liens : ${(r.liens || []).map(esc).join(", ") || "aucun"}</p><p><a href="${lien("publier")}" style="background:#17784A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700">Publier</a> &nbsp; <a href="${lien("refuser")}" style="color:#b42318">Refuser</a></p></div>`);
+      // 7 déc 2026 (Jeremy) : les questions des visiteurs sont publiées tout de suite ; l'e-mail sert à les retirer si besoin.
+      await mailJeremy(`❓ Nouvelle question publiée : ${r.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><h2 style="font-size:18px">${esc(r.titre)}</h2><p><b>Question (anonymisée)</b><br>${esc(r.question).replace(/\n/g, "<br>")}</p><p><b>Réponse de l'IA</b><br>${esc(r.reponse).replace(/\n/g, "<br>")}</p><p>Liens : ${(r.liens || []).map(esc).join(", ") || "aucun"}</p><p><a href="https://pdfdemarches.fr/questions/${slug}/" style="background:#17784A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700">Voir la question</a> &nbsp; <a href="${lien("refuser")}" style="color:#b42318">Retirer</a></p></div>`);
     }
-    return out({ id: row?.id || 0, titre: r.titre, question: r.question, reponse: r.reponse, liens: r.liens || [], publication: publier ? "attente" : (b.publier ? "non_publiable" : "privee") });
+    return out({ id: row?.id || 0, titre: r.titre, question: r.question, reponse: r.reponse, liens: r.liens || [], publication: publier ? "publiee" : (b.publier ? "non_publiable" : "privee") });
   }
 
   if (b.a === "moi_aussi") {
