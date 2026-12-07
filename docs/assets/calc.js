@@ -443,6 +443,56 @@
     go(); vu = false;
   };
 
+
+  /* ---------- Charges micro-entrepreneur (7 déc 2026) ---------- */
+  // Taux 2026 (Bpifrance Création, economie.gouv.fr) : cotisations, CFP, versement libératoire, abattement fiscal, plafond CA, seuil franchise TVA.
+  // ACRE : 50 % d'exonération pour une création avant le 1er juillet 2026, 25 % ensuite (décret 2026-69).
+  var ME = {
+    vente: { n: 'Vente de marchandises (BIC)', c: 12.3, f: 0.1, v: 1, a: 71, p: 203100, t: 85000, acre: [6.2, 9.3] },
+    com: { n: 'Prestations de services commerciales (BIC)', c: 21.2, f: 0.1, v: 1.7, a: 50, p: 83600, t: 37500, acre: [10.6, 15.9] },
+    art: { n: 'Prestations de services artisanales (BIC)', c: 21.2, f: 0.3, v: 1.7, a: 50, p: 83600, t: 37500, acre: [10.6, 15.9] },
+    bnc: { n: 'Activité libérale non réglementée (BNC)', c: 25.6, f: 0.2, v: 2.2, a: 34, p: 83600, t: 37500, acre: [12.8, 19.2] },
+    cipav: { n: 'Profession libérale réglementée (Cipav)', c: 23.2, f: 0.2, v: 2.2, a: 34, p: 83600, t: 37500, acre: [13.4, 17.4] }
+  };
+  C.micro = function (root) {
+    var act = select('c_act', Object.keys(ME).map(function (k) { return [k, ME[k].n]; }));
+    var ca = numInput('c_ca', 'Exemple : 3000');
+    var per = select('c_per', [['1', 'Par mois'], ['3', 'Par trimestre'], ['12', 'Par an']]);
+    var acre = select('c_acre', [['0', 'Non'], ['1', 'Oui, entreprise créée avant le 1er juillet 2026'], ['2', 'Oui, entreprise créée depuis le 1er juillet 2026']]);
+    var vl = select('c_vl', [['0', 'Non, impôt au barème'], ['1', 'Oui, versement libératoire']]);
+    var g = el('div', { class: 'fgrid' });
+    g.appendChild(field('Votre activité', act));
+    g.appendChild(field('Chiffre d\'affaires encaissé (hors taxes)', ca, 'Ce que vos clients vous ont réellement payé.'));
+    g.appendChild(field('Période', per));
+    g.appendChild(field('Vous bénéficiez de l\'ACRE ?', acre, 'Aide de début d\'activité, à demander à l\'URSSAF, valable jusqu\'à la fin du 3e trimestre civil après la création.'));
+    g.appendChild(field('Versement libératoire de l\'impôt', vl));
+    var out = el('div', { class: 'calc-res', 'aria-live': 'polite' });
+    root.innerHTML = ''; root.appendChild(g); root.appendChild(out);
+    var vu = true;
+    function pc(x) { return String(x).replace('.', ',') + ' %'; }
+    function go() {
+      var A = ME[act.value], X = parseFloat(String(ca.value).replace(',', '.').replace(/\s/g, '')) || 0, P = +per.value;
+      if (!X) { out.innerHTML = '<p>Indiquez votre chiffre d\'affaires pour voir vos charges et ce qu\'il vous reste.</p>'; return; }
+      var tc = acre.value === '0' ? A.c : A.acre[+acre.value - 1];
+      var cot = X * tc / 100, cfp = X * A.f / 100, imp = vl.value === '1' ? X * A.v / 100 : 0, tot = cot + cfp + imp, net = X - tot;
+      var lib = P === 1 ? 'par mois' : P === 3 ? 'par trimestre' : 'par an', an = X * 12 / P;
+      var h = '<p class="calc-big">Il vous reste <b>' + euros(net) + '</b> ' + lib + '</p>';
+      h += '<p>Sur ' + euros(X) + ' de chiffre d\'affaires, vous payez <b>' + euros(tot) + '</b> à l\'URSSAF :</p><ul>';
+      h += '<li>Cotisations sociales (' + pc(tc) + (acre.value !== '0' ? ', taux ACRE' : '') + ') : ' + euros(cot) + '</li>';
+      h += '<li>Formation professionnelle (' + pc(A.f) + ') : ' + euros(cfp) + '</li>';
+      if (imp) h += '<li>Impôt sur le revenu, versement libératoire (' + pc(A.v) + ') : ' + euros(imp) + '</li>';
+      h += '</ul>';
+      if (!imp) h += '<p>L\'impôt sur le revenu n\'est pas compris : il se calcule sur ' + (100 - A.a) + ' % de votre chiffre d\'affaires (abattement de ' + A.a + ' %), ajouté aux autres revenus de votre foyer.</p>';
+      if (an > A.p) h += '<p class="calc-alerte">Sur un an, cela fait ' + euros(an) + ' : au-dessus du plafond de la micro-entreprise (' + euros(A.p) + ' en 2026). Si vous le dépassez 2 années de suite, vous passez au régime réel.</p>';
+      else if (an > A.t) h += '<p class="calc-alerte">Sur un an, cela fait ' + euros(an) + ' : au-dessus du seuil de franchise de TVA (' + euros(A.t) + '). Vous devrez facturer la TVA.</p>';
+      h += '<p class="calc-note">Taux 2026 de l\'URSSAF pour la France métropolitaine. La taxe pour frais de chambre consulaire (artisans et commerçants, quelques centimes pour 100 €) et la CFE (à partir de la 2e année) ne sont pas comptées.</p>';
+      out.innerHTML = h;
+      if (!vu) { vu = true; hit('micro:fait'); }
+    }
+    [act, ca, per, acre, vl].forEach(function (i) { i.addEventListener('input', go); i.addEventListener('change', go); });
+    go(); vu = false;
+  };
+
   function boot() { Array.prototype.forEach.call(document.querySelectorAll('[data-calc]'), function (r) { var f = C[r.getAttribute('data-calc')]; if (f) { f(r); hit(r.getAttribute('data-calc') + ':vue'); } }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.PDFDemCalc = { addMonths: addMonths, ferie: ferie, paques: paques, iso: iso, diffYMD: diffYMD };
