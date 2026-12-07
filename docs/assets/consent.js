@@ -81,13 +81,13 @@
       try {
         if (abo || window.dmNoAds || !ref || !ref.parentNode) return null;
         // 7 déc 2026 (Jeremy : « les bannières sont trop proches ») : au moins 1,3 écran de texte entre deux bannières.
-        var y = function (el) { var r = el.getBoundingClientRect(); return r.top + (window.scrollY || 0) + (apres ? r.height : 0); }, ici = y(ref), ecart = Math.max(800, (window.innerHeight || 700) * 1.3);
+        var y = function (el) { var r = el.getBoundingClientRect(); return r.top + (window.scrollY || 0) + (apres ? r.height : 0); }, ici = y(ref), ecart = Math.max(1500, (window.innerHeight || 700) * 2.2);
         if (Array.prototype.some.call(document.querySelectorAll(".dm-pub"), function (x) { var r = x.getBoundingClientRect(); return Math.abs(r.top + (window.scrollY || 0) - ici) < ecart; })) return null;
         // 3 déc 2026 : pas de trou ni d'étiquette « Publicité » tant qu'aucune annonce n'est servie (site en attente de validation AdSense).
         if (!document.getElementById("dm-pub-css")) { var st = document.createElement("style"); st.id = "dm-pub-css"; st.textContent = ".dm-pub>p{display:none!important}.dm-pub:has(ins[data-ad-status=filled])>p{display:block!important}.dm-pub:has(ins[data-ad-status=unfilled]){display:none!important}"; document.head.appendChild(st); }
         var w = document.createElement("div"); w.className = "dm-pub";
         w.innerHTML = '<p style="margin:0 0 4px;font-size:12px;color:#4F5A6E;text-align:center">' + (EN ? 'Advertisement' : 'Publicité') + '</p>' + (article === "feed" ? '<ins class="adsbygoogle" style="display:block" data-ad-format="fluid" data-ad-layout-key="-gw-3+1f-3d+2z" data-ad-client="ca-pub-8638687738606649" data-ad-slot="9205236204"></ins>' : article === "multiplex" ? '<ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8638687738606649" data-ad-slot="9601269135"></ins>' : article ? '<ins class="adsbygoogle" style="display:block;text-align:center" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8638687738606649" data-ad-slot="3714517632"></ins>' : '<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8638687738606649" data-ad-slot="' + SLOT + '" data-ad-format="horizontal" data-full-width-responsive="true"></ins>');
-        w.style.cssText = "margin:24px 0;clear:both";
+        w.style.cssText = "margin:40px 0;clear:both";
         if (apres) ref.parentNode.insertBefore(w, ref.nextSibling); else ref.parentNode.insertBefore(w, ref);
         (window.adsbygoogle = window.adsbygoogle || []).push({});
         return w;
