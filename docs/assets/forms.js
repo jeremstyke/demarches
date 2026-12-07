@@ -672,7 +672,10 @@
     var btn = el('button', { type: 'button', class: 'go ia-go' }, 'Rédiger ' + W + ' avec l\'IA');
     var msg = el('p', { class: 'ia-m', role: 'status' });
     var chk = el('div', { class: 'ia-chk' }); chk.style.display = 'none';
-    box.appendChild(ta); box.appendChild(btn); box.appendChild(msg); box.appendChild(chk);
+    // 7 déc 2026 (Jeremy) : l'IA était vue mais jamais utilisée. Un exemple prêt à adapter en un clic.
+    var exB = null;
+    if (IA_EX[key]) { exB = el('button', { type: 'button', class: 'ia-ex', style: 'display:block;margin:6px 0 8px;font:inherit;font-size:.92rem;background:none;border:0;padding:0;color:#1f4fd8;text-decoration:underline;cursor:pointer' }, 'Partir de l\'exemple et l\'adapter'); exB.onclick = function () { ta.value = IA_EX[key].replace(/^Exemple\s*:\s*/i, '').replace(/^./, function (c) { return c.toUpperCase(); }); lsSet(SK, ta.value); ta.focus(); hit('exemple'); }; }
+    box.appendChild(ta); if (exB) box.appendChild(exB); box.appendChild(btn); box.appendChild(msg); box.appendChild(chk);
     // 29 nov 2026 : points à vérifier renvoyés par l'IA (crochets à compléter, délai, pièces à joindre).
     function showChk(l) { l = Array.isArray(l) ? l.filter(Boolean) : []; chk.style.display = l.length ? '' : 'none'; chk.innerHTML = l.length ? '<b>À vérifier avant d\'envoyer :</b><ul>' + l.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
     function hit(t) { try { window.dmHit && window.dmHit('pdf', 'courrier-ia:' + t + ':' + M.name); } catch (e) {} }
@@ -712,7 +715,8 @@
       }
     }
     function okText() { return ta.value.trim().length >= 20; }
-    iaCheck().then(function (j) { state(j); }); hit('vue');
+    iaCheck().then(function (j) { state(j); });
+    try { var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { hit('vue'); io.disconnect(); } }); setTimeout(function () { io.observe(box); }, 0); } catch (e) { hit('vue'); }
     var tape = false; ta.addEventListener('input', function () { if (!tape) { tape = true; hit('saisie'); } });
     btn.onclick = function () {
       if (!okText()) { msg.textContent = 'Racontez votre situation en quelques phrases.'; ta.focus(); return; }
@@ -750,9 +754,10 @@
     var go = el('button', { type: 'button', class: 'go' }, 'Créer le PDF');
     var out = el('div', { class: 'results' });
     root.innerHTML = '';
-    root.appendChild(form);
     var iaB = iaBlock(key, M, vals, function (obj, paras) { if (key === 'honneur') { var fo = root.querySelector('#f_objet'); fo.value = paras.join('\n'); vals.objet = fo.value; lsSet('dm_form_' + key, vals); iaUsed = true; preview(); fo.scrollIntoView({ block: 'center' }); return; } iaObj = obj || ''; iaEdit.value = paras.join('\n\n'); lsSet('dm_ia_txt_' + key, { o: iaObj, t: iaEdit.value }); if (!iaEdit.parentNode) iaB.appendChild(iaEdit); preview(); });
-    if (iaB) { root.appendChild(iaB); var st = key === 'honneur' ? null : lsGet('dm_ia_txt_' + key); if (st && st.t) { iaObj = st.o || ''; iaEdit.value = st.t; iaB.appendChild(iaEdit); } }
+    // 7 déc 2026 (Jeremy) : le bloc IA passe AVANT le formulaire (il était tout en bas, personne ne l'utilisait). Le formulaire reste juste en dessous pour les coordonnées.
+    if (iaB) { root.appendChild(iaB); var st = key === 'honneur' ? null : lsGet('dm_ia_txt_' + key); if (st && st.t) { iaObj = st.o || ''; iaEdit.value = st.t; iaB.appendChild(iaEdit); } root.appendChild(el('p', { class: 'pv-h', style: 'margin-top:18px' }, '<b>Vos coordonnées et celles du destinataire</b> (ou remplissez toute la lettre vous-même) :')); }
+    root.appendChild(form);
     root.appendChild(padW); root.appendChild(el('p', { class: 'pv-h' }, '<b>Aperçu</b>')); root.appendChild(pv); root.appendChild(go); root.appendChild(out);
     root.appendChild(el('p', { class: 'privacy' }, '🔒 Rien n\'est envoyé sur Internet : le document est créé sur votre appareil.'));
     function preview() {

@@ -330,6 +330,39 @@
     go(); vu = false;
   };
 
+  /* ---------- Indemnité de congés payés (7 déc 2026) ---------- */
+  // Code du travail L3141-24 (fiche service-public.fr F2258, mise à jour du 6 février 2026) : on compare la règle du 1/10e de la rémunération brute
+  // de la période de référence (en principe du 1er juin au 31 mai) et le maintien de salaire ; le montant le plus favorable est versé.
+  // Maintien estimé en jours ouvrables : salaire mensuel / 26 par jour (méthode simplifiée, le vrai calcul suit l'horaire réel du mois).
+  C.conges = function (root) {
+    var tot = numInput('c_tot', 'Exemple : 24000'), acq = numInput('c_acq', '30'), pris = numInput('c_pris', 'Exemple : 12'), men = numInput('c_men', 'Exemple : 2000');
+    acq.value = '30';
+    var g = el('div', { class: 'fgrid' });
+    g.appendChild(field('Salaire brut total de la période de référence', tot, 'En principe du 1er juin au 31 mai, primes liées au travail comprises (pas la prime de fin d\'année ni l\'intéressement).'));
+    g.appendChild(field('Jours de congés acquis sur cette période (jours ouvrables)', acq, '2,5 jours par mois travaillé, 30 jours au maximum pour une année complète.'));
+    g.appendChild(field('Jours de congés que vous prenez (jours ouvrables, du lundi au samedi)', pris));
+    g.appendChild(field('Salaire brut mensuel actuel', men, 'Pour la méthode du maintien de salaire.'));
+    var out = el('div', { class: 'calc-res', 'aria-live': 'polite' });
+    root.innerHTML = ''; root.appendChild(g); root.appendChild(out);
+    var vu = true;
+    function num(i) { var v = parseFloat(String(i.value).replace(',', '.').replace(/\s/g, '')); return v > 0 ? v : 0; }
+    function go() {
+      var T = num(tot), A = num(acq), P = num(pris), M = num(men);
+      if (!P) { out.innerHTML = '<p>Indiquez le nombre de jours de congés que vous prenez.</p>'; return; }
+      if (!T && !M) { out.innerHTML = '<p>Indiquez au moins votre salaire brut de la période de référence ou votre salaire mensuel.</p>'; return; }
+      if (A && P > A) { out.innerHTML = '<p>Vous ne pouvez pas prendre plus de jours que vous n\'en avez acquis (' + A + ').</p>'; return; }
+      var dix = T && A ? T / 10 * P / A : 0, mai = M ? M / 26 * P : 0, best = Math.max(dix, mai);
+      var h = '<p class="calc-big">Indemnité de congés payés : <b>' + euros(best) + '</b> brut</p>';
+      h += '<p>Pour ' + plur(P, 'jour') + ' de congé. ' + (dix && mai ? 'C\'est la méthode ' + (dix >= mai ? 'du 1/10e' : 'du maintien de salaire') + ' qui vous est la plus favorable : c\'est elle que l\'employeur doit appliquer.' : '') + '</p>';
+      h += '<ul>' + (dix ? '<li>Règle du 1/10e : ' + euros(T) + ' × 10 % × ' + P + '/' + A + ' jours = <b>' + euros(dix) + '</b></li>' : '') + (mai ? '<li>Maintien de salaire (estimation) : ' + euros(M) + ' / 26 × ' + P + ' jours = <b>' + euros(mai) + '</b></li>' : '') + '</ul>';
+      h += '<p class="calc-note">Estimation simplifiée. Le maintien de salaire se calcule en réalité sur l\'horaire du mois de vos congés, et votre convention collective peut être plus favorable. En cas de départ de l\'entreprise, l\'indemnité compensatrice des jours non pris se calcule de la même façon. Vérifiez votre fiche de paie et, en cas de doute, la fiche officielle sur service-public.fr.</p>';
+      out.innerHTML = h;
+      if (!vu) { vu = true; hit('conges:fait'); }
+    }
+    [tot, acq, pris, men].forEach(function (x) { x.addEventListener('input', go); x.addEventListener('change', go); });
+    go(); vu = false;
+  };
+
   /* ---------- Frais kilométriques (30 nov 2026) ---------- */
   // Barème fiscal pour les revenus 2025 (déclaration 2026), inchangé depuis 2024 ; +20 % pour les véhicules 100 % électriques (impots.gouv.fr, economie.gouv.fr).
   var BK = {

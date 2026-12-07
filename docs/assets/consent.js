@@ -254,11 +254,36 @@
     };
     // 2) Demande d'avis après chaque réussite (PDF téléchargé, lettre, modèle, courrier IA, scan, envoi, dossier, calcul...).
     // window.dmAvis garde sa limite : une fois tous les 60 jours par appareil.
-    var REUSSI = /^(cv:telecharge|lettre:telecharge|telecharge:|courrier-ia:(pdf|ok)|comprendre:ok|scan:pdf|envoi:cree|pack:fait|modele:|modifier:telecharge|sauvegarde:|calc:[^:]+:fait)/;
+    var REUSSI = /^(cv:telecharge|lettre:telecharge|telecharge:|courrier-ia:(pdf|ok)|comprendre:ok|scan:pdf|envoi:cree|pack:fait|modele:|modifier:telecharge|sauvegarde:)/; // pas les calculateurs : le résultat s'affiche pendant la saisie, une fenêtre gênerait
+    // 3) 7 déc 2026 (Jeremy) : faire revenir les gens. Après une réussite, si la demande d'avis a déjà été faite, on propose une fois par mois
+    // la lettre des démarches (2 e-mails par mois), dans une petite carte en bas d'écran qui ne bloque rien.
+    var revenir = function () {
+      if (EN2 || document.getElementById("dm-rev")) return;
+      try { if (localStorage.getItem("dm_nl_ok") || Date.now() - (+localStorage.getItem("dm_rev") || 0) < 30 * 864e5) return; localStorage.setItem("dm_rev", Date.now()); } catch (x) { return; }
+      setTimeout(function () {
+        if (document.querySelector("dialog[open]") || document.getElementById("dm-avis")) return; // pas deux fenêtres à la fois (le CV a déjà la sienne)
+        var d = document.createElement("div"); d.id = "dm-rev"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "La lettre des démarches");
+        d.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;margin:0 auto;max-width:440px;z-index:2147483000;background:#fff;color:#10204a;border-radius:16px;padding:16px;box-shadow:0 10px 40px rgba(16,32,74,.28);font-size:15px;line-height:1.4";
+        d.innerHTML = '<button type="button" aria-label="Fermer" data-r="x" style="position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;color:#4f5a6e;cursor:pointer;padding:6px">×</button>' +
+          '<p style="margin:0 0 4px;font-weight:700;font-size:16px">C\'est fait ✓ Une autre démarche bientôt ?</p><p style="margin:0 0 10px;color:#4f5a6e">Recevez <b>la lettre des démarches</b> : aides, dates à ne pas rater et astuces pour vos dossiers. 2 e-mails par mois au plus, désinscription en un clic.</p>' +
+          '<form style="display:flex;gap:8px;flex-wrap:wrap"><input type="email" required autocomplete="email" placeholder="Votre e-mail" aria-label="Votre e-mail" style="flex:1 1 180px;font:inherit;font-size:16px;padding:9px 10px;border:1px solid #c5ccd8;border-radius:10px"><button type="submit" style="font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:0;background:#17784A;color:#fff;cursor:pointer">Je m\'inscris</button></form><p data-r="m" style="margin:8px 0 0;font-size:14px"></p>';
+        document.body.appendChild(d);
+        try { window.dmHit && window.dmHit("lead", "revenir:vu"); } catch (x) {}
+        d.querySelector('[data-r="x"]').onclick = function () { d.remove(); };
+        d.querySelector("form").addEventListener("submit", function (e) {
+          e.preventDefault(); var i = d.querySelector("input"), m = d.querySelector('[data-r="m"]'); m.textContent = "Envoi...";
+          fetch("https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-pack", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "nl_inscrire", email: i.value, src: ("apres:" + location.pathname).slice(0, 60) }) })
+            .then(function (r) { return r.json(); }).then(function (j) {
+              m.textContent = j.deja ? "Vous êtes déjà inscrit, merci !" : j.ok ? "Presque fini : cliquez sur le lien reçu par e-mail pour confirmer." : j.raison === "email" ? "Cette adresse e-mail ne semble pas valide." : "Oups, réessayez dans un instant.";
+              if (j.ok || j.deja) { try { localStorage.setItem("dm_nl_ok", "1"); window.dmHit && window.dmHit("lead", "newsletter"); } catch (x) {} setTimeout(function () { d.remove(); }, 4000); }
+            }).catch(function () { m.textContent = "Pas de connexion, réessayez."; });
+        });
+      }, 2500);
+    };
     var brancher = function () {
       if (!window.dmHit || window.dmHit.__avis) return !!window.dmHit;
       var h = window.dmHit;
-      window.dmHit = function (kind, target) { var r = h.apply(this, arguments); try { if (kind === "pdf" && REUSSI.test(String(target || "")) && window.dmAvis) window.dmAvis(2500); } catch (x) {} return r; };
+      window.dmHit = function (kind, target) { var r = h.apply(this, arguments); try { if (kind === "pdf" && REUSSI.test(String(target || ""))) { var dejaAvis = 0; try { dejaAvis = +localStorage.getItem("dm_avis") || 0; } catch (x) {} if (window.dmAvis && Date.now() - dejaAvis >= 60 * 864e5) window.dmAvis(2500); else revenir(); } } catch (x) {} return r; };
       window.dmHit.__avis = true; return true;
     };
     var go = function () { try { poserBug(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
