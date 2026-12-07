@@ -96,6 +96,17 @@
     function pubs() {
       if (abo || window.dmNoAds) return;
       var p = location.pathname, m = document.querySelector("main") || document.body;
+      // 7 déc 2026 (Jeremy : « la première doit être plus vers le haut ») : la bannière du haut est posée en premier, les autres respectent l'écart.
+      var exclu = /^\/(compte|mes-documents)\//.test(p);
+      var outil = /^\/(creer-un-cv|lettre-de-motivation|scanner-un-document|comprendre-un-courrier|pack)\/$/.test(p) || /^\/modeles\/[^/]+\/$/.test(p);
+      // 2 déc 2026 (Jeremy) : « les pubs en bas ne sont pas vues ». La bannière Display passe juste après l'introduction
+      // (avant le premier titre de section, donc vue en début de lecture, sans passer devant l'outil).
+      // Dans les outils (CV, scanner...), les titres sont dans le formulaire : elle reste sous l'outil.
+      if (!exclu && p !== "/guides/") {
+        var h1s = Array.prototype.filter.call(m.querySelectorAll("h2"), function (x) { return !x.closest(".mdhero"); }), premier = h1s[0], cible = h1s[Math.max(1, Math.floor(h1s.length / 3))];
+        if (!outil && premier && h1s.length >= 2) window.dmAd(premier);
+        else if (outil && !/^\/modeles\//.test(p) && m.lastElementChild) window.dmAd(m.lastElementChild, true);
+      }
       // Guides : après le premier tiers du texte (avant le titre de section situé au tiers).
       if (/^\/guides\/[^/]+\/$/.test(p)) {
         var h = m.querySelectorAll("h2");
@@ -111,21 +122,11 @@
         if (cs.length > 8) { var w = window.dmAd(cs[5], true, "feed"); if (w) { w.style.gridColumn = "1 / -1"; w.style.margin = "4px 0"; } }
       }
       // 2 déc 2026 (Jeremy) : « en mettre un peu plus sur plus de pages ».
-      var exclu = /^\/(compte|mes-documents)\//.test(p);
       var guide = /^\/guides\/[^/]+\/$/.test(p);
       // Autres pages de contenu (organismes, calculateurs, outils avec explications...) : In-article au premier tiers.
-      var outil = /^\/(creer-un-cv|lettre-de-motivation|scanner-un-document|comprendre-un-courrier|pack)\/$/.test(p) || /^\/modeles\/[^/]+\/$/.test(p);
       if (!guide && !exclu && !outil && p !== "/guides/") {
         var h2 = Array.prototype.filter.call(m.querySelectorAll("h2"), function (x) { return !x.closest(".mdhero"); });
         if (h2.length >= 3) window.dmAd(h2[Math.max(1, Math.floor(h2.length / 3))], false, true);
-      }
-      // 2 déc 2026 (Jeremy) : « les pubs en bas ne sont pas vues ». La bannière Display passe juste après l'introduction
-      // (avant le premier titre de section, donc vue en début de lecture, sans passer devant l'outil).
-      // Dans les outils (CV, scanner...), les titres sont dans le formulaire : elle reste sous l'outil.
-      if (!exclu && p !== "/guides/") {
-        var h1s = Array.prototype.filter.call(m.querySelectorAll("h2"), function (x) { return !x.closest(".mdhero"); }), premier = h1s[0], cible = h1s[Math.max(1, Math.floor(h1s.length / 3))];
-        if (!outil && premier && premier !== cible && h1s.length >= 2) window.dmAd(premier);
-        else if (outil && !/^\/modeles\//.test(p) && m.lastElementChild) window.dmAd(m.lastElementChild, true);
       }
       // Modèles de lettres : sous le formulaire.
       if (/^\/modeles\/[^/]+\/$/.test(p)) {
