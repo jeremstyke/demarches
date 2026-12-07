@@ -16,7 +16,7 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - Scanner un document avec son téléphone (pdfdemarches.fr/scanner-un-document/) : gratuit, sans appli et sans inscription. Le site trouve les bords de la feuille, redresse la page, lui donne un rendu de scanner (document ou noir et blanc) et crée un PDF de plusieurs pages à la taille demandée (1, 2 ou 5 Mo). Tout se fait sur le téléphone : aucune photo n'est envoyée.
 - Envoyer des documents par lien sécurisé (pdfdemarches.fr/envoyer-des-documents/) : gratuit, sans inscription, jusqu'à 50 Mo par lien, supprimé au bout de 7 jours. Les fichiers sont chiffrés sur l'appareil de l'expéditeur (AES-GCM 256 bits) et la clé est dans le lien après le #, jamais envoyée au serveur : le site ne peut pas lire les documents. Pratique pour transmettre un dossier à une assistante sociale, un notaire, une agence ou un proche.
 - Chiffrement du compte : les documents sauvegardés (fichiers, lettres, explications IA) sont chiffrés sur l'appareil de l'utilisateur (AES-GCM 256 bits, clé dérivée par PBKDF2 de sa clé secrète de 25 caractères) avant tout envoi. Le serveur ne reçoit et ne stocke que des données chiffrées : ni l'éditeur du site ni l'hébergeur ne peuvent les lire (chiffrement de bout en bout, à connaissance nulle). La clé secrète n'est jamais envoyée ; si elle est perdue, les documents sauvegardés ne peuvent pas être récupérés. Hébergement des données chiffrées dans l'Union européenne (Paris).
-- Éditeur : Jérémy Dacier-Jury, qui publie aussi CVLibre (cvlibre.com).
+- Éditeur : Jérémy Dacier-Jury, qui publie aussi Qui offre à qui (qui-offre-a-qui.fr).
 
 ## Outils
 - [Outils PDF (compresser, photo en PDF, fusionner, réduire une photo, HEIC, séparer)](https://pdfdemarches.fr/)
@@ -204,7 +204,5 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Understand a French letter](https://pdfdemarches.fr/en/understand-a-letter/): l'IA explique un courrier français en anglais et rédige la réponse en français.
 - [Prepare my file](https://pdfdemarches.fr/en/prepare-my-file/), [Send documents](https://pdfdemarches.fr/en/send-documents/), [Scan a document](https://pdfdemarches.fr/en/scan-a-document/), [Compress a photo](https://pdfdemarches.fr/en/compress-photo/), [HEIC to JPG](https://pdfdemarches.fr/en/heic-to-jpg/).
 
-## Sites du même éditeur
-- [CVLibre](https://cvlibre.com/): créateur de CV et de lettres de motivation gratuit, avec l'IA.
-- [Adresse temporaire](https://adresse-temporaire.fr/): adresse mail jetable gratuite.
-- [Hoplien](https://hoplien.fr/): raccourcisseur de liens gratuit.
+## Site du même éditeur
+- [Qui offre à qui](https://qui-offre-a-qui.fr/): tirage au sort de cadeaux gratuit et sans compte (Secret Santa, Père Noël secret).
