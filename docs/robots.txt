@@ -1,5 +1,36 @@
 User-agent: *
 Allow: /
 
+# 7 déc 2026 : les moteurs et assistants IA sont les bienvenus (pour être cité dans leurs réponses).
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: MistralAI-User
+Allow: /
+
 Sitemap: https://pdfdemarches.fr/sitemap.xml
 Sitemap: https://pdfdemarches.fr/sitemap-news.xml
