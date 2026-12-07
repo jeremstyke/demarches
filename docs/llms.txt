@@ -133,6 +133,7 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Quelles pièces fournir pour un dossier MDPH ?](https://pdfdemarches.fr/guides/pieces-dossier-mdph/): Formulaire Cerfa 15692, certificat médical de moins d'un an, pièce d'identité, justificatif de domicile : les pièces d'un dossier MDPH et comment les envoyer.
 - [Prime de Noël 2026 : date, montant et qui y a droit](https://pdfdemarches.fr/guides/prime-de-noel/): Prime de Noël 2026 : versée à partir du 15 décembre par la CAF, la MSA et France Travail. Montants selon le foyer (152,45 € seul), conditions, aucune démarche.
 - [Qualités à mettre sur un CV : la liste et comment les prouver](https://pdfdemarches.fr/guides/qualites-cv/): Les qualités professionnelles les plus recherchées, comment choisir les bonnes pour votre métier et surtout comment les prouver sur votre CV.
+- [Reconnaissance anticipée d'un enfant : comment faire](https://pdfdemarches.fr/guides/reconnaissance-anticipee-enfant/): Parents non mariés : où et quand reconnaître votre enfant avant la naissance, pièces à fournir, effet sur le nom de famille et l'autorité parentale.
 - [Recto et verso de sa carte d'identité dans un seul PDF](https://pdfdemarches.fr/guides/recto-verso-carte-identite-pdf/): La CAF ou l'ANTS demandent le recto et le verso de votre carte d'identité dans un seul fichier ? Réunissez les deux photos en un PDF, gratuitement.
 - [Résilier CV Express : identifier le bon site et arrêter le paiement](https://pdfdemarches.fr/guides/resilier-abonnement-cv-express/): Résilier CV Express : cvexpress.fr, cv-express.fr, ancien Express CV, quel site vous a fait payer, comment annuler depuis votre espace et qui contacter.
 - [Résilier LiveCareer : annuler l'abonnement et arrêter le prélèvement](https://pdfdemarches.fr/guides/resilier-abonnement-livecareer/): Résilier LiveCareer : où annuler dans Paramètres, le numéro et l'e-mail du service client, le prélèvement de 26,85 € et le remboursement sous 14 jours.
@@ -154,11 +155,14 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Vous pouvez vous connecter à FranceConnect avec l'appli carte Vitale](https://pdfdemarches.fr/actus/application-carte-vitale-franceconnect/): Depuis le 23 novembre 2026, l'application carte Vitale sert d'identifiant FranceConnect pour vos démarches en ligne. Comment l'utiliser, étape par étape.
 - [Avance de crédits d'impôt : vous avez jusqu'au 10 décembre pour la modifier](https://pdfdemarches.fr/actus/avance-credits-impot-modifier-avant-10-decembre-2026/): L'avance de 60 % de vos crédits d'impôt arrive mi-janvier 2027. Si vos dépenses ont baissé, réduisez-la ou annulez-la avant le 10 décembre.
 - [Chômage et congé de paternité : vous n'êtes plus tenu d'être disponible](https://pdfdemarches.fr/actus/chomage-conge-paternite-indisponible-france-travail/): Depuis le 28 novembre 2026, un chômeur en congé de paternité, d'adoption ou de naissance n'est plus tenu d'être disponible. À signaler à France Travail.
+- [Encadrement des loyers prolongé jusqu'en 2028 : plus de temps pour contester](https://pdfdemarches.fr/actus/encadrement-loyers-prolonge-2028-delais-contestation/): L'encadrement des loyers est prolongé jusqu'au 24 novembre 2028. Les locataires ont désormais 1 an après la signature du bail pour contester leur loyer.
 - [Fin du cumul AAH et ASS au 1er janvier 2027 : qui est concerné et que faire](https://pdfdemarches.fr/actus/fin-cumul-aah-ass-1er-janvier-2027/): Au 1er janvier 2027, les derniers allocataires qui cumulaient l'AAH et l'ASS perdent l'ASS. L'AAH est maintenue. Qui est concerné et les démarches à faire avant.
 - [France Travail : actualisation avant le 15 décembre, paiement de décembre le 4 janvier](https://pdfdemarches.fr/actus/france-travail-actualisation-15-decembre-paiement-4-janvier-2027/): Allocation de novembre : actualisation jusqu'au 15 décembre. Allocation de décembre : actualisation du 28 décembre au 15 janvier, versée dès le 4 janvier.
+- [Chèque ou TIP aux impôts bloqué à Rennes : pas de pénalité](https://pdfdemarches.fr/actus/impots-cheques-tip-rennes-traites-sans-penalite/): Après un mouvement social, le centre d'encaissement des impôts de Rennes a repris le 30 novembre. Les paiements en retard seront traités sans majoration.
 - [Paiement CAF : les aides de novembre versées dès le vendredi 4 décembre](https://pdfdemarches.fr/actus/paiement-caf-4-decembre-2026/): La CAF verse les aides de novembre le vendredi 4 décembre 2026, un jour plus tôt que d'habitude. Délai bancaire, prochain paiement, prime de Noël : ce qu'il faut savoir.
 - [Prime de Noël 2026 : la CAF confirme un versement à partir du 15 décembre](https://pdfdemarches.fr/actus/prime-de-noel-2026-versee-15-decembre/): La CAF confirme le versement de la prime de Noël 2026 à partir du mardi 15 décembre. Qui y a droit, montants selon la famille, versement en janvier pour certains.
 - [Taxe d'habitation sur une résidence secondaire : les dates limites de décembre 2026](https://pdfdemarches.fr/actus/taxe-habitation-residence-secondaire-paiement-decembre-2026/): Résidence secondaire ou logement vacant : la taxe d'habitation est à payer le 15 décembre, le 20 décembre en ligne, prélèvement à partir du 28 décembre.
+- [Virements bancaires bloqués à Noël et au Nouvel An : les dates](https://pdfdemarches.fr/actus/virements-bloques-noel-nouvel-an-2026/): Les virements entre deux banques ne seront pas traités du 25 au 27 décembre 2026 ni du 1er au 3 janvier 2027. Le virement instantané reste possible.
 
 ## Modèles de courriers et attestations (remplis en ligne, PDF gratuit)
 - [Attestation d'hébergement : modèle gratuit à remplir](https://pdfdemarches.fr/modeles/attestation-hebergement/): Modèle d'attestation d'hébergement à remplir en ligne : PDF gratuit, prêt à signer, avec la liste des justificatifs à joindre.
@@ -208,16 +212,3 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 
 ## Site du même éditeur
 - [Qui offre à qui](https://qui-offre-a-qui.fr/): tirage au sort de cadeaux gratuit et sans compte (Secret Santa, Père Noël secret).
-
-## Mutuelles et assurances
-- https://pdfdemarches.fr/mutuelle/
-- https://pdfdemarches.fr/mgen/
-- https://pdfdemarches.fr/harmonie-mutuelle/
-- https://pdfdemarches.fr/axa-mutuelle/
-- https://pdfdemarches.fr/macif-mutuelle/
-- https://pdfdemarches.fr/aesio/
-- https://pdfdemarches.fr/malakoff-humanis/
-- https://pdfdemarches.fr/groupama-mutuelle/
-- https://pdfdemarches.fr/matmut-mutuelle/
-- https://pdfdemarches.fr/ag2r-la-mondiale/
-- https://pdfdemarches.fr/assurance/

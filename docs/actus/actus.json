@@ -1,5 +1,26 @@
 [
  {
+  "slug": "virements-bloques-noel-nouvel-an-2026",
+  "card_t": "Virements bloqués pendant les fêtes",
+  "card_s": "25 au 27 décembre, 1er au 3 janvier",
+  "date": "2026-12-07",
+  "cat": "Banque"
+ },
+ {
+  "slug": "impots-cheques-tip-rennes-traites-sans-penalite",
+  "card_t": "Chèques des impôts bloqués à Rennes",
+  "card_s": "Traités d'ici fin 2026, sans majoration",
+  "date": "2026-12-07",
+  "cat": "Impôts"
+ },
+ {
+  "slug": "encadrement-loyers-prolonge-2028-delais-contestation",
+  "card_t": "Encadrement des loyers prolongé",
+  "card_s": "Jusqu'en 2028, 1 an pour contester",
+  "date": "2026-12-07",
+  "cat": "Logement"
+ },
+ {
   "slug": "chomage-conge-paternite-indisponible-france-travail",
   "card_t": "Chômage et congé de paternité",
   "card_s": "Plus besoin d'être disponible",
