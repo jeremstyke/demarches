@@ -39,7 +39,7 @@
       if (r.error) { st.textContent = ERR[r.error] || 'L’IA n’a pas pu répondre. Réessayez dans un instant.'; hit('question:erreur'); return; }
       st.textContent = '';
       if (r.hors_sujet) { res.innerHTML = '<div class="box">' + texteHtml(r.reponse) + '</div>'; res.hidden = false; return; }
-      var pub = r.publication === 'attente' ? '<p class="note">Merci : votre question, rendue anonyme, sera relue puis publiée pour aider d’autres personnes.</p>' : '';
+      var pub = (r.publication === 'publiee' || r.publication === 'attente') ? '<p class="note">Merci : votre question, rendue anonyme, est publiée pour aider d’autres personnes. Elle apparaîtra dans la liste des questions d’ici une heure.</p>' : '';
       var liens = (r.liens || []).length ? '<h3>Pour aller plus loin</h3><div class="grid">' + r.liens.map(function (u) { return '<a class="card" href="' + esc(u.replace('https://pdfdemarches.fr', '')) + '"><b>' + esc(nomLien(u)) + '</b></a>'; }).join('') + '</div>' : '';
       res.innerHTML = '<div class="content q-rep"><h2>' + esc(r.titre) + '</h2>' + texteHtml(r.reponse) + liens + '<p class="note">Réponse rédigée par l’IA à partir des sites officiels. Elle vous oriente mais ne remplace pas l’avis de l’organisme.</p>' + pub + '</div>';
       res.hidden = false;
