@@ -231,17 +231,18 @@
       if (document.getElementById("dm-bug")) return;
       var zone = document.querySelector("main") || document.body; if (!zone) return;
       var d = document.createElement("div"); d.id = "dm-bug";
-      d.style.cssText = "margin:26px auto 8px;max-width:760px;padding:12px 16px;border:1px dashed #c5ccd8;border-radius:14px;background:#fafbfc;font-size:15px;color:#3b4456";
-      d.innerHTML = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>' + (EN2 ? "Something not working on this page?" : "Quelque chose ne marche pas sur cette page ?") + '</span>' +
-        '<button type="button" data-b="ouvrir" style="font:inherit;font-weight:700;padding:7px 14px;border-radius:999px;border:1px solid #c5ccd8;background:#fff;color:#172033;cursor:pointer">🛠️ ' + (EN2 ? "Report a bug" : "Signaler un bug") + '</button></div>' +
-        '<p style="margin:10px 0 0"><a href="https://fr.trustpilot.com/review/pdfdemarches.fr" target="_blank" rel="noopener" style="color:#17784A;font-weight:600">' + (EN2 ? "★ It helped? Leave a review" : "★ Tout a marché ? Laissez un avis sur Trustpilot") + '</a></p>' +
+      d.style.cssText = "margin:26px auto 8px;max-width:760px;padding:14px 18px;border:1px solid #d9dfe8;border-radius:14px;background:#fafbfc;font-size:15px;color:#3b4456";
+      // 7 déc 2026 (soir) : un seul bloc « Besoin d'aide ? » en bas de page (question, agence, problème), au lieu de 3 encadrés empilés.
+      d.innerHTML = '<p style="margin:0 0 8px;font-weight:800;font-size:16px;color:#172033">' + (EN2 ? "Need help?" : "Besoin d'aide ?") + '</p><ul id="dm-aide-l" style="list-style:none;margin:0;padding:0;line-height:1.5"></ul>' +
+        '<p style="margin:6px 0 0"><button type="button" data-b="ouvrir" style="font:inherit;font-weight:600;padding:0;border:0;background:none;color:#172033;text-decoration:underline;cursor:pointer">🛠️ ' + (EN2 ? "Something not working on this page? Tell us" : "Un problème sur cette page ? Signalez-le") + '</button></p>' +
         '<div data-b="form" hidden style="margin-top:10px"><label style="display:block;font-weight:600;margin-bottom:4px" for="dm-bug-t">' + (EN2 ? "What happened? (optional)" : "Qu'est-ce qui s'est passé ? (facultatif)") + '</label>' +
         '<textarea id="dm-bug-t" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #c5ccd8;border-radius:10px" placeholder="' + (EN2 ? "e.g. the download button does nothing" : "Ex. : le bouton Télécharger ne fait rien") + '"></textarea>' +
         '<label style="display:block;font-weight:600;margin:8px 0 4px" for="dm-bug-m">' + (EN2 ? "Your e-mail, to be told when it is fixed (optional)" : "Votre e-mail pour être prévenu quand c'est réparé (facultatif)") + '</label>' +
         '<input id="dm-bug-m" type="email" autocomplete="email" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #c5ccd8;border-radius:10px">' +
         '<button type="button" data-b="envoyer" style="margin-top:10px;font:inherit;font-weight:700;padding:9px 18px;border-radius:999px;border:0;background:#172033;color:#fff;cursor:pointer">' + (EN2 ? "Send" : "Envoyer") + '</button></div>';
+      var zc = document.querySelector("main .content"); if (zc) zone = zc;
       var part = document.getElementById("dm-partage");
-      if (part && part.parentNode) part.parentNode.insertBefore(d, part.nextSibling); else zone.appendChild(d);
+      if (part && part.parentNode) part.parentNode.insertBefore(d, part); else zone.appendChild(d);
       d.addEventListener("click", function (e) {
         var b = e.target.closest && e.target.closest("[data-b]"); if (!b) return;
         var k = b.getAttribute("data-b");
@@ -249,7 +250,7 @@
         if (k === "envoyer") {
           b.disabled = true; b.textContent = EN2 ? "Sending..." : "Envoi...";
           fetch("https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-rappels", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "signaler", page: location.pathname, outil: "bouton-bug", erreur: "", message: d.querySelector("textarea").value, contact: d.querySelector("input").value }) })
-            .then(function () { d.innerHTML = EN2 ? "✓ Thank you! It has been reported, we are looking into it." : "✓ Merci ! C'est signalé, nous regardons au plus vite."; })
+            .then(function () { var fz = d.querySelector('[data-b="form"]'); fz.innerHTML = EN2 ? "✓ Thank you! It has been reported, we are looking into it." : "✓ Merci ! C'est signalé, nous regardons au plus vite."; })
             .catch(function () { b.disabled = false; b.textContent = EN2 ? "Send" : "Envoyer"; d.insertAdjacentHTML("beforeend", '<p style="margin:8px 0 0">' + (EN2 ? "Could not send. Write to contact@pdfdemarches.fr." : "L'envoi n'est pas parti. Écrivez à contact@pdfdemarches.fr.") + "</p>"); });
           try { window.dmHit && window.dmHit("partage", "bug:envoye"); } catch (x) {}
         }
@@ -290,30 +291,26 @@
       window.dmHit.__avis = true; return true;
     };
     // 4) 7 déc 2026 (Jeremy) : la rubrique Questions doit se voir partout (communauté).
+    var ligne = function (html, id) {
+      var l = document.getElementById("dm-aide-l"); if (!l || document.getElementById(id)) return;
+      var li = document.createElement("li"); li.id = id; li.style.margin = "0 0 6px"; li.innerHTML = html; l.appendChild(li);
+      li.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a"); if (a) { try { window.dmHit && window.dmHit("pdf", "aide:" + id + ":" + (a.getAttribute("href") || "")); } catch (x) {} } });
+    };
     var poserQuestion = function () {
       var P = location.pathname;
-      if (EN2 || document.getElementById("dm-q") || /^\/(questions|compte|mon-dossier|mes-documents|envoyer-des-documents|recuperer|r|newsletter|pack|en)(\/|$)/.test(P)) return;
-      var zone = document.querySelector("main .content") || document.querySelector("main"); if (!zone) return;
-      var d = document.createElement("div"); d.id = "dm-q";
-      d.style.cssText = "margin:26px 0 8px;padding:16px 18px;border-radius:16px;background:#eef6f1;border:1px solid #cfe5d8;color:#172033";
-      d.innerHTML = '<p style="margin:0 0 6px;font-weight:800;font-size:17px">Une question sur votre démarche ?</p><p style="margin:0 0 12px;color:#3b4456">Posez-la : l\'IA vous répond tout de suite à partir des sites officiels, et les membres partagent leur expérience. Gratuit, sans compte.</p><a href="/questions/#q-form" style="display:inline-block;background:#17784A;color:#fff;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px">Poser ma question</a> <a href="/questions/" style="margin-left:10px;color:#17784A;font-weight:600">Voir les questions</a>';
-      d.addEventListener("click", function (e) { if (e.target.closest("a")) { try { window.dmHit && window.dmHit("pdf", "question:encart:" + (e.target.getAttribute("href") || "")); } catch (x) {} } });
-      var part = document.getElementById("dm-partage");
-      if (part && part.parentNode) part.parentNode.insertBefore(d, part); else zone.appendChild(d);
+      if (EN2 || /^\/(questions|compte|mon-dossier|mes-documents|envoyer-des-documents|recuperer|r|newsletter|pack|en)(\/|$)/.test(P)) return;
+      ligne('💬 <a href="/questions/#q-form" style="font-weight:700;color:#17784A">Posez votre question</a> : l\'IA vous répond tout de suite, les membres partagent leur expérience.', "dm-q");
     };
     // 5) 7 déc 2026 : lien vers les avis et adresses des accueils, sur les pages et guides de chaque administration.
     var poserAvis = function () {
       var P = location.pathname, M = [[/^\/(caf\/|guides\/[^/]*caf)/, "avis-caf", "Votre Caf : adresse, horaires et avis"], [/^\/(ameli\/|guides\/[^/]*(ameli|cpam))/, "avis-cpam", "Votre CPAM : adresse, horaires et avis"], [/^\/(france-travail\/|guides\/[^/]*france-travail)/, "avis-france-travail", "Votre agence France Travail : adresse, horaires et avis"], [/^\/(impots\/|guides\/[^/]*impot)/, "avis-centre-impots", "Votre centre des impôts : adresse, horaires et avis"], [/^\/(ants\/|anef-titre-de-sejour\/|guides\/[^/]*(ants|prefecture|titre-de-sejour))/, "avis-prefecture", "Votre préfecture : adresse, horaires et avis"]];
-      if (EN2 || document.getElementById("dm-av")) return;
+      if (EN2) return;
       for (var i = 0; i < M.length; i++) if (M[i][0].test(P)) {
-        var zone = document.querySelector("main .content") || document.querySelector("main"); if (!zone) return;
-        var d = document.createElement("p"); d.id = "dm-av"; d.style.cssText = "margin:22px 0 0;padding:12px 16px;border-radius:14px;background:#fff8e6;border:1px solid #f0dca8";
-        d.innerHTML = '📍 <a href="/' + M[i][1] + '/" style="font-weight:700;color:#172033">' + M[i][2] + '</a> : trouvez votre accueil et lisez l\'expérience des autres usagers.';
-        var q = document.getElementById("dm-q"); if (q && q.parentNode) q.parentNode.insertBefore(d, q); else zone.appendChild(d);
+        ligne('📍 <a href="/' + M[i][1] + '/" style="font-weight:700;color:#172033">' + M[i][2] + '</a>', "dm-av");
         return;
       }
     };
-    var go = function () { try { poserQuestion(); } catch (x) {} try { poserAvis(); } catch (x) {} try { poserBug(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
+    var go = function () { try { poserBug(); } catch (x) {} try { poserAvis(); } catch (x) {} try { poserQuestion(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   } catch (e) {}
 })();

@@ -34,6 +34,14 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 - [Convertir HEIC en JPG](https://pdfdemarches.fr/heic-en-jpg/): Convertissez les photos HEIC de votre iPhone en JPG accepté partout, avec la taille de votre choix. Gratuit, sans installation, sans envoi.
 - [Compresser une photo ou une image](https://pdfdemarches.fr/compresser-photo/): Réduisez le poids d'une photo ou d'une image à la taille voulue (100 Ko, 200 Ko, 1 Mo...). JPG, PNG et HEIC acceptés. Gratuit, sans inscription, sans envoi.
 
+## Avis et infos pratiques des accueils
+Adresse, horaires et téléphone de chaque accueil (source : Annuaire de l'administration, DILA, licence ouverte) et avis des usagers membres sur l'accueil, le téléphone et les délais :
+- [Avis CAF, 468 accueils](https://pdfdemarches.fr/avis-caf/)
+- [Avis CPAM, 739 accueils](https://pdfdemarches.fr/avis-cpam/)
+- [Avis agences France Travail, 874 agences](https://pdfdemarches.fr/avis-france-travail/)
+- [Avis centres des impôts (SIP), 497 services](https://pdfdemarches.fr/avis-centre-impots/)
+- [Avis préfectures, 107 préfectures](https://pdfdemarches.fr/avis-prefecture/)
+
 ## Comprendre un courrier reçu
 - [Comprendre un courrier administratif](https://pdfdemarches.fr/comprendre-un-courrier/): gratuit (2 explications par jour et par appareil, sans limite avec le compte) : la personne colle le texte d'un courrier reçu (CAF, impôts, France Travail...) ou le prend en photo (jusqu'à 5 photos, ou un PDF) et l'IA explique ce qu'il veut dire, la date limite, quoi faire, et prépare la réponse.
 

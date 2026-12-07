@@ -360,3 +360,8 @@ ul.actus.court{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .som a{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font-size:.88rem;font-weight:600}
 .som a:hover{border-color:var(--brand)}
 @media(max-width:719px){.som~.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.som~.grid .card{padding:10px}.som~.grid .card b{font-size:.85rem}.som~.grid .card span{font-size:.75rem}}
+/* 7 déc 2026 : 5 portes (accueil + menu) */
+@media(min-width:720px){.cats ul{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:719px){.cats ul{grid-template-columns:1fr;gap:8px}.cats a{display:grid;grid-template-columns:2.2rem 1fr;column-gap:10px;row-gap:1px;align-items:center;text-align:left;padding:11px 14px}.cats .cat-i{grid-row:span 2;font-size:1.5rem}.cats b{font-size:1rem}.cats small{display:block;font-size:.85rem}}
+nav.main a[href*="mes-documents"]{order:0}
+#dm-bug button[data-b="ouvrir"]{text-align:left}
