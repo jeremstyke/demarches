@@ -70,10 +70,27 @@ Deno.serve(async (req) => {
     return out({ questions: (qs || []).map((q: any) => { const pret = !q.reponse_le || Date.parse(q.reponse_le) <= now; return { ...q, reponse: pret ? q.reponse : null, liens: pret ? q.liens : [], temoignages: par[q.id] || [] }; }) });
   }
 
+  // 7 déc 2026 : avis sur les accueils des administrations. Données officielles : Annuaire de l'administration (DILA), licence ouverte.
+  if (req.method === "GET" && a === "agences") {
+    const type = (url.searchParams.get("type") || "caf").slice(0, 30), seul = (url.searchParams.get("slug") || "").slice(0, 120);
+    let qa = sb.from("dm_agences").select("id,type,slug,lieu,nom,commune,code_postal,departement,adresse,horaires,telephone,maj_source").eq("type", type).order("nom").limit(2000);
+    if (seul) qa = qa.eq("slug", seul);
+    const { data: ags } = await qa;
+    const ids = (ags || []).map((x: any) => x.id);
+    const avis: any[] = [];
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data } = await sb.from("dm_agence_avis").select("agence_id,note_globale,note_accueil,note_telephone,delai,texte,publie_le").eq("statut", "publiee").in("agence_id", ids.slice(i, i + 150)).order("publie_le", { ascending: false });
+      avis.push(...(data || []));
+    }
+    const par: Record<string, any[]> = {};
+    avis.forEach((v) => { (par[v.agence_id] ||= []).push({ g: v.note_globale, a: v.note_accueil, t: v.note_telephone, d: v.delai, texte: v.texte, date: v.publie_le }); });
+    return out({ agences: (ags || []).map((x: any) => ({ ...x, avis: par[x.id] || [] })) });
+  }
+
   // Liens « Publier » et « Refuser » des e-mails envoyés à Jeremy.
   if (req.method === "GET" && (a === "publier" || a === "refuser")) {
-    const type = url.searchParams.get("type") === "t" ? "t" : "q", id = Number(url.searchParams.get("id")) || 0, j = url.searchParams.get("j") || "";
-    const table = type === "t" ? "dm_q_temoignages" : "dm_questions";
+    const tp = url.searchParams.get("type"), type = tp === "t" ? "t" : tp === "a" ? "a" : "q", id = Number(url.searchParams.get("id")) || 0, j = url.searchParams.get("j") || "";
+    const table = type === "t" ? "dm_q_temoignages" : type === "a" ? "dm_agence_avis" : "dm_questions";
     const { data: row } = await sb.from(table).select("id,statut,jeton").eq("id", id).maybeSingle();
     if (!row || !j || row.jeton !== j) return page("Lien invalide", "Ce lien ne correspond à aucune question.");
     const statut = a === "publier" ? "publiee" : "refusee";
@@ -93,6 +110,36 @@ Deno.serve(async (req) => {
   const c = await cfg(["dm_ia_key"]);
   if (!c.dm_ia_key) return out({ error: "config" }, 500);
 
+  if (b.a === "avis_agence") {
+    const auteur = await lireJeton(b.s);
+    if (!auteur) return out({ error: "connexion" }, 401);
+    const slug = String(b.slug || "").slice(0, 120), typeA = String(b.type || "caf").slice(0, 30);
+    const { data: ag } = await sb.from("dm_agences").select("id,nom,slug,type").eq("type", typeA).eq("slug", slug).maybeSingle();
+    if (!ag) return out({ error: "agence" }, 404);
+    const n = (x: unknown) => { const v = Math.round(Number(x)); return v >= 1 && v <= 5 ? v : null; };
+    const g = n(b.note_globale); if (!g) return out({ error: "note" }, 400);
+    const delais = ["moins d'une semaine", "1 à 2 semaines", "2 à 4 semaines", "1 à 2 mois", "plus de 2 mois", "je ne sais pas"];
+    const delai = delais.includes(String(b.delai)) ? String(b.delai) : null;
+    let texte = String(b.texte || "").slice(0, 1500).trim();
+    const { count: deja } = await sb.from("dm_agence_avis").select("id", { count: "exact", head: true }).eq("agence_id", ag.id).eq("auteur_email", auteur).neq("statut", "refusee");
+    if ((deja || 0) > 0) return out({ error: "deja" }, 409);
+    const { count: nip } = await sb.from("dm_agence_avis").select("id", { count: "exact", head: true }).eq("ip_h", ipH).gte("cree", hier());
+    if ((nip || 0) >= 5) return out({ error: "limite" }, 429);
+    if (texte.length >= 20) {
+      const r: any = await fetch(IA, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ k: c.dm_ia_key, mode: "temoignage", texte, contexte: "Avis sur l'accueil : " + ag.nom }), signal: AbortSignal.timeout(60000) }).then((x) => x.json()).catch(() => null);
+      if (!r || r.error) return out({ error: "ia" }, 502);
+      if (!r.ok) return out({ ok: false, raison: "refuse" });
+      texte = r.texte;
+    } else texte = "";
+    const j = jeton();
+    const { data: row } = await sb.from("dm_agence_avis").insert({ agence_id: ag.id, note_globale: g, note_accueil: n(b.note_accueil), note_telephone: n(b.note_telephone), delai, texte: texte || null, auteur_email: auteur, ip_h: ipH, jeton: j, statut: "publiee" }).select("id").single();
+    if (row) {
+      const dir = ({ caf: "avis-caf", cpam: "avis-cpam", "france-travail": "avis-france-travail", impots: "avis-centre-impots", prefecture: "avis-prefecture" } as Record<string, string>)[ag.type] || "avis-caf";
+      const lien = `${SELF}?a=refuser&type=a&id=${row.id}&j=${j}`;
+      await mailJeremy(`⭐ Nouvel avis (${g}/5) : ${ag.nom}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><p><a href="https://pdfdemarches.fr/${dir}/${esc(ag.slug)}/">${esc(ag.nom)}</a> : <b>${g}/5</b>${delai ? ", délai : " + esc(delai) : ""}</p>${texte ? `<blockquote style="border-left:3px solid #1f4fd1;margin:0;padding:4px 14px">${esc(texte)}</blockquote>` : ""}<p>Publié tout de suite (membre connecté${texte ? ", texte filtré par l'IA" : ""}). <a href="${lien}" style="color:#b42318;font-weight:700">Retirer cet avis</a></p></div>`);
+    }
+    return out({ ok: true });
+  }
   if (b.a === "poser") {
     const texte = String(b.question || "").slice(0, 2000).trim();
     if (texte.length < 15) return out({ error: "court" }, 400);
