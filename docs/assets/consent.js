@@ -64,6 +64,8 @@
     function foot() {
       // 29 nov 2026 : lien « Mon compte » à côté de « Cookies » ; pour un abonné, le lien Cookies disparaît (pas de pub).
       var ck = Array.prototype.filter.call(document.querySelectorAll("footer a"), function (x) { return /cvlCookies/.test(x.getAttribute("onclick") || ""); })[0];
+      // 7 déc 2026 (Jeremy) : lien permanent pour laisser un avis Trustpilot, en bas de chaque page.
+      if (ck && !document.getElementById("dm-avis-l")) { var av = document.createElement("a"); av.id = "dm-avis-l"; av.href = "https://fr.trustpilot.com/review/pdfdemarches.fr"; av.target = "_blank"; av.rel = "noopener"; av.textContent = EN ? "★ Leave a review" : "★ Donner mon avis"; av.onclick = function () { try { window.dmHit && window.dmHit("partage", "avis:pied"); } catch (x) {} }; ck.parentNode.insertBefore(av, ck); ck.parentNode.insertBefore(document.createTextNode(" "), ck); }
       if (ck && !document.getElementById("dm-cpt")) { var mc = document.createElement("a"); mc.href = "/compte/"; mc.id = "dm-cpt"; mc.textContent = EN ? "My account" : "Mon compte"; ck.parentNode.insertBefore(mc, ck); ck.parentNode.insertBefore(document.createTextNode(" "), ck); if (abo) ck.style.display = "none"; return; }
       var n = document.querySelector('.foot nav'); if (!n || document.getElementById("cvl-ckl")) return;
       var m = document.createElement("a"); m.href = "/compte/"; m.textContent = EN ? "My account" : "Mon compte"; n.appendChild(m);
@@ -232,6 +234,7 @@
       d.style.cssText = "margin:26px auto 8px;max-width:760px;padding:12px 16px;border:1px dashed #c5ccd8;border-radius:14px;background:#fafbfc;font-size:15px;color:#3b4456";
       d.innerHTML = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>' + (EN2 ? "Something not working on this page?" : "Quelque chose ne marche pas sur cette page ?") + '</span>' +
         '<button type="button" data-b="ouvrir" style="font:inherit;font-weight:700;padding:7px 14px;border-radius:999px;border:1px solid #c5ccd8;background:#fff;color:#172033;cursor:pointer">🛠️ ' + (EN2 ? "Report a bug" : "Signaler un bug") + '</button></div>' +
+        '<p style="margin:10px 0 0"><a href="https://fr.trustpilot.com/review/pdfdemarches.fr" target="_blank" rel="noopener" style="color:#17784A;font-weight:600">' + (EN2 ? "★ It helped? Leave a review" : "★ Tout a marché ? Laissez un avis sur Trustpilot") + '</a></p>' +
         '<div data-b="form" hidden style="margin-top:10px"><label style="display:block;font-weight:600;margin-bottom:4px" for="dm-bug-t">' + (EN2 ? "What happened? (optional)" : "Qu'est-ce qui s'est passé ? (facultatif)") + '</label>' +
         '<textarea id="dm-bug-t" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #c5ccd8;border-radius:10px" placeholder="' + (EN2 ? "e.g. the download button does nothing" : "Ex. : le bouton Télécharger ne fait rien") + '"></textarea>' +
         '<label style="display:block;font-weight:600;margin:8px 0 4px" for="dm-bug-m">' + (EN2 ? "Your e-mail, to be told when it is fixed (optional)" : "Votre e-mail pour être prévenu quand c'est réparé (facultatif)") + '</label>' +
