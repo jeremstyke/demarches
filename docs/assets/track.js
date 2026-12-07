@@ -15,7 +15,18 @@
     var body = JSON.stringify({site: SITE, kind: kind, path: location.pathname.slice(0, 290), ref: ref.slice(0, 290), dev: dev, vid: vid, target: (target || '').slice(0, 290)});
     try { fetch(SB, {method: 'POST', keepalive: true, headers: {'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal'}, body: body}); } catch(e){}
   }
-  hit('view');
+  // 7 déc 2026 : sur téléphone, la page du CV se recharge souvent. On note comment la page a été ouverte (nav = navigate, reload, back_forward),
+  // si le navigateur l'avait jetée (discard), si l'ouverture précédente n'a pas été fermée proprement (crash probable), et le navigateur.
+  var info = '';
+  try {
+    var nt = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type || '';
+    var ua = navigator.userAgent, br = /FBAN|FBAV|FB_IAB|Instagram/.test(ua) ? 'fb-app' : /GSA\//.test(ua) ? 'google-app' : /SamsungBrowser/.test(ua) ? 'samsung' : /CriOS|Chrome/.test(ua) ? 'chrome' : /Firefox|FxiOS/.test(ua) ? 'firefox' : /Safari/.test(ua) ? 'safari' : 'autre';
+    var os = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : 'pc';
+    var vivant = null; try { vivant = sessionStorage.getItem('dm_vivant'); sessionStorage.setItem('dm_vivant', location.pathname); } catch (e) {}
+    addEventListener('pagehide', function(){ try { sessionStorage.removeItem('dm_vivant'); } catch (e) {} });
+    info = 'nav:' + nt + (document.wasDiscarded ? ':jetee' : '') + (vivant === location.pathname && nt === 'reload' ? ':crash' : '') + ':' + os + ':' + br;
+  } catch (e) {}
+  hit('view', info);
   // 28 nov 2026 (Jeremy) : utilisation réelle des outils (assets/app.js appelle window.dmHit('pdf', 'outil:<mode>:<réglage>'))
   window.dmHit = hit;
   // 15 nov 2026 (Jeremy) : copie dans les stats de CVLibre (section Démarches de cvlibre.com/stats/)

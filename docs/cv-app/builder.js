@@ -280,7 +280,7 @@
       fixColors(clone);
       var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
       return ready.then(function () {
-        return window.html2canvas(clone, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: 1200 });
+        return window.html2canvas(clone, { scale: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 1.5 : 2, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: 1200 });
       }).then(function (cv) {
         holder.remove();
         var PL = window.PDFLib, W = cv.width, ph = Math.round(W * 297 / 210);
@@ -290,7 +290,9 @@
             var h = Math.min(ph, cv.height - y), c = document.createElement("canvas"); c.width = W; c.height = ph;
             var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, ph); g.drawImage(cv, 0, y, W, h, 0, 0, W, h);
             jobs.push(c.toDataURL("image/jpeg", 0.92)); y += ph;
+            c.width = c.height = 0;
           }
+          cv.width = cv.height = 0; /* 7 déc 2026 : libère la mémoire tout de suite (les téléphones rechargeaient la page) */
           var chain = Promise.resolve();
           jobs.forEach(function (u) {
             chain = chain.then(function () { return doc.embedJpg(u); }).then(function (img) {
