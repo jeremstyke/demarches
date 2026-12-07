@@ -81,9 +81,8 @@
       try {
         if (abo || window.dmNoAds || !ref || !ref.parentNode) return null;
         // 7 déc 2026 (Jeremy) : une seule bannière par page pour commencer (plus tard : rail latéral, interstitiel, ancre en haut),
-        // et aucune pub sur les pages qui ont des liens affiliés (marqués rel="sponsored", Amazon, Tradedoubler, Awin, Affilae...).
+        // pub gardée aussi sur les pages avec liens affiliés (Jeremy, 23h16).
         if (document.querySelector(".dm-pub")) return null;
-        if (document.querySelector('a[rel~="sponsored"], a[data-affil], a[href*="tag=cvlibre-21"], a[href*="amzn.to"], a[href*="tradedoubler"], a[href*="awin1.com"], a[href*="affilae"]')) return null;
         // 7 déc 2026 (Jeremy : « les bannières sont trop proches ») : au moins 1,3 écran de texte entre deux bannières.
         var y = function (el) { var r = el.getBoundingClientRect(); return r.top + (window.scrollY || 0) + (apres ? r.height : 0); }, ici = y(ref), ecart = Math.max(1500, (window.innerHeight || 700) * 2.2);
         if (Array.prototype.some.call(document.querySelectorAll(".dm-pub"), function (x) { var r = x.getBoundingClientRect(); return Math.abs(r.top + (window.scrollY || 0) - ici) < ecart; })) return null;
