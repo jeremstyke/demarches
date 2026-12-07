@@ -220,4 +220,48 @@
       }
     }
   } catch (e) {}
+
+  // 7 déc 2026 (Jeremy) : « sur chaque page un truc pour avertir d'un bug, et quand c'est réussi, demande d'avis ».
+  // 1) Encart « Un problème sur cette page ? » en bas de chaque page (message facultatif, e-mail facultatif), envoyé à Jeremy par mail.
+  try {
+    var EN2 = /^\/en(\/|$)/.test(location.pathname);
+    var poserBug = function () {
+      if (document.getElementById("dm-bug")) return;
+      var zone = document.querySelector("main") || document.body; if (!zone) return;
+      var d = document.createElement("div"); d.id = "dm-bug";
+      d.style.cssText = "margin:26px auto 8px;max-width:760px;padding:12px 16px;border:1px dashed #c5ccd8;border-radius:14px;background:#fafbfc;font-size:15px;color:#3b4456";
+      d.innerHTML = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>' + (EN2 ? "Something not working on this page?" : "Quelque chose ne marche pas sur cette page ?") + '</span>' +
+        '<button type="button" data-b="ouvrir" style="font:inherit;font-weight:700;padding:7px 14px;border-radius:999px;border:1px solid #c5ccd8;background:#fff;color:#172033;cursor:pointer">🛠️ ' + (EN2 ? "Report a bug" : "Signaler un bug") + '</button></div>' +
+        '<div data-b="form" hidden style="margin-top:10px"><label style="display:block;font-weight:600;margin-bottom:4px" for="dm-bug-t">' + (EN2 ? "What happened? (optional)" : "Qu'est-ce qui s'est passé ? (facultatif)") + '</label>' +
+        '<textarea id="dm-bug-t" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #c5ccd8;border-radius:10px" placeholder="' + (EN2 ? "e.g. the download button does nothing" : "Ex. : le bouton Télécharger ne fait rien") + '"></textarea>' +
+        '<label style="display:block;font-weight:600;margin:8px 0 4px" for="dm-bug-m">' + (EN2 ? "Your e-mail, to be told when it is fixed (optional)" : "Votre e-mail pour être prévenu quand c'est réparé (facultatif)") + '</label>' +
+        '<input id="dm-bug-m" type="email" autocomplete="email" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #c5ccd8;border-radius:10px">' +
+        '<button type="button" data-b="envoyer" style="margin-top:10px;font:inherit;font-weight:700;padding:9px 18px;border-radius:999px;border:0;background:#172033;color:#fff;cursor:pointer">' + (EN2 ? "Send" : "Envoyer") + '</button></div>';
+      var part = document.getElementById("dm-partage");
+      if (part && part.parentNode) part.parentNode.insertBefore(d, part.nextSibling); else zone.appendChild(d);
+      d.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("[data-b]"); if (!b) return;
+        var k = b.getAttribute("data-b");
+        if (k === "ouvrir") { var f = d.querySelector('[data-b="form"]'); f.hidden = !f.hidden; if (!f.hidden) d.querySelector("textarea").focus(); try { window.dmHit && window.dmHit("partage", "bug:ouvert"); } catch (x) {} }
+        if (k === "envoyer") {
+          b.disabled = true; b.textContent = EN2 ? "Sending..." : "Envoi...";
+          fetch("https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-rappels", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "signaler", page: location.pathname, outil: "bouton-bug", erreur: "", message: d.querySelector("textarea").value, contact: d.querySelector("input").value }) })
+            .then(function () { d.innerHTML = EN2 ? "✓ Thank you! It has been reported, we are looking into it." : "✓ Merci ! C'est signalé, nous regardons au plus vite."; })
+            .catch(function () { b.disabled = false; b.textContent = EN2 ? "Send" : "Envoyer"; d.insertAdjacentHTML("beforeend", '<p style="margin:8px 0 0">' + (EN2 ? "Could not send. Write to contact@pdfdemarches.fr." : "L'envoi n'est pas parti. Écrivez à contact@pdfdemarches.fr.") + "</p>"); });
+          try { window.dmHit && window.dmHit("partage", "bug:envoye"); } catch (x) {}
+        }
+      });
+    };
+    // 2) Demande d'avis après chaque réussite (PDF téléchargé, lettre, modèle, courrier IA, scan, envoi, dossier, calcul...).
+    // window.dmAvis garde sa limite : une fois tous les 60 jours par appareil.
+    var REUSSI = /^(cv:telecharge|lettre:telecharge|telecharge:|courrier-ia:(pdf|ok)|comprendre:ok|scan:pdf|envoi:cree|pack:fait|modele:|modifier:telecharge|sauvegarde:|calc:[^:]+:fait)/;
+    var brancher = function () {
+      if (!window.dmHit || window.dmHit.__avis) return !!window.dmHit;
+      var h = window.dmHit;
+      window.dmHit = function (kind, target) { var r = h.apply(this, arguments); try { if (kind === "pdf" && REUSSI.test(String(target || "")) && window.dmAvis) window.dmAvis(2500); } catch (x) {} return r; };
+      window.dmHit.__avis = true; return true;
+    };
+    var go = function () { try { poserBug(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+  } catch (e) {}
 })();
