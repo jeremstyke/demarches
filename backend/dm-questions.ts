@@ -25,6 +25,30 @@ async function mailJeremy(sujet: string, html: string) {
     if (!r.ok) console.log("resend", (await r.text()).slice(0, 200));
   } catch (e) { console.log("resend", String(e).slice(0, 200)); }
 }
+// 7 déc 2026 (Jeremy) : pour répondre, il faut être connecté au compte PDF Démarches (même jeton que dm-compte).
+const SECRET = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "x";
+const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[a-z]{2,24}$/i;
+const deb64u = (x: string) => { try { return decodeURIComponent(escape(atob(x.replace(/-/g, "+").replace(/_/g, "/")))); } catch { return ""; } };
+async function lireJeton(t: string) {
+  const m = /^([A-Za-z0-9_-]{4,400})\.(\d{9,11})\.([a-f0-9]{32})$/.exec(String(t || ""));
+  if (!m || +m[2] < Date.now() / 1000) return null;
+  const e = deb64u(m[1]).toLowerCase();
+  if (!EMAIL.test(e) || (await sha(`dmc|${e}|${m[2]}|${SECRET}`)).slice(0, 32) !== m[3]) return null;
+  return e;
+}
+async function mailA(to: string, sujet: string, html: string) {
+  const c = await cfg(["resend_cvlibre", "resend_qoaq"]);
+  for (const [k, from] of [["resend_cvlibre", "PDF Démarches <nepasrepondre@cvlibre.com>"], ["resend_qoaq", "PDF Démarches <nepasrepondre@qui-offre-a-qui.fr>"]]) {
+    if (!c[k]) continue;
+    try { const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${c[k]}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [to], reply_to: "contact@pdfdemarches.fr", subject: sujet, html }) }); if (r.ok) return true; } catch { /* suivant */ }
+  }
+  return false;
+}
+async function prevenirAuteur(questionId: number) {
+  const { data: q } = await sb.from("dm_questions").select("email,titre,slug").eq("id", questionId).maybeSingle();
+  if (!q?.email || !q.slug) return;
+  await mailA(q.email, `Nouvelle réponse à votre question : ${q.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:600px;color:#172033"><p>Bonjour,</p><p>Quelqu'un a répondu à votre question <b>${esc(q.titre)}</b> sur PDF Démarches.</p><p><a href="https://pdfdemarches.fr/questions/${esc(q.slug)}/#temoignages" style="background:#17784A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700">Lire la réponse</a></p><p style="color:#4f5a6e;font-size:14px">La page est mise à jour dans l'heure. Vous recevez ce message parce que vous avez demandé à être prévenu.</p></div>`);
+}
 const page = (titre: string, texte: string) => new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titre)}</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 20px;color:#172033"><h1 style="font-size:1.4rem">${esc(titre)}</h1><p style="line-height:1.6">${texte}</p><p><a href="https://pdfdemarches.fr/questions/">Voir la rubrique Questions</a></p></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 
 Deno.serve(async (req) => {
@@ -37,12 +61,13 @@ Deno.serve(async (req) => {
 
   // Liste publique des questions publiées, lue par la synchronisation du site pour créer les pages.
   if (req.method === "GET" && a === "liste") {
-    const { data: qs } = await sb.from("dm_questions").select("id,titre,question,reponse,liens,categorie,slug,cree,publie_le").eq("statut", "publiee").order("publie_le", { ascending: false }).limit(2000);
+    const { data: qs } = await sb.from("dm_questions").select("id,titre,question,reponse,liens,categorie,slug,cree,publie_le,source,moi_aussi,reponse_le").eq("statut", "publiee").order("publie_le", { ascending: false }).limit(2000);
     const ids = (qs || []).map((q) => q.id);
     const { data: ts } = ids.length ? await sb.from("dm_q_temoignages").select("question_id,texte,publie_le").eq("statut", "publiee").in("question_id", ids).order("publie_le") : { data: [] };
     const par: Record<number, unknown[]> = {};
     (ts || []).forEach((t) => { (par[t.question_id] ||= []).push({ texte: t.texte, date: t.publie_le }); });
-    return out({ questions: (qs || []).map((q) => ({ ...q, temoignages: par[q.id] || [] })) });
+    const now = Date.now();
+    return out({ questions: (qs || []).map((q: any) => { const pret = !q.reponse_le || Date.parse(q.reponse_le) <= now; return { ...q, reponse: pret ? q.reponse : null, liens: pret ? q.liens : [], temoignages: par[q.id] || [] }; }) });
   }
 
   // Liens « Publier » et « Refuser » des e-mails envoyés à Jeremy.
@@ -53,6 +78,7 @@ Deno.serve(async (req) => {
     if (!row || !j || row.jeton !== j) return page("Lien invalide", "Ce lien ne correspond à aucune question.");
     const statut = a === "publier" ? "publiee" : "refusee";
     await sb.from(table).update({ statut, publie_le: statut === "publiee" ? new Date().toISOString() : null }).eq("id", id);
+    if (type === "t" && statut === "publiee") { const { data: t } = await sb.from("dm_q_temoignages").select("question_id").eq("id", id).maybeSingle(); if (t) await prevenirAuteur(t.question_id); }
     if (type === "q" && statut === "publiee") {
       const { data: q } = await sb.from("dm_questions").select("slug").eq("id", id).maybeSingle();
       return page("Question publiée", `Elle sera en ligne d'ici une heure, à l'adresse <a href="https://pdfdemarches.fr/questions/${esc(q?.slug || "")}/">pdfdemarches.fr/questions/${esc(q?.slug || "")}/</a>.`);
@@ -83,7 +109,7 @@ Deno.serve(async (req) => {
     let slug = slugify(r.titre);
     const { count: pris } = await sb.from("dm_questions").select("id", { count: "exact", head: true }).eq("slug", slug);
     if (pris) slug = (slug + "-" + jeton().slice(0, 4));
-    const { data: row, error } = await sb.from("dm_questions").insert({ statut: publier ? "attente" : "privee", titre: r.titre, question: r.question, reponse: r.reponse, liens: r.liens || [], categorie: r.categorie || "autre", slug: publier ? slug : null, jeton: j, ip_h: ipH }).select("id").single();
+    const { data: row, error } = await sb.from("dm_questions").insert({ statut: publier ? "attente" : "privee", titre: r.titre, question: r.question, reponse: r.reponse, liens: r.liens || [], categorie: r.categorie || "autre", slug: publier ? slug : null, jeton: j, ip_h: ipH, email: publier && EMAIL.test(String(b.email || "")) ? String(b.email).trim().toLowerCase().slice(0, 254) : null }).select("id").single();
     if (error) console.log("insert", error.message);
     if (publier && row) {
       const lien = (x: string) => `${SELF}?a=${x}&type=q&id=${row.id}&j=${j}`;
@@ -92,7 +118,14 @@ Deno.serve(async (req) => {
     return out({ id: row?.id || 0, titre: r.titre, question: r.question, reponse: r.reponse, liens: r.liens || [], publication: publier ? "attente" : (b.publier ? "non_publiable" : "privee") });
   }
 
+  if (b.a === "moi_aussi") {
+    const slug = String(b.slug || "").slice(0, 120);
+    const { data: n } = await sb.rpc("dm_q_moi_aussi", { p_slug: slug });
+    return out({ ok: true, n: n || 0 });
+  }
   if (b.a === "temoigner") {
+    const auteur = await lireJeton(b.s);
+    if (!auteur) return out({ error: "connexion" }, 401);
     const texte = String(b.texte || "").slice(0, 1500).trim(), slug = String(b.slug || "").slice(0, 120);
     if (texte.length < 20) return out({ error: "court" }, 400);
     const { data: q } = await sb.from("dm_questions").select("id,titre").eq("slug", slug).eq("statut", "publiee").maybeSingle();
@@ -103,12 +136,13 @@ Deno.serve(async (req) => {
     if (!r || r.error) return out({ error: "ia" }, 502);
     if (!r.ok) return out({ ok: false, raison: "refuse" });
     const j = jeton();
-    const { data: row } = await sb.from("dm_q_temoignages").insert({ question_id: q.id, texte: r.texte, jeton: j, ip_h: ipH }).select("id").single();
+    const { data: row } = await sb.from("dm_q_temoignages").insert({ question_id: q.id, texte: r.texte, jeton: j, ip_h: ipH, auteur_email: auteur, statut: "publiee", publie_le: new Date().toISOString() }).select("id").single();
     if (row) {
+      await prevenirAuteur(q.id);
       const lien = (x: string) => `${SELF}?a=${x}&type=t&id=${row.id}&j=${j}`;
-      await mailJeremy(`💬 Témoignage à valider : ${q.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><p>Sous la question <a href="https://pdfdemarches.fr/questions/${esc(slug)}/">${esc(q.titre)}</a> :</p><blockquote style="border-left:3px solid #1f4fd1;margin:0;padding:4px 14px">${esc(r.texte)}</blockquote><p><a href="${lien("publier")}" style="background:#17784A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700">Publier</a> &nbsp; <a href="${lien("refuser")}" style="color:#b42318">Refuser</a></p></div>`);
+      await mailJeremy(`💬 Nouvelle réponse publiée (retirer si besoin) : ${q.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><p>Sous la question <a href="https://pdfdemarches.fr/questions/${esc(slug)}/">${esc(q.titre)}</a> :</p><blockquote style="border-left:3px solid #1f4fd1;margin:0;padding:4px 14px">${esc(r.texte)}</blockquote><p>Publiée tout de suite (membre connecté, filtrée par l'IA). <a href="${lien("refuser")}" style="color:#b42318;font-weight:700">Retirer cette réponse</a></p></div>`);
     }
-    return out({ ok: true });
+    return out({ ok: true, publiee: true });
   }
   return out({ error: "action" }, 400);
 });

@@ -15,7 +15,7 @@
     // Charge compte.js une seule fois, seulement si la personne est connectée avec sa clé (compte facultatif).
     window.dmLoadDMC = function () { try { if (!localStorage.getItem("dm_s") || !localStorage.getItem("dm_k")) return Promise.resolve(null); } catch (e) { return Promise.resolve(null); }
       if (window.DMC) return Promise.resolve(window.DMC);
-      if (!dmcP) dmcP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=18"; sc.onload = function () { res(window.DMC || null); }; sc.onerror = function () { dmcP = null; res(null); }; document.head.appendChild(sc); });
+      if (!dmcP) dmcP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=19"; sc.onload = function () { res(window.DMC || null); }; sc.onerror = function () { dmcP = null; res(null); }; document.head.appendChild(sc); });
       return dmcP; };
     function dmc(f) { return window.dmLoadDMC().then(function (D) { return D ? f(D) : null; }); }
     window.dmGarder = function (kind, obj) { dmc(function (D) { return D.garder(kind, obj); }); };
@@ -286,7 +286,19 @@
       window.dmHit = function (kind, target) { var r = h.apply(this, arguments); try { if (kind === "pdf" && REUSSI.test(String(target || ""))) { var dejaAvis = 0; try { dejaAvis = +localStorage.getItem("dm_avis") || 0; } catch (x) {} if (window.dmAvis && Date.now() - dejaAvis >= 60 * 864e5) window.dmAvis(2500); else revenir(); } } catch (x) {} return r; };
       window.dmHit.__avis = true; return true;
     };
-    var go = function () { try { poserBug(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
+    // 4) 7 déc 2026 (Jeremy) : la rubrique Questions doit se voir partout (communauté).
+    var poserQuestion = function () {
+      var P = location.pathname;
+      if (EN2 || document.getElementById("dm-q") || /^\/(questions|compte|mon-dossier|mes-documents|envoyer-des-documents|recuperer|r|newsletter|pack|en)(\/|$)/.test(P)) return;
+      var zone = document.querySelector("main .content") || document.querySelector("main"); if (!zone) return;
+      var d = document.createElement("div"); d.id = "dm-q";
+      d.style.cssText = "margin:26px 0 8px;padding:16px 18px;border-radius:16px;background:#eef6f1;border:1px solid #cfe5d8;color:#172033";
+      d.innerHTML = '<p style="margin:0 0 6px;font-weight:800;font-size:17px">Une question sur votre démarche ?</p><p style="margin:0 0 12px;color:#3b4456">Posez-la : l\'IA vous répond tout de suite à partir des sites officiels, et les membres partagent leur expérience. Gratuit, sans compte.</p><a href="/questions/#q-form" style="display:inline-block;background:#17784A;color:#fff;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px">Poser ma question</a> <a href="/questions/" style="margin-left:10px;color:#17784A;font-weight:600">Voir les questions</a>';
+      d.addEventListener("click", function (e) { if (e.target.closest("a")) { try { window.dmHit && window.dmHit("pdf", "question:encart:" + (e.target.getAttribute("href") || "")); } catch (x) {} } });
+      var part = document.getElementById("dm-partage");
+      if (part && part.parentNode) part.parentNode.insertBefore(d, part); else zone.appendChild(d);
+    };
+    var go = function () { try { poserQuestion(); } catch (x) {} try { poserBug(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   } catch (e) {}
 })();

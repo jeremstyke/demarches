@@ -190,7 +190,10 @@
       api({ action: 'verifier', email: emailEnCours, code: c.value.replace(/\D/g, ''), newsletter: !!newsletter }).then(function (j) {
         go.disabled = false;
         if (!j.ok) { m.textContent = j.raison === 'expire' ? 'Code expiré, demandez-en un nouveau.' : j.raison === 'essais' ? 'Trop d\'essais, demandez un nouveau code.' : 'Code incorrect.'; return; }
-        ls('dm_s', j.s); C = j.compte; memoAbo(C); hit(j.nouveau ? 'cree' : 'connexion'); suite();
+        ls('dm_s', j.s); C = j.compte; memoAbo(C); hit(j.nouveau ? 'cree' : 'connexion');
+        // 7 déc 2026 : connexion demandée pour répondre à une question : on y retourne tout de suite (la clé des documents pourra être créée plus tard).
+        var rt = /[?&]retour=([^&]+)/.exec(location.search); if (rt) { var dest = decodeURIComponent(rt[1]); if (/^\/questions\/[a-z0-9-]*\/?(#[a-z]+)?$/.test(dest)) { location.href = dest; return; } }
+        suite();
       });
     };
   }
