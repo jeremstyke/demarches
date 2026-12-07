@@ -36,11 +36,7 @@ Tout le site est gratuit : outils PDF, modèles de lettres à remplir, calculate
 
 ## Questions-réponses sur les démarches
 Rubrique https://pdfdemarches.fr/questions/ : questions sur la CAF, les impôts, France Travail, la retraite, les papiers, avec une réponse vérifiée sur les sites officiels et les réponses de membres.
-<!--questions-->
-- [La CAF refuse mes fiches de paie alors que chaque fichier fait moins de 10 Mo, pourquoi ?](https://pdfdemarches.fr/questions/caf-refuse-fiches-de-paie-moins-de-10-mo/): C'est très probablement le total qui bloque : sur Mon Compte, la limite de 10 Mo s'applique à l'ensemble des documents d'un même envoi, pas à chaque...
-- [J'ai oublié de m'actualiser à France Travail avant le 15 décembre, que se passe-t-il ?](https://pdfdemarches.fr/questions/oublie-actualisation-france-travail-decembre/): Sans actualisation avant la date de clôture, l'allocation du mois n'est pas versée et vous pouvez être désinscrit de la liste des demandeurs...
-- [Je suis au RSA depuis décembre : est-ce que je vais toucher la prime de Noël 2026 ?](https://pdfdemarches.fr/questions/rsa-depuis-decembre-prime-de-noel-2026/): Oui, vous y avez droit, mais elle arrivera un peu plus tard que pour les autres. La prime de Noël est versée aux personnes qui touchent le RSA, l'ASS...
-<!--/questions-->
+<!--questions--><!--/questions-->
 
 ## Comprendre un courrier reçu
 - [Comprendre un courrier administratif](https://pdfdemarches.fr/comprendre-un-courrier/): gratuit (2 explications par jour et par appareil, sans limite avec le compte) : la personne colle le texte d'un courrier reçu (CAF, impôts, France Travail...) ou le prend en photo (jusqu'à 5 photos, ou un PDF) et l'IA explique ce qu'il veut dire, la date limite, quoi faire, et prépare la réponse.

@@ -15,7 +15,7 @@
     // Charge compte.js une seule fois, seulement si la personne est connectée avec sa clé (compte facultatif).
     window.dmLoadDMC = function () { try { if (!localStorage.getItem("dm_s") || !localStorage.getItem("dm_k")) return Promise.resolve(null); } catch (e) { return Promise.resolve(null); }
       if (window.DMC) return Promise.resolve(window.DMC);
-      if (!dmcP) dmcP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=19"; sc.onload = function () { res(window.DMC || null); }; sc.onerror = function () { dmcP = null; res(null); }; document.head.appendChild(sc); });
+      if (!dmcP) dmcP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/assets/compte.js?v=21"; sc.onload = function () { res(window.DMC || null); }; sc.onerror = function () { dmcP = null; res(null); }; document.head.appendChild(sc); });
       return dmcP; };
     function dmc(f) { return window.dmLoadDMC().then(function (D) { return D ? f(D) : null; }); }
     window.dmGarder = function (kind, obj) { dmc(function (D) { return D.garder(kind, obj); }); };
@@ -301,7 +301,19 @@
       var part = document.getElementById("dm-partage");
       if (part && part.parentNode) part.parentNode.insertBefore(d, part); else zone.appendChild(d);
     };
-    var go = function () { try { poserQuestion(); } catch (x) {} try { poserBug(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
+    // 5) 7 déc 2026 : lien vers les avis et adresses des accueils, sur les pages et guides de chaque administration.
+    var poserAvis = function () {
+      var P = location.pathname, M = [[/^\/(caf\/|guides\/[^/]*caf)/, "avis-caf", "Votre Caf : adresse, horaires et avis"], [/^\/(ameli\/|guides\/[^/]*(ameli|cpam))/, "avis-cpam", "Votre CPAM : adresse, horaires et avis"], [/^\/(france-travail\/|guides\/[^/]*france-travail)/, "avis-france-travail", "Votre agence France Travail : adresse, horaires et avis"], [/^\/(impots\/|guides\/[^/]*impot)/, "avis-centre-impots", "Votre centre des impôts : adresse, horaires et avis"], [/^\/(ants\/|anef-titre-de-sejour\/|guides\/[^/]*(ants|prefecture|titre-de-sejour))/, "avis-prefecture", "Votre préfecture : adresse, horaires et avis"]];
+      if (EN2 || document.getElementById("dm-av")) return;
+      for (var i = 0; i < M.length; i++) if (M[i][0].test(P)) {
+        var zone = document.querySelector("main .content") || document.querySelector("main"); if (!zone) return;
+        var d = document.createElement("p"); d.id = "dm-av"; d.style.cssText = "margin:22px 0 0;padding:12px 16px;border-radius:14px;background:#fff8e6;border:1px solid #f0dca8";
+        d.innerHTML = '📍 <a href="/' + M[i][1] + '/" style="font-weight:700;color:#172033">' + M[i][2] + '</a> : trouvez votre accueil et lisez l\'expérience des autres usagers.';
+        var q = document.getElementById("dm-q"); if (q && q.parentNode) q.parentNode.insertBefore(d, q); else zone.appendChild(d);
+        return;
+      }
+    };
+    var go = function () { try { poserQuestion(); } catch (x) {} try { poserAvis(); } catch (x) {} try { poserBug(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   } catch (e) {}
 })();
