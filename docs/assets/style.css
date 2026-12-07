@@ -371,3 +371,16 @@ footer .pied-portes a{display:inline;margin:0;font-weight:700;font-size:15px;col
 footer .pied-site{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 4px}
 footer .pied-site a{display:inline;margin:0;font-size:13px}
 footer .disclaimer{font-size:12px;line-height:1.5;opacity:.75}
+/* 7 déc 2026 : actus avec vignette et date bien visible */
+ul.actus a{display:flex;gap:14px;align-items:center;padding:12px}
+ul.actus .actu-img{flex:0 0 76px;height:76px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:38px;line-height:1}
+ul.actus .actu-txt{display:grid;gap:4px;min-width:0}
+ul.actus .actu-haut{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ul.actus .actu-haut time{font-size:13px;color:var(--muted);font-weight:600}
+ul.actus .actu-sous{font-size:14px;color:var(--muted)}
+ul.actus.court{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+@media(min-width:720px){ul.actus.court a{flex-direction:column;align-items:stretch;padding:0;overflow:hidden}ul.actus.court .actu-img{flex:none;width:100%;height:auto;aspect-ratio:16/9;border-radius:0;font-size:56px}ul.actus.court .actu-txt{padding:12px 14px 14px}}
+ul.actus span.actu-img{font-size:38px;color:inherit}
+ul.actus span.actu-txt{font-size:inherit;color:var(--ink)}
+ul.actus span.actu-haut{font-size:inherit;color:inherit}
+@media(min-width:720px){ul.actus.court{grid-template-columns:repeat(3,minmax(0,1fr))}ul.actus.court span.actu-img{font-size:56px}}
