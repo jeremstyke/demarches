@@ -191,26 +191,24 @@
           ["mail", "E-mail", "#5B6475", "mailto:?subject=" + T + "&body=" + T + "%0A%0A" + U],
           ["lien", "Copier le lien", "#10204a", "#"]
         ].filter(Boolean);
-        // 7 déc 2026 (Jeremy) : encart de partage en forme d'étiquette (aperçu de l'image de partage + boutons).
-        var og = (document.querySelector('meta[property="og:image"]') || {}).content || "";
-        var dom = location.hostname.replace(/^www\./, "");
+        // 7 déc 2026 (soir, Jeremy) : un petit bouton « Partager » au lieu du gros encart. Sur téléphone, il ouvre le partage du téléphone ;
+        // ailleurs, il déplie les choix (WhatsApp, Facebook, e-mail, copier le lien).
         var d = document.createElement("div"); d.id = "dm-partage";
-        d.style.cssText = "margin:30px 0 10px;border:1px solid #dfe3ea;border-radius:18px;background:#fff;box-shadow:0 6px 24px rgba(16,32,74,.08);overflow:hidden;display:flex;flex-wrap:wrap";
-        var h = (og ? '<div style="flex:1 1 240px;max-width:100%;aspect-ratio:1200/630;background:#eef2f6 url(\'' + og.replace(/'/g, "%27") + '\') center/cover no-repeat" role="img" aria-label="Aperçu du partage"></div>' : '') +
-          '<div style="flex:999 1 300px;padding:16px 18px;min-width:0"><p style="margin:0 0 4px;font-size:13px;font-weight:700;letter-spacing:.02em;color:#17784A">Cette page peut aider quelqu\'un ? Partagez-la</p>' +
-          '<p style="margin:0 0 2px;font-weight:800;font-size:17px;line-height:1.3;color:#172033">' + titre.trim().replace(/</g, "&lt;") + '</p>' +
-          '<p style="margin:0 0 12px;font-size:13px;color:#6b7385">' + dom + '</p><div style="display:flex;flex-wrap:wrap;gap:8px">';
-        if (navigator.share && mob) h += '<button type="button" data-n="natif" style="display:inline-flex;align-items:center;gap:6px;padding:10px 15px;border-radius:999px;border:0;background:#17784A;color:#fff;font:inherit;font-weight:700;cursor:pointer">Partager</button>';
+        d.style.cssText = "margin:22px 0 8px";
+        var nat = !!(navigator.share && mob);
+        var h = '<button type="button" data-n="' + (nat ? 'natif' : 'ouvrir') + '" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1px solid #c5ccd8;background:#fff;color:#172033;font:inherit;font-size:15px;font-weight:600;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Partager</button>' +
+          '<div data-z="choix" hidden style="margin-top:10px;display:none;flex-wrap:wrap;gap:6px">';
         B.forEach(function (b) {
-          h += '<a data-n="' + b[0] + '" href="' + b[3] + '"' + (/^https/.test(b[3]) ? ' target="_blank" rel="noopener"' : '') + ' aria-label="Partager par ' + b[1] + '" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:#f5f7fa;border:1px solid #dfe3ea;color:#172033;text-decoration:none;font-weight:600;font-size:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="' + b[2] + '" aria-hidden="true">' + ic[b[0]] + '</svg>' + b[1] + '</a>';
+          h += '<a data-n="' + b[0] + '" href="' + b[3] + '"' + (/^https/.test(b[3]) ? ' target="_blank" rel="noopener"' : '') + ' aria-label="Partager par ' + b[1] + '" style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:#f5f7fa;border:1px solid #dfe3ea;color:#172033;text-decoration:none;font-weight:600;font-size:13px"><svg width="15" height="15" viewBox="0 0 24 24" fill="' + b[2] + '" aria-hidden="true">' + ic[b[0]] + '</svg>' + b[1] + '</a>';
         });
-        d.innerHTML = h + '</div></div>';
+        d.innerHTML = h + '</div>';
         var al = document.querySelector("main .alire");
         if (al) al.parentNode.insertBefore(d, al); else zone.appendChild(d);
         d.addEventListener("click", function (e) {
           var a = e.target.closest("[data-n]"); if (!a) return;
           var n = a.getAttribute("data-n");
           try { window.dmHit && window.dmHit("partage", "btn:" + n); } catch (x) {}
+          if (n === "ouvrir") { var z = d.querySelector('[data-z="choix"]'); z.hidden = !z.hidden; z.style.display = z.hidden ? "none" : "flex"; return; }
           if (n === "natif") { e.preventDefault(); navigator.share({ title: titre.trim(), url: url + "?utm_source=partage" }).catch(function () {}); }
           if (n === "lien") {
             e.preventDefault();

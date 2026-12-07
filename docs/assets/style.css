@@ -365,3 +365,9 @@ ul.actus.court{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 @media(max-width:719px){.cats ul{grid-template-columns:1fr;gap:8px}.cats a{display:grid;grid-template-columns:2.2rem 1fr;column-gap:10px;row-gap:1px;align-items:center;text-align:left;padding:11px 14px}.cats .cat-i{grid-row:span 2;font-size:1.5rem}.cats b{font-size:1rem}.cats small{display:block;font-size:.85rem}}
 nav.main a[href*="mes-documents"]{order:0}
 #dm-bug button[data-b="ouvrir"]{text-align:left}
+/* 7 déc 2026 : pied de page allégé */
+footer .pied-portes{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 14px}
+footer .pied-portes a{display:inline;margin:0;font-weight:700;font-size:15px;color:#fff}
+footer .pied-site{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 4px}
+footer .pied-site a{display:inline;margin:0;font-size:13px}
+footer .disclaimer{font-size:12px;line-height:1.5;opacity:.75}
