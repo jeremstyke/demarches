@@ -9,6 +9,7 @@
     // 3 déc 2026 (Jeremy) : la pub revient (bannières AdSense), sauf pour les comptes complets.
     window.dmAbonne = abo;
     // 2 déc 2026 (Jeremy) : assistant de discussion (démarches et outils du site), sauf sur la page de récupération des documents envoyés.
+    if (!EN) { var gj = document.createElement("script"); gj.src = "/assets/geo.js?v=1"; gj.defer = true; document.head.appendChild(gj); }
     if (!window.dmNoAds) { var as = document.createElement("script"); as.src = EN ? "/assets/en/assistant.js?v=1" : "/assets/assistant.js?v=6"; as.defer = true; document.head.appendChild(as); }
     // Garde une copie chiffrée d'une lettre ou d'une explication IA dans le compte (chargé seulement si la personne est connectée).
     var dmcP = null;
@@ -79,6 +80,9 @@
     window.dmAd = function (ref, apres, article) {
       try {
         if (abo || window.dmNoAds || !ref || !ref.parentNode) return null;
+        // 7 déc 2026 (Jeremy : « les bannières sont trop proches ») : au moins 1,3 écran de texte entre deux bannières.
+        var y = function (el) { var r = el.getBoundingClientRect(); return r.top + (window.scrollY || 0) + (apres ? r.height : 0); }, ici = y(ref), ecart = Math.max(800, (window.innerHeight || 700) * 1.3);
+        if (Array.prototype.some.call(document.querySelectorAll(".dm-pub"), function (x) { var r = x.getBoundingClientRect(); return Math.abs(r.top + (window.scrollY || 0) - ici) < ecart; })) return null;
         // 3 déc 2026 : pas de trou ni d'étiquette « Publicité » tant qu'aucune annonce n'est servie (site en attente de validation AdSense).
         if (!document.getElementById("dm-pub-css")) { var st = document.createElement("style"); st.id = "dm-pub-css"; st.textContent = ".dm-pub>p{display:none!important}.dm-pub:has(ins[data-ad-status=filled])>p{display:block!important}.dm-pub:has(ins[data-ad-status=unfilled]){display:none!important}"; document.head.appendChild(st); }
         var w = document.createElement("div"); w.className = "dm-pub";
@@ -294,6 +298,11 @@
       var li = document.createElement("li"); li.id = id; li.style.margin = "0 0 6px"; li.innerHTML = html; l.appendChild(li);
       li.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a"); if (a) { try { window.dmHit && window.dmHit("pdf", "aide:" + id + ":" + (a.getAttribute("href") || "")); } catch (x) {} } });
     };
+    window.dmAvisMaj = function () { var e = document.getElementById("dm-av"); if (!e) return; var nx = e.nextSibling, l = e.parentNode; l.removeChild(e); try { poserAvis(); } catch (x) {} var n = document.getElementById("dm-av"); if (n && nx) l.insertBefore(n, nx); };
+    var poserAidesLoc = function () {
+      if (EN2) return; var ld = null; try { ld = JSON.parse(localStorage.getItem("dm_loc") || "null"); } catch (x) {}
+      if (ld && ld.commune) ligne('🤝 <a href="/agences/#aides" style="font-weight:700;color:#172033">Les aides près de chez vous</a> : mairie, CCAS et département (' + String(ld.commune).replace(/</g, "&lt;") + ')', "dm-al");
+    };
     var poserQuestion = function () {
       var P = location.pathname;
       if (EN2 || /^\/(questions|compte|mon-dossier|mes-documents|envoyer-des-documents|recuperer|r|newsletter|pack|en)(\/|$)/.test(P)) return;
@@ -304,11 +313,20 @@
       var P = location.pathname, M = [[/^\/(caf\/|guides\/[^/]*caf)/, "avis-caf", "Votre Caf : adresse, horaires et avis"], [/^\/(ameli\/|guides\/[^/]*(ameli|cpam))/, "avis-cpam", "Votre CPAM : adresse, horaires et avis"], [/^\/(france-travail\/|guides\/[^/]*france-travail)/, "avis-france-travail", "Votre agence France Travail : adresse, horaires et avis"], [/^\/(impots\/|guides\/[^/]*impot)/, "avis-centre-impots", "Votre centre des impôts : adresse, horaires et avis"], [/^\/(ants\/|anef-titre-de-sejour\/|guides\/[^/]*(ants|prefecture|titre-de-sejour))/, "avis-prefecture", "Votre préfecture : adresse, horaires et avis"]];
       if (EN2) return;
       for (var i = 0; i < M.length; i++) if (M[i][0].test(P)) {
-        ligne('📍 <a href="/' + M[i][1] + '/" style="font-weight:700;color:#172033">' + M[i][2] + '</a>', "dm-av");
+        // 7 déc 2026 (soir) : si la personne a donné sa ville (page Agences), on affiche directement son accueil le plus proche.
+        var DT = { "avis-caf": "caf", "avis-cpam": "cpam", "avis-france-travail": "france-travail", "avis-centre-impots": "impots", "avis-prefecture": "prefecture" }, ld = null;
+        try { ld = JSON.parse(localStorage.getItem("dm_loc_data") || "null"); } catch (x) {}
+        var ag = ld && ld.agences && ld.agences.filter(function (a) { return a.type === DT[M[i][1]]; })[0];
+        if (ag && window.dmLoc) {
+          var auj = window.dmLoc.aujourdhui(ag.horaires);
+          ligne('📍 ' + M[i][2].split(" :")[0].replace(/^Votre /, "Votre ").replace(/(Caf|CPAM|agence France Travail)$/, "$1") + ' la plus proche : <a href="' + window.dmLoc.lien(ag) + '" style="font-weight:700;color:#172033">' + window.dmLoc.court(ag).replace(/</g, "&lt;") + '</a>, ' + String(ag.km).replace(".", ",") + ' km' + (auj ? '. ' + auj : ''), "dm-av");
+        } else {
+          ligne('📍 <a href="/' + M[i][1] + '/" style="font-weight:700;color:#172033">' + M[i][2] + '</a>' + (ld ? '' : ' (<a href="/agences/#dm-loc" style="color:#17784A">trouver la plus proche de chez moi</a>)'), "dm-av");
+        }
         return;
       }
     };
-    var go = function () { try { poserBug(); } catch (x) {} try { poserAvis(); } catch (x) {} try { poserQuestion(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
+    var go = function () { try { poserBug(); } catch (x) {} try { poserAvis(); } catch (x) {} try { poserAidesLoc(); } catch (x) {} try { poserQuestion(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   } catch (e) {}
 })();
