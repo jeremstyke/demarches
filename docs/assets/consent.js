@@ -10,7 +10,7 @@
     window.dmAbonne = abo;
     // 2 déc 2026 (Jeremy) : assistant de discussion (démarches et outils du site), sauf sur la page de récupération des documents envoyés.
     if (!EN) { var gj = document.createElement("script"); gj.src = "/assets/geo.js?v=1"; gj.defer = true; document.head.appendChild(gj); }
-    if (!window.dmNoAds) { var as = document.createElement("script"); as.src = EN ? "/assets/en/assistant.js?v=1" : "/assets/assistant.js?v=6"; as.defer = true; document.head.appendChild(as); }
+    if (!window.dmNoAds) { var as = document.createElement("script"); as.src = EN ? "/assets/en/assistant.js?v=1" : "/assets/assistant.js?v=7"; as.defer = true; document.head.appendChild(as); }
     // Garde une copie chiffrée d'une lettre ou d'une explication IA dans le compte (chargé seulement si la personne est connectée).
     var dmcP = null;
     // Charge compte.js une seule fois, seulement si la personne est connectée avec sa clé (compte facultatif).

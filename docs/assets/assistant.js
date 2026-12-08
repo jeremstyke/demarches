@@ -168,10 +168,14 @@
   // 2 déc 2026 (Jeremy) : petite bulle d'accueil « Bonjour 👋 Besoin d'aide ? Je suis là 😁 », une fois par visite.
   var tz = null;
   function teaser() {
+    // 8 déc 2026 : sur iPhone la page du CV se recharge souvent et la bulle revenait à chaque fois (10 fermetures pour une seule personne).
+    // On retient la fermeture 7 jours sur l'appareil, et pas de bulle dans les outils où l'on remplit un formulaire.
     if (st.open || st.tz) return;
+    var fz = +(ls("dma_tz_ferme") || 0); if (fz && Date.now() - fz < 7 * 864e5) return;
+    if (/^\/(creer-un-cv|lettre-de-motivation|modifier-pdf|remplir-un-pdf|signer-un-pdf|scanner-un-document)\//.test(location.pathname)) return;
     tz = document.createElement("div"); tz.className = "dma-tz"; tz.setAttribute("role", "status");
     tz.innerHTML = "Bonjour 👋 Besoin d'aide ? Je suis là 😁" + '<button type="button" aria-label="Masquer">×</button>';
-    tz.querySelector("button").addEventListener("click", function (e) { e.stopPropagation(); tz.remove(); tz = null; st.tz = 1; save(); hit("accueil-ferme"); });
+    tz.querySelector("button").addEventListener("click", function (e) { e.stopPropagation(); tz.remove(); tz = null; st.tz = 1; save(); try { localStorage.setItem("dma_tz_ferme", String(Date.now())); } catch (x) {} hit("accueil-ferme"); });
     tz.addEventListener("click", function () { hit("accueil-clic"); open(); });
     document.body.appendChild(tz);
   }
