@@ -1,5 +1,26 @@
 [
  {
+  "slug": "rsa-changement-adresse-caf-suffit-france-travail",
+  "card_t": "RSA : la nouvelle adresse se déclare seulement à la CAF",
+  "card_s": "France Travail la reçoit automatiquement depuis le 28 novembre",
+  "date": "2026-12-08",
+  "cat": "CAF"
+ },
+ {
+  "slug": "cheque-energie-2027-envoi-14-janvier",
+  "card_t": "Chèque énergie 2027 : envois dès le 14 janvier",
+  "card_s": "Demande 2026 possible jusqu'au 31 décembre",
+  "date": "2026-12-08",
+  "cat": "Énergie"
+ },
+ {
+  "slug": "plafond-securite-sociale-2027-indemnites-journalieres",
+  "card_t": "Plafond Sécurité sociale 2027 : 4 075 € par mois",
+  "card_s": "Le maximum des indemnités journalières augmente",
+  "date": "2026-12-08",
+  "cat": "Santé"
+ },
+ {
   "slug": "virements-bloques-noel-nouvel-an-2026",
   "card_t": "Virements bloqués pendant les fêtes",
   "card_s": "25 au 27 décembre, 1er au 3 janvier",
