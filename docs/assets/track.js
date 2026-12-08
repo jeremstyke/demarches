@@ -24,7 +24,7 @@
     var os = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : 'pc';
     var vivant = null; try { vivant = sessionStorage.getItem('dm_vivant'); sessionStorage.setItem('dm_vivant', location.pathname); } catch (e) {}
     addEventListener('pagehide', function(){ try { sessionStorage.removeItem('dm_vivant'); } catch (e) {} });
-    info = 'nav:' + nt + (document.wasDiscarded ? ':jetee' : '') + (vivant === location.pathname && nt === 'reload' ? ':crash' : '') + ':' + os + ':' + br;
+    info = 'nav:' + nt + (document.wasDiscarded ? ':jetee' : '') + (vivant === location.pathname ? ':crash' : '') + ':' + os + ':' + br;
   } catch (e) {}
   hit('view', info);
   // 28 nov 2026 (Jeremy) : utilisation réelle des outils (assets/app.js appelle window.dmHit('pdf', 'outil:<mode>:<réglage>'))

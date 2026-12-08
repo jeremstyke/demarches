@@ -218,17 +218,16 @@
   function photoUI() { prev.style.backgroundImage = S.photo ? "url(" + S.photo + ")" : "none"; del.hidden = !S.photo; }
   $("#photo-file").addEventListener("change", function (e) {
     var f = e.target.files && e.target.files[0]; if (!f) return;
-    var rd = new FileReader();
-    rd.onload = function () {
-      var img = new Image();
-      img.onload = function () {
-        var s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = 360;
-        c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 360, 360);
-        S.photo = c.toDataURL("image/jpeg", 0.85); photoUI(); changed();
-      };
-      img.src = rd.result;
+    // 8 déc 2026 : sans FileReader (une photo d'iPhone de plusieurs Mo en texte saturait la mémoire et faisait recharger la page).
+    var url = URL.createObjectURL(f), img = new Image();
+    img.onload = function () {
+      var s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = 360;
+      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 360, 360);
+      URL.revokeObjectURL(url); img.src = "";
+      S.photo = c.toDataURL("image/jpeg", 0.85); c.width = c.height = 0; photoUI(); changed();
     };
-    rd.readAsDataURL(f);
+    img.onerror = function () { URL.revokeObjectURL(url); };
+    img.src = url;
   });
   del.addEventListener("click", function () { S.photo = ""; $("#photo-file").value = ""; photoUI(); changed(); });
 
