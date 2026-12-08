@@ -6,7 +6,7 @@
   function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
   if (/[?&]moi=1/.test(location.search)) ls('aff_moi', '1');
   if (/[?&]moi=0/.test(location.search)) ls('aff_moi', '0');
-  var bot = /bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent);
+  var bot = (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless|preview|google-|googleother|inspection|mediapartners|pagespeed|gtmetrix/i.test(navigator.userAgent));
   var vid = ls('aff_vid'); if (!vid) { vid = Math.random().toString(36).slice(2, 12); ls('aff_vid', vid); }
   var dev = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
   var ref = document.referrer ? (document.referrer.indexOf(location.host) > -1 ? 'interne' : document.referrer.split('/')[2] || '') : '';
@@ -27,6 +27,11 @@
     info = 'nav:' + nt + (document.wasDiscarded ? ':jetee' : '') + (vivant === location.pathname ? ':crash' : '') + ':' + os + ':' + br;
   } catch (e) {}
   hit('view', info);
+  // 8 déc 2026 : temps passé (secondes visibles), envoyé quand la page passe en arrière-plan ou se ferme
+  var vu = document.visibilityState === 'visible' ? Date.now() : 0, cumul = 0;
+  function envoyerDuree(){ if (vu) { cumul += (Date.now() - vu) / 1000; vu = 0; } var s = Math.round(cumul); if (s >= 2) { hit('duree', String(Math.min(s, 1800))); } cumul = 0; }
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') envoyerDuree(); else vu = Date.now(); });
+  addEventListener('pagehide', envoyerDuree);
   // 28 nov 2026 (Jeremy) : utilisation réelle des outils (assets/app.js appelle window.dmHit('pdf', 'outil:<mode>:<réglage>'))
   window.dmHit = hit;
   // 15 nov 2026 (Jeremy) : copie dans les stats de CVLibre (section Démarches de cvlibre.com/stats/)
