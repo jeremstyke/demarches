@@ -307,11 +307,16 @@
     }).then(function (bytes) {
       var n = (S.name || "").trim().replace(/[\\/:*?"<>|]+/g, " ");
       var url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), a = document.createElement("a");
-      a.href = url; a.download = (n ? "CV " + n : "CV") + ".pdf"; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      /* 9 déc 2026 : sur iPhone, le PDF s'ouvre dans un NOUVEL onglet (préparé au clic) au lieu de remplacer la page,
+         sinon Safari quittait l'éditeur et le rechargeait à chaque retour (jusqu'à 15 chargements par personne) */
+      var w = iosWin; iosWin = null;
+      if (w && !w.closed) { try { w.location.href = url; } catch (e) { w = null; } }
+      if (!w || w.closed) { a.href = url; a.download = (n ? "CV " + n : "CV") + ".pdf"; document.body.appendChild(a); a.click(); a.remove(); }
+      else iosOk = true;
+      setTimeout(function () { URL.revokeObjectURL(url); }, 300000);
     });
   }
-  var busy = false;
+  var busy = false, iosWin = null, iosOk = false;
   function doPrint() {
     if (busy) return;
     var n = (S.name || "").trim();
@@ -320,12 +325,21 @@
     var btn = $("#print"), lab = btn ? btn.innerHTML : "";
     busy = true; if (btn) { btn.disabled = true; btn.textContent = "Création du PDF..."; }
     var ua = navigator.userAgent || "", inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)|LinkedInApp|Pinterest/i.test(ua), ios = /iP(hone|ad|od)/.test(ua);
+    iosOk = false;
+    if (ios && !inApp) {
+      try {
+        iosWin = window.open("", "_blank");
+        if (iosWin) iosWin.document.write('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>CV</title><p style="font:17px -apple-system,sans-serif;padding:40px 24px;text-align:center;color:#333">Création de votre CV en PDF...</p>');
+      } catch (e) { iosWin = null; }
+    }
     makePdf().then(function () {
       try { window.dmHit && window.dmHit("pdf", "cv:telecharge" + (wmOn() ? ":filigrane" : "") + ":pdf"); } catch (e) {}
       afterDone(inApp
         ? "<b>Votre CV est prêt.</b> Si rien ne s'est téléchargé, vous êtes dans le navigateur d'une appli qui bloque les fichiers : touchez les ⋯ en haut, puis « Ouvrir dans " + (ios ? "Safari" : "Chrome") + " » pour télécharger votre CV."
+        : iosOk ? "<b>Votre CV est prêt</b> : il s'est ouvert dans un nouvel onglet. Pour le garder, touchez le bouton Partager puis « Enregistrer dans Fichiers ». Votre CV reste ici, vous pouvez continuer à le modifier."
         : "<b>Votre CV est téléchargé.</b> Vous le trouverez dans " + (ios ? "l'app Fichiers (dossier Téléchargements)" : "vos téléchargements") + ".");
     }, function () {
+      if (iosWin) { try { iosWin.close(); } catch (e) {} iosWin = null; }
       /* secours : l'ancienne méthode par impression */
       try { window.dmHit && window.dmHit("pdf", "cv:telecharge" + (wmOn() ? ":filigrane" : "") + ":impression"); } catch (e) {}
       try { window.print(); } catch (e) {}
