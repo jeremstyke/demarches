@@ -290,10 +290,39 @@
         });
       }, 2500);
     };
+    // 10 déc 2026 (Jeremy) : après le téléchargement d'un CV, une fois par semaine, on présente QR Code Gratuit (son autre site)
+    var qrPromo = function () {
+      if (EN2 || document.getElementById("dm-qr")) return false;
+      try { if (Date.now() - (+localStorage.getItem("dm_qr") || 0) < 7 * 864e5) return false; localStorage.setItem("dm_qr", Date.now()); } catch (x) { return false; }
+      setTimeout(function () {
+        if (document.querySelector("dialog[open]") || document.getElementById("dm-avis") || document.getElementById("dm-rev")) return;
+        var o = document.createElement("div"); o.id = "dm-qr"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "QR Code Gratuit");
+        o.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(16,32,74,.55);display:flex;align-items:center;justify-content:center;padding:16px";
+        var u = "https://qrcodegratuit.org/?src=pdfdemarches-cv";
+        o.innerHTML = '<div style="position:relative;background:#fff;color:#10204a;border-radius:18px;max-width:400px;width:100%;padding:22px 20px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);font-size:15px;line-height:1.45">' +
+          '<button type="button" data-q="x" aria-label="Fermer" style="position:absolute;top:6px;right:8px;border:0;background:none;font-size:26px;color:#4f5a6e;cursor:pointer;padding:6px 10px">×</button>' +
+          '<img src="/assets/qrcodegratuit-panda.png" alt="" width="88" height="88" style="border-radius:20px;display:block;margin:0 auto 10px">' +
+          '<p style="margin:0 0 6px;font-weight:800;font-size:19px">Votre CV est prêt ✓</p>' +
+          '<p style="margin:0 0 14px;color:#4f5a6e">Ajoutez-y un <b>QR code</b> vers votre LinkedIn ou votre portfolio : le recruteur le scanne et voit tout de suite votre profil. Gratuit, sans inscription, et il ne s\'arrête jamais.</p>' +
+          '<a data-q="go" href="' + u + '" target="_blank" rel="noopener" style="display:block;background:#2f45e0;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:13px">Créer mon QR code gratuit</a>' +
+          '<button type="button" data-q="x" style="margin-top:10px;border:0;background:none;color:#4f5a6e;font:inherit;cursor:pointer;text-decoration:underline">Non merci</button>' +
+          '<p style="margin:8px 0 0;font-size:12px;color:#8a93a5">QR Code Gratuit, un autre site de l\'équipe PDF Démarches</p></div>';
+        document.body.appendChild(o);
+        try { window.dmHit && window.dmHit("partage", "qr-promo:vu"); } catch (x) {}
+        var fermer = function () { o.remove(); document.removeEventListener("keydown", esc); };
+        var esc = function (e) { if (e.key === "Escape") fermer(); };
+        document.addEventListener("keydown", esc);
+        o.addEventListener("click", function (e) { if (e.target === o) fermer(); });
+        [].forEach.call(o.querySelectorAll('[data-q="x"]'), function (b) { b.onclick = fermer; });
+        o.querySelector('[data-q="go"]').addEventListener("click", function () { try { window.dmHit && window.dmHit("partage", "qr-promo:clic"); } catch (x) {} setTimeout(fermer, 200); });
+        o.querySelector('[data-q="go"]').focus();
+      }, 2500);
+      return true;
+    };
     var brancher = function () {
       if (!window.dmHit || window.dmHit.__avis) return !!window.dmHit;
       var h = window.dmHit;
-      window.dmHit = function (kind, target) { var r = h.apply(this, arguments); try { if (kind === "pdf" && REUSSI.test(String(target || ""))) { var dejaAvis = 0; try { dejaAvis = +localStorage.getItem("dm_avis") || 0; } catch (x) {} if (window.dmAvis && Date.now() - dejaAvis >= 60 * 864e5) window.dmAvis(2500); else revenir(); } } catch (x) {} return r; };
+      window.dmHit = function (kind, target) { var r = h.apply(this, arguments); try { if (kind === "pdf" && REUSSI.test(String(target || ""))) { var dejaAvis = 0; try { dejaAvis = +localStorage.getItem("dm_avis") || 0; } catch (x) {} if (window.dmAvis && Date.now() - dejaAvis >= 60 * 864e5) window.dmAvis(2500); else if (!(/^cv:telecharge/.test(String(target || "")) && qrPromo())) revenir(); } } catch (x) {} return r; };
       window.dmHit.__avis = true; return true;
     };
     // 4) 7 déc 2026 (Jeremy) : la rubrique Questions doit se voir partout (communauté).
