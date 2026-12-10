@@ -372,7 +372,7 @@
         .then(function (r) { return r.json(); }).then(function (j) {
           var l = +j.lettres || 0, v = +j.cv || 0; if (l + v < 1) return;
           var f = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); };
-          c.innerHTML = "✓ <b>" + f(l + v) + "</b> lettres et CV déjà créés sur PDF Démarches (" + f(l) + " lettre" + (l > 1 ? "s" : "") + ", " + f(v) + " CV)";
+          c.innerHTML = "✓ <b>" + f(l + v) + "</b> documents déjà créés sur PDF Démarches"; /* 11 déc 2026 (Jeremy) : un seul total, sans le détail lettres / CV */
           c.hidden = false;
         }).catch(function () {});
     };
