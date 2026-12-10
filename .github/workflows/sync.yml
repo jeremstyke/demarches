@@ -16,12 +16,6 @@ jobs:
           rm -rf docs
           mkdir -p docs
           cp -r /tmp/src/.work/demarches/site/. docs/
-      - name: Pages des questions publiées
-        run: |
-          python3 /tmp/src/.work/demarches/build_questions.py docs || git checkout HEAD -- docs/questions docs/sitemap.xml || true
-      - name: Pages d'avis des accueils (CAF, CPAM, France Travail, impôts, préfectures)
-        run: |
-          python3 /tmp/src/.work/demarches/build_avis.py docs || git checkout HEAD -- docs/sitemap.xml || true
       - name: Publier
         run: |
           git config user.name "github-actions[bot]"
