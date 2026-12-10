@@ -235,6 +235,7 @@
   try {
     var EN2 = /^\/en(\/|$)/.test(location.pathname);
     var poserBug = function () {
+      return; // 10 déc 2026 (Jeremy) : bloc « Besoin d'aide ? » retiré (personne ne l'utilisait)
       if (document.getElementById("dm-bug")) return;
       var zone = document.querySelector("main") || document.body; if (!zone) return;
       var d = document.createElement("div"); d.id = "dm-bug";
