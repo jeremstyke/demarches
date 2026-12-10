@@ -786,7 +786,6 @@
           window.PDFDemDocs.add(name, blob).then(function () { kept.innerHTML = '✓ Gardé dans <a href="' + HOME + 'mes-documents/">Mes documents</a> et dans votre compte, chiffré avec votre clé secrète.'; }).catch(function (e) { if (e && e.compte) kept.innerHTML = window.PDFDemDocs.MSG; else kept.textContent = 'Ce navigateur ne permet pas de garder le document : téléchargez-le.'; });
           try { window.dmHit && window.dmHit('pdf', 'modele:' + M.name); } catch (e) {}
         }
-        box.appendChild(el('p', { class: 'note' }, 'Besoin de joindre une pièce d\'identité dans le même fichier ? Utilisez <a href="/">Fusionner des PDF</a>.'));
         out.appendChild(box);
       }).catch(function (e) { console.error(e); out.innerHTML = '<p class="status">❌ Le PDF n\'a pas pu être créé. Réessayez.</p>'; }).then(function () { go.disabled = false; });
     };
