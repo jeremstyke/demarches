@@ -148,7 +148,7 @@
     window.dmAvis = function (delai, titre) {
       if (/^\/en\//.test(location.pathname)) return;
       var K = "dm_avis", t = 0; try { t = +localStorage.getItem(K) || 0 } catch (x) {}
-      if (Date.now() - t < 60 * 864e5 || document.getElementById("dm-avis")) return;
+      if (document.getElementById("dm-avis")) return; // 10 déc 2026 : à chaque document
       try { localStorage.setItem(K, Date.now()) } catch (x) {}
       setTimeout(function () {
         var d = document.createElement("div"); d.id = "dm-avis"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Votre avis");
@@ -323,7 +323,7 @@
     var brancher = function () {
       if (!window.dmHit || window.dmHit.__avis) return !!window.dmHit;
       var h = window.dmHit;
-      window.dmHit = function (kind, target) { var r = h.apply(this, arguments); try { if (kind === "pdf" && REUSSI.test(String(target || ""))) { var dejaAvis = 0; try { dejaAvis = +localStorage.getItem("dm_avis") || 0; } catch (x) {} if (window.dmAvis && Date.now() - dejaAvis >= 60 * 864e5) window.dmAvis(2500); else if (!(/^cv:telecharge/.test(String(target || "")) && qrPromo())) revenir(); } } catch (x) {} return r; };
+      window.dmHit = function (kind, target) { var r = h.apply(this, arguments); try { if (kind === "pdf" && REUSSI.test(String(target || ""))) { var dejaAvis = 0; try { dejaAvis = +localStorage.getItem("dm_avis") || 0; } catch (x) {} if (window.dmAvis) window.dmAvis(2500); else if (!(/^cv:telecharge/.test(String(target || "")) && qrPromo())) revenir(); } } catch (x) {} return r; };
       window.dmHit.__avis = true; return true;
     };
     // 4) 7 déc 2026 (Jeremy) : la rubrique Questions doit se voir partout (communauté).
