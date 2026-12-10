@@ -364,4 +364,19 @@
     var go = function () { try { poserBug(); } catch (x) {} /* 10 déc 2026 : questions, avis des agences et aides locales retirés */ if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   } catch (e) {}
+
+  // 10 déc 2026 (Jeremy) : compteur public des lettres et CV créés (vrais chiffres, fonction dm_compteur)
+  try {
+    var cpt = function () {
+      var c = document.getElementById("dm-compteur"); if (!c) return;
+      fetch("https://txvrlvcxfnylnrpdrxtt.supabase.co/rest/v1/rpc/dm_compteur", { method: "POST", headers: { "content-type": "application/json", apikey: "sb_publishable_7aA-njoU5fU2ialO0ExwQQ_REHjAEIe" }, body: "{}" })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          var l = +j.lettres || 0, v = +j.cv || 0; if (l + v < 1) return;
+          var f = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); };
+          c.innerHTML = "✓ <b>" + f(l + v) + "</b> lettres et CV déjà créés sur PDF Démarches (" + f(l) + " lettre" + (l > 1 ? "s" : "") + ", " + f(v) + " CV)";
+          c.hidden = false;
+        }).catch(function () {});
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", cpt); else cpt();
+  } catch (e) {}
 })();
