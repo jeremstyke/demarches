@@ -33,4 +33,3 @@ User-agent: MistralAI-User
 Allow: /
 
 Sitemap: https://pdfdemarches.fr/sitemap.xml
-Sitemap: https://pdfdemarches.fr/sitemap-news.xml

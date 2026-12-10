@@ -8,9 +8,10 @@
     var abo = false; try { var ab = JSON.parse(localStorage.getItem("dm_abo") || "null"); abo = !!(ab && ab.jusqu && Date.parse(ab.jusqu) > Date.now()); } catch (e) {}
     // 3 déc 2026 (Jeremy) : la pub revient (bannières AdSense), sauf pour les comptes complets.
     window.dmAbonne = abo;
+    abo = true; // SANS_PUB : 10 déc 2026, pas de pub ni de fenêtre cookies pour l'instant (remettre pour relancer AdSense)
     // 2 déc 2026 (Jeremy) : assistant de discussion (démarches et outils du site), sauf sur la page de récupération des documents envoyés.
     if (!EN) { var gj = document.createElement("script"); gj.src = "/assets/geo.js?v=1"; gj.defer = true; document.head.appendChild(gj); }
-    if (!window.dmNoAds) { var as = document.createElement("script"); as.src = EN ? "/assets/en/assistant.js?v=1" : "/assets/assistant.js?v=7"; as.defer = true; document.head.appendChild(as); }
+    // 10 déc 2026 : bulle d'assistant retirée (site recentré sur les modèles de lettres)
     // Garde une copie chiffrée d'une lettre ou d'une explication IA dans le compte (chargé seulement si la personne est connectée).
     var dmcP = null;
     // Charge compte.js une seule fois, seulement si la personne est connectée avec sa clé (compte facultatif).
@@ -359,7 +360,7 @@
         return;
       }
     };
-    var go = function () { try { poserBug(); } catch (x) {} try { poserAvis(); } catch (x) {} try { poserAidesLoc(); } catch (x) {} try { poserQuestion(); } catch (x) {} if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
+    var go = function () { try { poserBug(); } catch (x) {} /* 10 déc 2026 : questions, avis des agences et aides locales retirés */ if (!brancher()) { var n = 0, t = setInterval(function () { if (brancher() || ++n > 40) clearInterval(t); }, 250); } };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   } catch (e) {}
 })();

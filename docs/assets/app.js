@@ -687,6 +687,7 @@
   /* ---------- 28 nov 2026 : outils partagés (Préparer mon dossier) et newsletter ---------- */
   window.PDFDemCore = { mergeFiles: mergeFiles, getZip: getZip, cleanName: cleanName, fmt: fmt, isPdf: isPdf, isImage: isImage };
   (function newsletter() {
+    return; // 10 déc 2026 : lettre des démarches retirée
     var foot = document.querySelector('footer .freres');
     if (!foot || document.querySelector('.nl-box')) return;
     var API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-pack';
