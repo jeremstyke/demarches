@@ -726,6 +726,46 @@
   }
 
   /* ---------- formulaire ---------- */
+
+  /* ---------- 10 déc 2026 (Jeremy) : envoi en recommandé avec avis de réception, 12,99 € TTC ---------- */
+  var RECO_API = 'https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-recommande', RECO_PAY = 'https://jeremstyke.gumroad.com/l/recommande';
+  function rhit(t) { try { window.dmHit && window.dmHit('pdf', 'reco:' + t); } catch (e) {} }
+  function recoBox(blob, M, d, signed) {
+    rhit('vu');
+    var b = el('div', { class: 'reco' });
+    b.innerHTML = '<style>.reco{margin:18px 0 4px;padding:16px 18px;border:2px solid #17633C;border-radius:14px;background:#F1F8F3}.reco h3{margin:0 0 6px;font-size:1.12rem}.reco p{margin:0 0 10px}.reco label{display:block;margin:0 0 10px}.reco input[type=email]{width:100%;padding:10px;border:1px solid #c9d1de;border-radius:10px;font:inherit}.reco .ck{display:flex;gap:8px;align-items:flex-start;font-size:.95rem}.reco .ck input{appearance:auto;-webkit-appearance:checkbox;display:inline-block;opacity:1;position:static;width:22px;height:22px;flex:0 0 22px;margin:2px 0 0;accent-color:#17633C}.reco button{width:100%;padding:13px;border:0;border-radius:12px;background:#17633C;color:#fff;font-family:inherit;font-weight:700;font-size:1.08rem;cursor:pointer}.reco button[disabled]{opacity:.6}.reco .msg{margin:10px 0 0;font-weight:600}</style>'
+      + '<h3>📮 Pas le temps d\'aller à la poste ?</h3>'
+      + '<p>On envoie cette lettre pour vous en <b>recommandé avec avis de réception</b>, sous 1 jour ouvré. <b>12,99 € TTC</b> tout compris (impression, enveloppe, affranchissement). Vous recevez le numéro de suivi par e-mail.</p>';
+    var em = el('input', { type: 'email', autocomplete: 'email', placeholder: 'votre@email.fr', 'aria-label': 'Votre e-mail' });
+    var l1 = el('label', {}, 'Votre e-mail (pour le suivi) :'); l1.appendChild(em); b.appendChild(l1);
+    var ck = el('input', { type: 'checkbox' }), l2 = el('label', { class: 'ck' }); l2.appendChild(ck);
+    l2.appendChild(el('span', {}, 'J\'ai vérifié la lettre et les adresses. Elle sera envoyée telle quelle. Une fois postée, l\'envoi ne peut plus être annulé ni remboursé.'));
+    b.appendChild(l2);
+    var go = el('button', { type: 'button' }, 'Envoyer en recommandé : 12,99 €'), msg = el('p', { class: 'msg' });
+    b.appendChild(go); b.appendChild(msg);
+    if (!/\b\d{5}\b/.test((d.to || []).join(' '))) msg.innerHTML = '🏠 Pour un envoi en recommandé, la lettre doit contenir l\'<b>adresse postale complète du destinataire</b> (avec le code postal).';
+    else if (!signed) msg.innerHTML = '✍️ Pensez à <b>signer la lettre</b> dans le cadre « Signature » ci-dessus, puis recréez le PDF : une lettre recommandée doit être signée.';
+    go.onclick = function () {
+      if (!signed) { msg.innerHTML = '✍️ Signez d\'abord la lettre dans le cadre « Signature » ci-dessus, puis cliquez à nouveau sur « Créer le PDF ».'; return; }
+      if (!/\b\d{5}\b/.test((d.to || []).join(' '))) { msg.innerHTML = '🏠 L\'<b>adresse postale complète du destinataire</b> (avec le code postal) manque dans la lettre. Ajoutez-la dans le formulaire ci-dessus, puis recréez le PDF.'; return; }
+      var e = em.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { msg.textContent = 'Indiquez une adresse e-mail valide.'; em.focus(); return; }
+      if (!ck.checked) { msg.textContent = 'Cochez la case pour confirmer que la lettre est prête.'; return; }
+      go.disabled = true; msg.textContent = '⏳ Préparation de votre envoi...'; rhit('clic');
+      var fr = new FileReader();
+      fr.onload = function () {
+        fetch(RECO_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'creer', email: e, modele: M.name, page: location.pathname, exp: (d.from || []).join('\n'), dest: (d.to || []).join('\n'), pdf: String(fr.result).split(',')[1] }) })
+          .then(function (r) { return r.json(); }).then(function (j) {
+            if (!j || !j.id) throw 0;
+            rhit('ok'); try { localStorage.setItem('dm_reco_last', j.id); } catch (x) {}
+            msg.textContent = '✅ Lettre enregistrée. Ouverture du paiement...';
+            location.href = RECO_PAY + '?wanted=true&email=' + encodeURIComponent(e) + '&commande=' + j.id;
+          }).catch(function () { go.disabled = false; msg.textContent = '❌ L\'envoi n\'a pas pu être préparé. Réessayez dans un instant.'; });
+      };
+      fr.readAsDataURL(blob);
+    };
+    return b;
+  }
   function mount(root) {
     var key = root.getAttribute('data-form'), M = F[key], vals = {}, iaObj = null, iaUsed = false;
     // 10 déc 2026 (Jeremy) : pages « Résilier [marque] » : champs pré-remplis via data-pre (JSON)
@@ -790,6 +830,8 @@
         }
         // 10 déc 2026 : compté pour chaque lettre créée (compteur public), même sans Mes documents
         try { window.dmHit && window.dmHit('pdf', 'modele:' + M.name); } catch (e) {}
+        // 10 déc 2026 (Jeremy) : envoi en recommandé avec AR, 12,99 € TTC (Gumroad), pour les lettres.
+        if (M.letter && !/^\/en\//.test(location.pathname)) box.appendChild(recoBox(blob, M, D(), has));
         out.appendChild(box);
       }).catch(function (e) { console.error(e); out.innerHTML = '<p class="status">❌ Le PDF n\'a pas pu être créé. Réessayez.</p>'; }).then(function () { go.disabled = false; });
     };

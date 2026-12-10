@@ -79,7 +79,7 @@
     var SLOT = "3363163845";
     window.dmAd = function (ref, apres, article) {
       try {
-        if (abo || window.dmNoAds || !ref || !ref.parentNode) return null;
+        if (abo || window.dmNoAds || /^\/recommande\//.test(location.pathname) || !ref || !ref.parentNode) return null;
         // 7 déc 2026 (Jeremy) : une seule bannière par page pour commencer (plus tard : rail latéral, interstitiel, ancre en haut),
         // pub gardée aussi sur les pages avec liens affiliés (Jeremy, 23h16).
         if (document.querySelector(".dm-pub")) return null;
@@ -100,7 +100,7 @@
       if (abo || window.dmNoAds) return;
       var p = location.pathname, m = document.querySelector("main") || document.body;
       // 7 déc 2026 (Jeremy : « la première doit être plus vers le haut ») : la bannière du haut est posée en premier, les autres respectent l'écart.
-      var exclu = /^\/(compte|mes-documents)\//.test(p);
+      var exclu = /^\/(compte|mes-documents|recommande)\//.test(p);
       var outil = /^\/(creer-un-cv|lettre-de-motivation|scanner-un-document|comprendre-un-courrier|pack)\/$/.test(p) || /^\/modeles\/[^/]+\/$/.test(p);
       // 2 déc 2026 (Jeremy) : « les pubs en bas ne sont pas vues ». La bannière Display passe juste après l'introduction
       // (avant le premier titre de section, donc vue en début de lecture, sans passer devant l'outil).
