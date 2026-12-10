@@ -728,6 +728,8 @@
   /* ---------- formulaire ---------- */
   function mount(root) {
     var key = root.getAttribute('data-form'), M = F[key], vals = {}, iaObj = null, iaUsed = false;
+    // 10 déc 2026 (Jeremy) : pages « Résilier [marque] » : champs pré-remplis via data-pre (JSON)
+    var pre = {}; try { pre = JSON.parse(root.getAttribute('data-pre') || '{}'); } catch (e) {}
     var iaEdit = el('textarea', { class: 'ia-edit', rows: '12', 'aria-label': 'Texte de la lettre rédigée par l\'IA' });
     iaEdit.addEventListener('input', function () { lsSet('dm_ia_txt_' + key, { o: iaObj, t: iaEdit.value }); preview(); });
     function D() { var d = M.doc(vals); if (iaObj !== null) { if (iaObj) d.object = 'Objet : ' + iaObj; d.body = iaEdit.value.split(/\n\s*\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean); } return d; }
@@ -738,6 +740,7 @@
       else if (f[2] === 'textarea') { inp = el('textarea', { id: id, rows: /^(motif|objet|acte|situation|raison|urgence)$/.test(f[0]) ? '4' : '2' }); if (f[4]) inp.placeholder = f[4]; }
       else { inp = el('input', { id: id, type: f[2] }); if (f[4]) inp.placeholder = f[4]; }
       var sv = lsGet('dm_form_' + key); if (sv && sv[f[0]] != null && f[2] !== 'select') { inp.value = sv[f[0]]; vals[f[0]] = sv[f[0]]; } else if (sv && sv[f[0]] != null) { inp.value = sv[f[0]]; vals[f[0]] = inp.value; }
+      if (pre[f[0]] != null) { inp.value = pre[f[0]]; vals[f[0]] = pre[f[0]]; }
       inp.addEventListener('input', function () { vals[f[0]] = inp.value; lsSet('dm_form_' + key, vals); preview(); });
       lab.appendChild(inp); form.appendChild(lab);
     });

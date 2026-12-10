@@ -258,8 +258,8 @@
     h += '<div class="cpt-card"><h2>Mes fichiers sauvegardés</h2><p class="cpt-petit">Les fichiers de <a href="/mes-documents/">Mes documents</a> sont sauvegardés ici automatiquement, chiffrés. Pour en supprimer un, utilisez Mes documents.</p>'
       + (C.quota ? '<p style="margin:10px 0 4px"><b>' + mo(C.utilise || 0) + '</b> utilisés sur ' + mo(C.quota) + '</p><div style="height:10px;border-radius:99px;background:#E6EAF0;overflow:hidden"><div style="height:100%;width:' + pc + '%;background:' + (pc >= 90 ? '#C2410C' : '#17784A') + '"></div></div>' + (pc >= 90 ? '<p class="cpt-petit" style="margin-top:8px">⚠️ Bientôt plein : supprimez des fichiers dans Mes documents pour libérer de la place.</p>' : '') : '')
       + '<div id="cpt-fich">' + (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les voir.</p>') + '</div></div>';
-    h += '<div class="cpt-card"><h2>Mes démarches et mes envois</h2><p>📌 <a href="/mon-dossier/">Mon dossier</a> : vos démarches en cours et leurs dates limites, synchronisées sur tous vos appareils.</p><p>📤 <a href="/envoyer-des-documents/">Mes envois sécurisés</a> : vos liens en cours et s\'ils ont été téléchargés.</p></div>';
-    h += '<div class="cpt-card"><h2>Lettres et explications gardées</h2><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Aucune lettre gardée pour le moment.</p>') + '</div></div>';
+    // 10 déc 2026 (Jeremy) : Mon dossier et les envois sécurisés n'existent plus
+    if (C.abonne || C.nb) h += '<div class="cpt-card"><h2>Lettres gardées</h2><div id="cpt-liste">' + (C.abonne || C.nb ? (key ? '<p>⏳ Chargement...</p>' : '<p>Entrez votre clé secrète pour les lire. <button type="button" class="cpt-lien" id="cpt-k">Entrer ma clé</button></p>') : '<p>Aucune lettre gardée pour le moment.</p>') + '</div></div>';
     h += offre;
     h += '<div class="cpt-card cpt-bas"><button type="button" class="cpt-sec" id="cpt-out">Se déconnecter</button> <button type="button" class="cpt-danger" id="cpt-del">Supprimer mon compte</button><p class="cpt-m" id="cpt-dm" role="status"></p></div>';
     root.innerHTML = h;
@@ -281,7 +281,7 @@
     var s = ls('dm_s');
     api({ action: 'fichiers', s: s }).then(function (j) {
       if (!j.ok) { box.innerHTML = '<p>Impossible de charger vos fichiers.</p>'; return; }
-      if (!j.items.length) { box.innerHTML = '<p>Aucun fichier pour l\'instant. Chaque fichier préparé avec un outil du site sera sauvegardé ici.</p>'; return; }
+      if (!j.items.length) { box.innerHTML = '<p>Aucun fichier pour l\'instant. Chaque lettre ou CV que vous créez sur le site sera sauvegardé ici.</p>'; return; }
       box.innerHTML = '';
       j.items.forEach(function (it) {
         var d = el('div', { class: 'cpt-doc cpt-f' }); box.appendChild(d);
