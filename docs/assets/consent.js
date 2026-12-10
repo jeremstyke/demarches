@@ -179,7 +179,7 @@
   try {
     var P = location.pathname;
     if (!/^\/(en|compte|mon-dossier|mes-documents|envoyer-des-documents|recuperer|r|newsletter|pack)(\/|$)/.test(P)) {
-      var zone = document.querySelector("main .content") || document.querySelector("main");
+      var _cs = document.querySelectorAll("main .content"); var zone = _cs[_cs.length - 1] || document.querySelector("main"); // 10 déc 2026 : la dernière zone de texte (bas de page)
       if (zone && !document.getElementById("dm-partage")) {
         var url = location.origin + P, titre = (document.querySelector("h1") || {}).textContent || document.title;
         var U = encodeURIComponent(url + "?utm_source=partage"), T = encodeURIComponent(titre.trim());
@@ -235,20 +235,20 @@
   try {
     var EN2 = /^\/en(\/|$)/.test(location.pathname);
     var poserBug = function () {
-      return; // 10 déc 2026 (Jeremy) : bloc « Besoin d'aide ? » retiré (personne ne l'utilisait)
+      // 10 déc 2026 (Jeremy) : gardé, mais en simple petite ligne discrète (plus d'encadré « Besoin d'aide ? »)
       if (document.getElementById("dm-bug")) return;
       var zone = document.querySelector("main") || document.body; if (!zone) return;
       var d = document.createElement("div"); d.id = "dm-bug";
-      d.style.cssText = "margin:26px auto 8px;max-width:760px;padding:14px 18px;border:1px solid #d9dfe8;border-radius:14px;background:#fafbfc;font-size:15px;color:#3b4456";
+      d.style.cssText = "margin:22px auto 6px;max-width:760px;font-size:14px;color:#5b6475";
       // 7 déc 2026 (soir) : un seul bloc « Besoin d'aide ? » en bas de page (question, agence, problème), au lieu de 3 encadrés empilés.
-      d.innerHTML = '<p style="margin:0 0 8px;font-weight:800;font-size:16px;color:#172033">' + (EN2 ? "Need help?" : "Besoin d'aide ?") + '</p><ul id="dm-aide-l" style="list-style:none;margin:0;padding:0;line-height:1.5"></ul>' +
-        '<p style="margin:6px 0 0"><button type="button" data-b="ouvrir" style="font:inherit;font-weight:600;padding:0;border:0;background:none;color:#172033;text-decoration:underline;cursor:pointer">🛠️ ' + (EN2 ? "Something not working on this page? Tell us" : "Un problème sur cette page ? Signalez-le") + '</button></p>' +
+      d.innerHTML = '<ul id="dm-aide-l" style="list-style:none;margin:0;padding:0;line-height:1.5"></ul>' +
+        '<p style="margin:0"><button type="button" data-b="ouvrir" style="font:inherit;font-weight:400;padding:0;border:0;background:none;color:#5b6475;text-decoration:underline;cursor:pointer">'  + (EN2 ? "Something not working on this page? Tell us" : "Un problème sur cette page ? Signalez-le") + '</button></p>' +
         '<div data-b="form" hidden style="margin-top:10px"><label style="display:block;font-weight:600;margin-bottom:4px" for="dm-bug-t">' + (EN2 ? "What happened? (optional)" : "Qu'est-ce qui s'est passé ? (facultatif)") + '</label>' +
         '<textarea id="dm-bug-t" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #c5ccd8;border-radius:10px" placeholder="' + (EN2 ? "e.g. the download button does nothing" : "Ex. : le bouton Télécharger ne fait rien") + '"></textarea>' +
         '<label style="display:block;font-weight:600;margin:8px 0 4px" for="dm-bug-m">' + (EN2 ? "Your e-mail, to be told when it is fixed (optional)" : "Votre e-mail pour être prévenu quand c'est réparé (facultatif)") + '</label>' +
         '<input id="dm-bug-m" type="email" autocomplete="email" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #c5ccd8;border-radius:10px">' +
         '<button type="button" data-b="envoyer" style="margin-top:10px;font:inherit;font-weight:700;padding:9px 18px;border-radius:999px;border:0;background:#172033;color:#fff;cursor:pointer">' + (EN2 ? "Send" : "Envoyer") + '</button></div>';
-      var zc = document.querySelector("main .content"); if (zc) zone = zc;
+      var _zs = document.querySelectorAll("main .content"), zc = _zs[_zs.length - 1]; if (zc) zone = zc;
       var part = document.getElementById("dm-partage");
       if (part && part.parentNode) part.parentNode.insertBefore(d, part); else zone.appendChild(d);
       d.addEventListener("click", function (e) {
