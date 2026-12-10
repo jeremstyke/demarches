@@ -1,6 +1,6 @@
 # PDF Démarches
 
-> Modèles de lettres et de courriers gratuits, à remplir en ligne et à télécharger en PDF, sans inscription : résiliation, attestation sur l'honneur, autorisation parentale, procuration, préavis de logement, réclamation, recours CAF et CPAM. Aussi un créateur de CV et une lettre de motivation gratuits.
+> Modèles de lettres et de courriers gratuits, à remplir en ligne et à télécharger en PDF, sans inscription : résiliation, attestation sur l'honneur, autorisation parentale, procuration, préavis de logement, réclamation, recours CAF et CPAM. Le CV et la lettre de motivation sont sur cvlibre.com.
 
 ## Modèles de lettres
 - https://pdfdemarches.fr/modeles/attestation-hebergement/
@@ -30,9 +30,9 @@
 - https://pdfdemarches.fr/modeles/restitution-depot-de-garantie/
 - https://pdfdemarches.fr/modeles/retractation-achat/
 
-## Emploi
-- https://pdfdemarches.fr/creer-un-cv/
-- https://pdfdemarches.fr/lettre-de-motivation/
+## Emploi (sur CVLibre, site partenaire)
+- https://cvlibre.com/creer-un-cv/
+- https://cvlibre.com/lettre-de-motivation/
 
 ## Résilier un abonnement, par marque
 - https://pdfdemarches.fr/resilier/
