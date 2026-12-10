@@ -831,7 +831,7 @@
         // 10 déc 2026 : compté pour chaque lettre créée (compteur public), même sans Mes documents
         try { window.dmHit && window.dmHit('pdf', 'modele:' + M.name); } catch (e) {}
         // 10 déc 2026 (Jeremy) : envoi en recommandé avec AR, 12,99 € TTC (Gumroad), pour les lettres.
-        if (M.letter && !/^\/en\//.test(location.pathname)) box.appendChild(recoBox(blob, M, D(), has));
+        /* 11 déc 2026 (Jeremy) : envoi en recommandé payant retiré */
         out.appendChild(box);
       }).catch(function (e) { console.error(e); out.innerHTML = '<p class="status">❌ Le PDF n\'a pas pu être créé. Réessayez.</p>'; }).then(function () { go.disabled = false; });
     };
