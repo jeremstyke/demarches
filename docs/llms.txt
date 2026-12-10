@@ -36,13 +36,23 @@
 
 ## Résilier un abonnement, par marque
 - https://pdfdemarches.fr/resilier/
+- https://pdfdemarches.fr/resilier/amazon-prime/
 - https://pdfdemarches.fr/resilier/basic-fit/
 - https://pdfdemarches.fr/resilier/bouygues-telecom/
 - https://pdfdemarches.fr/resilier/canal-plus/
+- https://pdfdemarches.fr/resilier/deezer/
+- https://pdfdemarches.fr/resilier/disney-plus/
 - https://pdfdemarches.fr/resilier/fitness-park/
 - https://pdfdemarches.fr/resilier/free/
 - https://pdfdemarches.fr/resilier/keep-cool/
+- https://pdfdemarches.fr/resilier/l-appart-fitness/
 - https://pdfdemarches.fr/resilier/l-orange-bleue/
 - https://pdfdemarches.fr/resilier/neoness/
+- https://pdfdemarches.fr/resilier/netflix/
+- https://pdfdemarches.fr/resilier/on-air/
 - https://pdfdemarches.fr/resilier/orange/
+- https://pdfdemarches.fr/resilier/red-by-sfr/
 - https://pdfdemarches.fr/resilier/sfr/
+- https://pdfdemarches.fr/resilier/sosh/
+- https://pdfdemarches.fr/resilier/spotify/
+- https://pdfdemarches.fr/resilier/vita-liberte/
