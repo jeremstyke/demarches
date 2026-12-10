@@ -8,7 +8,6 @@
     var abo = false; try { var ab = JSON.parse(localStorage.getItem("dm_abo") || "null"); abo = !!(ab && ab.jusqu && Date.parse(ab.jusqu) > Date.now()); } catch (e) {}
     // 3 déc 2026 (Jeremy) : la pub revient (bannières AdSense), sauf pour les comptes complets.
     window.dmAbonne = abo;
-    abo = true; // SANS_PUB : 10 déc 2026, pas de pub ni de fenêtre cookies pour l'instant (remettre pour relancer AdSense)
     // 2 déc 2026 (Jeremy) : assistant de discussion (démarches et outils du site), sauf sur la page de récupération des documents envoyés.
     if (!EN) { var gj = document.createElement("script"); gj.src = "/assets/geo.js?v=1"; gj.defer = true; document.head.appendChild(gj); }
     // 10 déc 2026 : bulle d'assistant retirée (site recentré sur les modèles de lettres)
@@ -107,7 +106,7 @@
       // (avant le premier titre de section, donc vue en début de lecture, sans passer devant l'outil).
       // Dans les outils (CV, scanner...), les titres sont dans le formulaire : elle reste sous l'outil.
       if (!exclu && p !== "/guides/") {
-        var h1s = Array.prototype.filter.call(m.querySelectorAll("h2"), function (x) { return !x.closest(".mdhero"); }), premier = h1s[0], cible = h1s[Math.max(1, Math.floor(h1s.length / 3))];
+        var h1s = Array.prototype.filter.call(m.querySelectorAll("h2"), function (x) { return !x.closest(".mdhero,.bref,.envoi,.formbox"); }), premier = h1s[0], cible = h1s[Math.max(1, Math.floor(h1s.length / 3))];
         if (!outil && premier && h1s.length >= 2) window.dmAd(premier);
         else if (outil && !/^\/modeles\//.test(p) && m.lastElementChild) window.dmAd(m.lastElementChild, true);
       }
