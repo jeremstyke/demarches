@@ -22,6 +22,7 @@
 - https://pdfdemarches.fr/modeles/preavis-depart-logement/
 - https://pdfdemarches.fr/modeles/procuration/
 - https://pdfdemarches.fr/modeles/reclamation-impots/
+- https://pdfdemarches.fr/modeles/reclamation-sncf/
 - https://pdfdemarches.fr/modeles/recours-caf/
 - https://pdfdemarches.fr/modeles/recours-cpam/
 - https://pdfdemarches.fr/modeles/refus-augmentation-loyer-dpe-f-g/
@@ -40,6 +41,8 @@
 - https://pdfdemarches.fr/resilier/keep-cool/
 - https://pdfdemarches.fr/resilier/l-appart-fitness/
 - https://pdfdemarches.fr/resilier/l-orange-bleue/
+- https://pdfdemarches.fr/resilier/macif/
+- https://pdfdemarches.fr/resilier/maif/
 - https://pdfdemarches.fr/resilier/neoness/
 - https://pdfdemarches.fr/resilier/on-air/
 - https://pdfdemarches.fr/resilier/orange/

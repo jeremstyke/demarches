@@ -497,6 +497,26 @@
           place: v(o, 'ville', '[ville]') };
       }
     },
+    reclamationsncf: {
+      name: 'reclamation-sncf', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'],
+        ['service', 'Votre demande', 'select', ['compensation pour retard (Garantie G30), sans frais engagés', 'remboursement de frais ou d\'un billet (train supprimé, retard, frais d\'hôtel ou de transport)']],
+        ['ref', 'Référence du dossier (6 lettres, sur le billet)', 'text'], ['train', 'Numéro du train', 'text'], ['trajet', 'Trajet (gare de départ et d\'arrivée)', 'text', null, 'Exemple : Paris Gare de Lyon - Lyon Part-Dieu'],
+        ['jour', 'Date du voyage', 'date'], ['probleme', 'Ce qui s\'est passé', 'textarea', null, 'Exemple : train arrivé avec 1 h 40 de retard, correspondance manquée, nuit d\'hôtel payée 89 euros...'],
+        ['demande', 'Ce que vous demandez', 'text', null, 'Exemple : la compensation G30 par virement, le remboursement de mes frais d\'hôtel'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        var frais = (o.service || '').indexOf('remboursement') === 0;
+        var to = frais ? ['Services Relations Clients SNCF Voyageurs', '62973 Arras Cedex 9'] : ['Service G30 SNCF Voyageurs', 'CS 69150', '14949 Caen Cedex 9'];
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: to,
+          object: 'Objet : réclamation, voyage du ' + (fdate(o.jour) || '[date]') + ', train n° ' + v(o, 'train', '[numéro]') + ', dossier ' + v(o, 'ref', '[référence]'),
+          body: ['Madame, Monsieur,',
+            'J\'ai voyagé le ' + (fdate(o.jour) || '[date]') + ' à bord du train n° ' + v(o, 'train', '[numéro]') + ' sur le trajet ' + v(o, 'trajet', '[trajet]') + ' (référence de dossier ' + v(o, 'ref', '[référence]') + '). ' + v(o, 'probleme', '[ce qui s\'est passé]'),
+            frais ? 'Je vous demande de bien vouloir me rembourser : ' + v(o, 'demande', '[votre demande]') + '. Vous trouverez ci-joint la copie de mon billet et de mes justificatifs de frais.' : 'Au titre de la Garantie G30, je vous demande la compensation prévue en cas de retard : ' + v(o, 'demande', '[votre demande]') + '. Vous trouverez ci-joint la copie de mon billet.',
+            'Je vous remercie de me répondre par écrit. Sans réponse satisfaisante, je me réserve la possibilité de saisir le Médiateur SNCF Voyageurs.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: frais ? 'Pièces jointes : copie du billet, justificatifs de frais (factures, reçus), RIB.' : 'Pièces jointes : copie du billet, RIB si vous demandez un virement.' };
+      }
+    },
     reclamation: {
       name: 'lettre-reclamation', letter: true,
       fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['dest', 'Entreprise : nom et adresse du service clients', 'textarea'],
