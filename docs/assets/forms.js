@@ -517,6 +517,28 @@
           place: v(o, 'ville', '[ville]'), annex: frais ? 'Pièces jointes : copie du billet, justificatifs de frais (factures, reçus), RIB.' : 'Pièces jointes : copie du billet, RIB si vous demandez un virement.' };
       }
     },
+    amendemajoree: {
+      name: 'contestation-amende-majoree', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse actuelle', 'textarea'],
+        ['dest', 'Service à qui écrire (encadré « Modalités pratiques pour contester » de l\'avis majoré)', 'textarea', null, 'Recopiez exactement le nom et l\'adresse indiqués sur votre avis d\'amende majorée'],
+        ['numero', 'Numéro de l\'avis d\'amende forfaitaire majorée', 'text'], ['envoi', 'Date d\'envoi de l\'avis majoré', 'date'],
+        ['immat', 'Immatriculation du véhicule', 'text', null, 'Exemple : AB-123-CD'], ['infraction', 'Infraction, date et lieu indiqués sur l\'avis', 'text', null, 'Exemple : excès de vitesse le 3 septembre 2026 à Lyon'],
+        ['motif', 'Votre situation', 'select', ['je n\'ai jamais reçu l\'avis de contravention initial', 'je conteste l\'infraction elle-même']],
+        ['explication', 'Ce qui s\'est passé', 'textarea', null, 'Exemple : j\'ai déménagé le 1er juin 2026 et déclaré ma nouvelle adresse le 10 décembre 2026 ; je découvre l\'amende avec l\'avis majoré...'],
+        ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        var nonrecu = (o.motif || '').indexOf('jamais') > -1;
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'dest', '[service indiqué sur l\'avis]\n[adresse]').split('\n'),
+          object: 'Objet : réclamation contre l\'avis d\'amende forfaitaire majorée n° ' + v(o, 'numero', '[numéro]') + ' (véhicule ' + v(o, 'immat', '[immatriculation]') + ')',
+          body: ['Madame, Monsieur,',
+            'J\'ai reçu l\'avis d\'amende forfaitaire majorée n° ' + v(o, 'numero', '[numéro]') + ', envoyé le ' + (fdate(o.envoi) || '[date d\'envoi]') + ', concernant l\'infraction suivante : ' + v(o, 'infraction', '[infraction, date et lieu]') + '.',
+            nonrecu ? 'Je n\'ai jamais reçu l\'avis de contravention initial correspondant à cette infraction. Je n\'ai donc pas pu payer l\'amende forfaitaire dans le délai, ni la contester, ni désigner le conducteur. ' + v(o, 'explication', '[ce qui s\'est passé]') : 'Je conteste la réalité de cette infraction. ' + v(o, 'explication', '[vos arguments]'),
+            nonrecu ? 'Je forme donc une réclamation contre cet avis d\'amende forfaitaire majorée, dans le délai indiqué sur celui-ci, et vous demande de bien vouloir réexaminer ma situation.' : 'Je forme donc une réclamation contre cet avis d\'amende forfaitaire majorée, dans le délai indiqué sur celui-ci, et vous demande de bien vouloir classer cette affaire sans suite.',
+            'Vous trouverez ci-joint le formulaire de réclamation rempli et les pièces justificatives. Je vous remercie de m\'informer par écrit de la suite donnée à ma demande.',
+            'Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: nonrecu ? 'Pièces jointes : formulaire de réclamation reçu avec l\'avis majoré, copie de l\'avis majoré, justificatif de domicile et copie de la carte grise à jour.' : 'Pièces jointes : formulaire de réclamation reçu avec l\'avis majoré, copie de l\'avis majoré, pièces justificatives.' };
+      }
+    },
     reclamation: {
       name: 'lettre-reclamation', letter: true,
       fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['dest', 'Entreprise : nom et adresse du service clients', 'textarea'],

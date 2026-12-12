@@ -8,6 +8,7 @@
 - https://pdfdemarches.fr/modeles/attestation-vie-commune/
 - https://pdfdemarches.fr/modeles/autorisation-parentale/
 - https://pdfdemarches.fr/modeles/changement-adresse/
+- https://pdfdemarches.fr/modeles/contestation-amende-majoree/
 - https://pdfdemarches.fr/modeles/contestation-dpe-diagnostiqueur/
 - https://pdfdemarches.fr/modeles/demande-conge-parental/
 - https://pdfdemarches.fr/modeles/demande-delai-paiement-impots/
@@ -33,6 +34,7 @@
 
 ## Résilier un abonnement, par marque
 - https://pdfdemarches.fr/resilier/
+- https://pdfdemarches.fr/resilier/axa/
 - https://pdfdemarches.fr/resilier/basic-fit/
 - https://pdfdemarches.fr/resilier/bouygues-telecom/
 - https://pdfdemarches.fr/resilier/canal-plus/
@@ -41,6 +43,7 @@
 - https://pdfdemarches.fr/resilier/keep-cool/
 - https://pdfdemarches.fr/resilier/l-appart-fitness/
 - https://pdfdemarches.fr/resilier/l-orange-bleue/
+- https://pdfdemarches.fr/resilier/maaf/
 - https://pdfdemarches.fr/resilier/macif/
 - https://pdfdemarches.fr/resilier/maif/
 - https://pdfdemarches.fr/resilier/neoness/
