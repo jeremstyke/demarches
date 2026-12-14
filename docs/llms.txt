@@ -19,6 +19,7 @@
 - https://pdfdemarches.fr/modeles/lettre-de-demission/
 - https://pdfdemarches.fr/modeles/lettre-reclamation/
 - https://pdfdemarches.fr/modeles/lettre-resiliation/
+- https://pdfdemarches.fr/modeles/lettre-syndic-travaux/
 - https://pdfdemarches.fr/modeles/mise-en-demeure-paiement/
 - https://pdfdemarches.fr/modeles/preavis-depart-logement/
 - https://pdfdemarches.fr/modeles/procuration/
@@ -34,12 +35,14 @@
 
 ## Résilier un abonnement, par marque
 - https://pdfdemarches.fr/resilier/
+- https://pdfdemarches.fr/resilier/allianz/
 - https://pdfdemarches.fr/resilier/axa/
 - https://pdfdemarches.fr/resilier/basic-fit/
 - https://pdfdemarches.fr/resilier/bouygues-telecom/
 - https://pdfdemarches.fr/resilier/canal-plus/
 - https://pdfdemarches.fr/resilier/fitness-park/
 - https://pdfdemarches.fr/resilier/free/
+- https://pdfdemarches.fr/resilier/groupama/
 - https://pdfdemarches.fr/resilier/keep-cool/
 - https://pdfdemarches.fr/resilier/l-appart-fitness/
 - https://pdfdemarches.fr/resilier/l-orange-bleue/

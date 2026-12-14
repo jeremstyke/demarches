@@ -468,6 +468,33 @@
           place: v(o, 'ville', '[ville]'), annex: 'Pièces jointes : copie du DPE du logement et du courrier annonçant l\'augmentation.' };
       }
     },
+    syndictravaux: {
+      name: 'lettre-syndic-travaux', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse (lot dans la copropriété)', 'textarea'], ['syndic', 'Syndic : nom et adresse', 'textarea'],
+        ['demande', 'Votre demande', 'select', ['faire réparer un problème dans les parties communes', 'inscrire des travaux à l\'ordre du jour de la prochaine assemblée générale', 'être autorisé à faire chez moi des travaux qui touchent les parties communes']],
+        ['travaux', 'Le problème ou les travaux', 'textarea', null, 'Exemple : infiltration d\'eau par la toiture au-dessus de mon appartement depuis octobre, tache au plafond de la chambre...'],
+        ['depuis', 'Constaté depuis le (si c\'est un problème)', 'date'], ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        var d = o.demande || '';
+        var ag = d.indexOf('inscrire') === 0, autor = d.indexOf('être autorisé') === 0;
+        var obj = ag ? 'Objet : demande d\'inscription de travaux à l\'ordre du jour de la prochaine assemblée générale' : autor ? 'Objet : demande d\'autorisation de travaux affectant les parties communes' : 'Objet : demande de travaux dans les parties communes';
+        var body = ['Madame, Monsieur,'];
+        if (ag) {
+          body.push('Copropriétaire du lot situé ' + v(o, 'adresse', '[adresse]').replace(/\n/g, ', ') + ', je vous demande, en application de l\'article 10 du décret du 17 mars 1967, d\'inscrire à l\'ordre du jour de la prochaine assemblée générale la question suivante : ' + v(o, 'travaux', '[travaux proposés]'));
+          body.push('Vous trouverez ci-joint le projet de résolution correspondant, ainsi que les éléments dont je dispose (devis, descriptif). Si cette demande vous parvient après l\'envoi de la convocation, je vous remercie de l\'inscrire à l\'assemblée générale suivante.');
+        } else if (autor) {
+          body.push('Copropriétaire du lot situé ' + v(o, 'adresse', '[adresse]').replace(/\n/g, ', ') + ', je souhaite réaliser les travaux suivants : ' + v(o, 'travaux', '[travaux]'));
+          body.push('Ces travaux touchant les parties communes ou l\'aspect extérieur de l\'immeuble, je vous demande d\'inscrire à l\'ordre du jour de la prochaine assemblée générale une résolution m\'autorisant à les réaliser à mes frais. Vous trouverez ci-joint un document précisant la localisation et le détail des travaux, ainsi que le projet de résolution.');
+        } else {
+          body.push('Copropriétaire du lot situé ' + v(o, 'adresse', '[adresse]').replace(/\n/g, ', ') + ', je vous signale le problème suivant dans les parties communes' + (fdate(o.depuis) ? ', constaté depuis le ' + fdate(o.depuis) : '') + ' : ' + v(o, 'travaux', '[problème]'));
+          body.push('Il appartient au syndic d\'assurer la conservation de l\'immeuble et, en cas d\'urgence, de faire procéder de sa propre initiative aux travaux nécessaires à sa sauvegarde. Je vous remercie de faire intervenir une entreprise dans les meilleurs délais et de m\'indiquer la date prévue de l\'intervention.');
+        }
+        body.push('Je vous remercie de me confirmer la bonne réception de cette demande. Je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.');
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'syndic', '[syndic]\n[adresse]').split('\n'),
+          object: obj, body: body, place: v(o, 'ville', '[ville]'),
+          annex: ag ? 'Pièces jointes : projet de résolution, devis ou descriptif des travaux.' : autor ? 'Pièces jointes : projet de résolution, document précisant la localisation et le détail des travaux.' : 'Pièces jointes : photos du problème, si vous en avez.' };
+      }
+    },
     travaux: {
       name: 'demande-travaux-proprietaire', letter: true,
       fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Adresse du logement loué', 'textarea'], ['proprio', 'Propriétaire ou agence : nom et adresse', 'textarea'],
