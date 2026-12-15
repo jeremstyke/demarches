@@ -566,6 +566,29 @@
           place: v(o, 'ville', '[ville]'), annex: nonrecu ? 'Pièces jointes : formulaire de réclamation reçu avec l\'avis majoré, copie de l\'avis majoré, justificatif de domicile et copie de la carte grise à jour.' : 'Pièces jointes : formulaire de réclamation reçu avec l\'avis majoré, copie de l\'avis majoré, pièces justificatives.' };
       }
     },
+    pasconducteur: {
+      name: 'contestation-amende-pas-le-conducteur', letter: true,
+      fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'],
+        ['dest', 'Officier du ministère public (adresse indiquée sur l\'avis de contravention)', 'textarea', null, 'Recopiez exactement l\'adresse de l\'avis'],
+        ['numero', 'Numéro de l\'avis de contravention', 'text'], ['envoi', 'Date d\'envoi de l\'avis', 'date'],
+        ['immat', 'Immatriculation du véhicule', 'text', null, 'Exemple : AB-123-CD'], ['infraction', 'Infraction, date, heure et lieu indiqués sur l\'avis', 'text', null, 'Exemple : excès de vitesse le 3 décembre 2026 à 14 h 10 à Lyon'],
+        ['motif', 'Votre situation', 'select', ['je désigne la personne qui conduisait', 'mon véhicule a été volé ou mes plaques ont été usurpées']],
+        ['conducteur', 'Personne qui conduisait : nom, prénom, adresse, date et lieu de naissance, numéro de permis', 'textarea', null, 'Seulement si vous désignez le conducteur'],
+        ['explication', 'Précisions utiles', 'textarea', null, 'Exemple : j\'avais prêté mon véhicule ce jour-là ; ou : plainte déposée le 5 décembre 2026 au commissariat de Lyon'],
+        ['ville', 'Fait à (ville)', 'text']],
+      doc: function (o) {
+        var vol = (o.motif || '').indexOf('volé') > -1;
+        return { from: [v(o, 'nom', '[prénom et nom]')].concat(v(o, 'adresse', '[adresse]').split('\n')), to: v(o, 'dest', '[Officier du ministère public]\n[adresse indiquée sur l\'avis]').split('\n'),
+          object: 'Objet : requête en exonération, avis de contravention n° ' + v(o, 'numero', '[numéro]') + ' (véhicule ' + v(o, 'immat', '[immatriculation]') + ')',
+          body: ['Madame, Monsieur l\'Officier du ministère public,',
+            'J\'ai reçu l\'avis de contravention n° ' + v(o, 'numero', '[numéro]') + ', envoyé le ' + (fdate(o.envoi) || '[date d\'envoi]') + ', concernant l\'infraction suivante : ' + v(o, 'infraction', '[infraction, date, heure et lieu]') + ', commise avec le véhicule immatriculé ' + v(o, 'immat', '[immatriculation]') + ', dont je suis titulaire du certificat d\'immatriculation.',
+            vol ? 'Je n\'étais pas le conducteur de ce véhicule au moment des faits : mon véhicule a été volé ou mes plaques d\'immatriculation ont été usurpées. ' + v(o, 'explication', '[circonstances et date de la plainte]') : 'Je n\'étais pas le conducteur de ce véhicule au moment des faits. Conformément aux indications de l\'avis, je désigne la personne qui conduisait : ' + v(o, 'conducteur', '[nom, prénom, adresse, date et lieu de naissance, numéro de permis]') + '. ' + v(o, 'explication', ''),
+            'Je forme donc une requête en exonération dans le délai de 45 jours indiqué sur l\'avis, et vous remercie de bien vouloir m\'exonérer de cette amende.',
+            'Vous trouverez ci-joint le formulaire de requête en exonération rempli' + (vol ? ' et la copie du récépissé de dépôt de plainte.' : '.') + ' Je vous remercie de m\'informer par écrit de la suite donnée à ma demande.',
+            'Je vous prie d\'agréer, Madame, Monsieur l\'Officier du ministère public, l\'expression de mes salutations distinguées.'],
+          place: v(o, 'ville', '[ville]'), annex: vol ? 'Pièces jointes : formulaire de requête en exonération, original ou copie de l\'avis de contravention selon les instructions de l\'avis, copie du récépissé de dépôt de plainte, copie du certificat d\'immatriculation.' : 'Pièces jointes : formulaire de requête en exonération rempli, avis de contravention selon les instructions de l\'avis.' };
+      }
+    },
     reclamation: {
       name: 'lettre-reclamation', letter: true,
       fields: [['nom', 'Prénom et nom', 'text'], ['adresse', 'Votre adresse', 'textarea'], ['dest', 'Entreprise : nom et adresse du service clients', 'textarea'],
