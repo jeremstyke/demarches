@@ -292,7 +292,7 @@
       }, 2500);
     };
     // 10 déc 2026 (Jeremy) : après le téléchargement d'un CV, une fois par semaine, on présente QR Code Gratuit (son autre site)
-    var qrPromo = function () {
+    var qrPromo = function () { return false; /* 16 déc 2026 : QR Code Gratuit fermé */
       if (EN2 || document.getElementById("dm-qr")) return false;
       try { if (Date.now() - (+localStorage.getItem("dm_qr") || 0) < 7 * 864e5) return false; localStorage.setItem("dm_qr", Date.now()); } catch (x) { return false; }
       setTimeout(function () {
