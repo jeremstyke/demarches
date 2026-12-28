@@ -5,7 +5,7 @@
 // Les visiteurs peuvent ajouter leur expérience sous une question publiée : anonymisée, filtrée par l'IA, puis validée par Jeremy de la même façon.
 import { createClient } from "npm:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const ORIGINS = ["https://pdfdemarches.fr", "https://www.pdfdemarches.fr", "http://localhost:8765"];
+const ORIGINS = ["https://jeremstyke.github.io", "https://pdfdemarches.fr", "https://www.pdfdemarches.fr", "http://localhost:8765"];
 const IA = "https://cvlibre-ai-production.up.railway.app/question-ia";
 const SELF = "https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-questions";
 const PAR_IP = 3, PAR_JOUR = 40, TEM_IP = 3;
@@ -47,9 +47,9 @@ async function mailA(to: string, sujet: string, html: string) {
 async function prevenirAuteur(questionId: number) {
   const { data: q } = await sb.from("dm_questions").select("email,titre,slug").eq("id", questionId).maybeSingle();
   if (!q?.email || !q.slug) return;
-  await mailA(q.email, `Nouvelle réponse à votre question : ${q.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:600px;color:#172033"><p>Bonjour,</p><p>Quelqu'un a répondu à votre question <b>${esc(q.titre)}</b> sur PDF Démarches.</p><p><a href="https://pdfdemarches.fr/questions/${esc(q.slug)}/#temoignages" style="background:#17784A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700">Lire la réponse</a></p><p style="color:#4f5a6e;font-size:14px">La page est mise à jour dans l'heure. Vous recevez ce message parce que vous avez demandé à être prévenu.</p></div>`);
+  await mailA(q.email, `Nouvelle réponse à votre question : ${q.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:600px;color:#172033"><p>Bonjour,</p><p>Quelqu'un a répondu à votre question <b>${esc(q.titre)}</b> sur PDF Démarches.</p><p><a href="https://jeremstyke.github.io/jdjweb/pdfdemarches/questions/${esc(q.slug)}/#temoignages" style="background:#17784A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700">Lire la réponse</a></p><p style="color:#4f5a6e;font-size:14px">La page est mise à jour dans l'heure. Vous recevez ce message parce que vous avez demandé à être prévenu.</p></div>`);
 }
-const page = (titre: string, texte: string) => new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titre)}</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 20px;color:#172033"><h1 style="font-size:1.4rem">${esc(titre)}</h1><p style="line-height:1.6">${texte}</p><p><a href="https://pdfdemarches.fr/questions/">Voir la rubrique Questions</a></p></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+const page = (titre: string, texte: string) => new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titre)}</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 20px;color:#172033"><h1 style="font-size:1.4rem">${esc(titre)}</h1><p style="line-height:1.6">${texte}</p><p><a href="https://jeremstyke.github.io/jdjweb/pdfdemarches/questions/">Voir la rubrique Questions</a></p></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "";
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
     if (type === "t" && statut === "publiee") { const { data: t } = await sb.from("dm_q_temoignages").select("question_id").eq("id", id).maybeSingle(); if (t) await prevenirAuteur(t.question_id); }
     if (type === "q" && statut === "publiee") {
       const { data: q } = await sb.from("dm_questions").select("slug").eq("id", id).maybeSingle();
-      return page("Question publiée", `Elle sera en ligne d'ici une heure, à l'adresse <a href="https://pdfdemarches.fr/questions/${esc(q?.slug || "")}/">pdfdemarches.fr/questions/${esc(q?.slug || "")}/</a>.`);
+      return page("Question publiée", `Elle sera en ligne d'ici une heure, à l'adresse <a href="https://jeremstyke.github.io/jdjweb/pdfdemarches/questions/${esc(q?.slug || "")}/">PDF Démarches : questions/${esc(q?.slug || "")}/</a>.`);
     }
     return page(statut === "publiee" ? "Témoignage publié" : "Refusé", statut === "publiee" ? "Il apparaîtra sous la question d'ici une heure." : "Il ne sera pas publié.");
   }
@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
     if (row) {
       const dir = ({ caf: "avis-caf", cpam: "avis-cpam", "france-travail": "avis-france-travail", impots: "avis-centre-impots", prefecture: "avis-prefecture" } as Record<string, string>)[ag.type] || "avis-caf";
       const lien = `${SELF}?a=refuser&type=a&id=${row.id}&j=${j}`;
-      await mailJeremy(`⭐ Nouvel avis (${g}/5) : ${ag.nom}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><p><a href="https://pdfdemarches.fr/${dir}/${esc(ag.slug)}/">${esc(ag.nom)}</a> : <b>${g}/5</b>${delai ? ", délai : " + esc(delai) : ""}</p>${texte ? `<blockquote style="border-left:3px solid #1f4fd1;margin:0;padding:4px 14px">${esc(texte)}</blockquote>` : ""}<p>Publié tout de suite (membre connecté${texte ? ", texte filtré par l'IA" : ""}). <a href="${lien}" style="color:#b42318;font-weight:700">Retirer cet avis</a></p></div>`);
+      await mailJeremy(`⭐ Nouvel avis (${g}/5) : ${ag.nom}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><p><a href="https://jeremstyke.github.io/jdjweb/pdfdemarches/${dir}/${esc(ag.slug)}/">${esc(ag.nom)}</a> : <b>${g}/5</b>${delai ? ", délai : " + esc(delai) : ""}</p>${texte ? `<blockquote style="border-left:3px solid #1f4fd1;margin:0;padding:4px 14px">${esc(texte)}</blockquote>` : ""}<p>Publié tout de suite (membre connecté${texte ? ", texte filtré par l'IA" : ""}). <a href="${lien}" style="color:#b42318;font-weight:700">Retirer cet avis</a></p></div>`);
     }
     return out({ ok: true });
   }
@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
     if (publier && row) {
       const lien = (x: string) => `${SELF}?a=${x}&type=q&id=${row.id}&j=${j}`;
       // 7 déc 2026 (Jeremy) : les questions des visiteurs sont publiées tout de suite ; l'e-mail sert à les retirer si besoin.
-      await mailJeremy(`❓ Nouvelle question publiée : ${r.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><h2 style="font-size:18px">${esc(r.titre)}</h2><p><b>Question (anonymisée)</b><br>${esc(r.question).replace(/\n/g, "<br>")}</p><p><b>Réponse de l'IA</b><br>${esc(r.reponse).replace(/\n/g, "<br>")}</p><p>Liens : ${(r.liens || []).map(esc).join(", ") || "aucun"}</p><p><a href="https://pdfdemarches.fr/questions/${slug}/" style="background:#17784A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700">Voir la question</a> &nbsp; <a href="${lien("refuser")}" style="color:#b42318">Retirer</a></p></div>`);
+      await mailJeremy(`❓ Nouvelle question publiée : ${r.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><h2 style="font-size:18px">${esc(r.titre)}</h2><p><b>Question (anonymisée)</b><br>${esc(r.question).replace(/\n/g, "<br>")}</p><p><b>Réponse de l'IA</b><br>${esc(r.reponse).replace(/\n/g, "<br>")}</p><p>Liens : ${(r.liens || []).map(esc).join(", ") || "aucun"}</p><p><a href="https://jeremstyke.github.io/jdjweb/pdfdemarches/questions/${slug}/" style="background:#17784A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700">Voir la question</a> &nbsp; <a href="${lien("refuser")}" style="color:#b42318">Retirer</a></p></div>`);
     }
     return out({ id: row?.id || 0, titre: r.titre, question: r.question, reponse: r.reponse, liens: r.liens || [], publication: publier ? "publiee" : (b.publier ? "non_publiable" : "privee") });
   }
@@ -188,7 +188,7 @@ Deno.serve(async (req) => {
     if (row) {
       await prevenirAuteur(q.id);
       const lien = (x: string) => `${SELF}?a=${x}&type=t&id=${row.id}&j=${j}`;
-      await mailJeremy(`💬 Nouvelle réponse publiée (retirer si besoin) : ${q.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><p>Sous la question <a href="https://pdfdemarches.fr/questions/${esc(slug)}/">${esc(q.titre)}</a> :</p><blockquote style="border-left:3px solid #1f4fd1;margin:0;padding:4px 14px">${esc(r.texte)}</blockquote><p>Publiée tout de suite (membre connecté, filtrée par l'IA). <a href="${lien("refuser")}" style="color:#b42318;font-weight:700">Retirer cette réponse</a></p></div>`);
+      await mailJeremy(`💬 Nouvelle réponse publiée (retirer si besoin) : ${q.titre}`, `<div style="font-family:system-ui,sans-serif;max-width:640px;color:#172033"><p>Sous la question <a href="https://jeremstyke.github.io/jdjweb/pdfdemarches/questions/${esc(slug)}/">${esc(q.titre)}</a> :</p><blockquote style="border-left:3px solid #1f4fd1;margin:0;padding:4px 14px">${esc(r.texte)}</blockquote><p>Publiée tout de suite (membre connecté, filtrée par l'IA). <a href="${lien("refuser")}" style="color:#b42318;font-weight:700">Retirer cette réponse</a></p></div>`);
     }
     return out({ ok: true, publiee: true });
   }
