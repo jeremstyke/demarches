@@ -29,7 +29,7 @@ async function alerte(sujet: string, lignes: string[]) {
 }
 // Newsletter (28 nov 2026) : double opt-in, désinscription en un clic. Envoi des numéros seulement quand Jeremy le demande.
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[a-z]{2,24}$/i;
-const SITE = "https://jeremstyke.github.io/jdjweb/pdfdemarches";
+const SITE = "https://jdjweb.app/pdfdemarches";
 async function sha(x: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)); return [...new Uint8Array(b)].map((v) => v.toString(16).padStart(2, "0")).join(""); }
 function cle() { const a = new Uint8Array(12); crypto.getRandomValues(a); return [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); }
 async function envoyer(to: string, sujet: string, html: string, text: string) {

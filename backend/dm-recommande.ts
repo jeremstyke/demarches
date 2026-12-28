@@ -3,8 +3,8 @@
 // 28 déc 2026 : le site vit sur jeremstyke.github.io/jdjweb/pdfdemarches/ (JDJWeb).
 import { createClient } from "npm:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const ORIG = ["https://jeremstyke.github.io", "https://pdfdemarches.fr", "http://localhost:8791"];
-const SITE = "https://jeremstyke.github.io/jdjweb/pdfdemarches/";
+const ORIG = ["https://jdjweb.app", "https://jeremstyke.github.io", "https://pdfdemarches.fr", "http://localhost:8791"];
+const SITE = "https://jdjweb.app/pdfdemarches/";
 function cors(req: Request) { const o = req.headers.get("origin") || ""; return { "access-control-allow-origin": ORIG.includes(o) ? o : ORIG[0], "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, OPTIONS", "content-type": "application/json" }; }
 async function sha(s: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s + "dmreco")); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 24); }
 async function cfg() { const { data } = await sb.from("tm_cfg").select("k,v").in("k", ["dm_reco_admin", "resend_cvlibre", "resend_qoaq"]); const c: Record<string, string> = {}; (data || []).forEach((r) => { c[r.k] = r.v; }); return c; }

@@ -5,9 +5,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const FN = "https://txvrlvcxfnylnrpdrxtt.supabase.co/functions/v1/dm-rappels";
-const SITE = "https://jeremstyke.github.io/jdjweb/pdfdemarches/mon-dossier/", SITE_EN = "https://jeremstyke.github.io/jdjweb/pdfdemarches/en/my-file/";
+const SITE = "https://jdjweb.app/pdfdemarches/mon-dossier/", SITE_EN = "https://jdjweb.app/pdfdemarches/en/my-file/";
 // 3 déc 2026 : version anglaise (lang "en") : mails en anglais et liens vers /en/my-file/.
-const ORIG = /^https:\/\/jeremstyke\.github\.io$|^https:\/\/(www\.)?pdfdemarches\.fr$|^http:\/\/localhost(:\d+)?$/;
+const ORIG = /^https:\/\/jdjweb\.app$|^https:\/\/jeremstyke\.github\.io$|^https:\/\/(www\.)?pdfdemarches\.fr$|^http:\/\/localhost(:\d+)?$/;
 function cors(req: Request) { const o = req.headers.get("origin") || ""; return { "Access-Control-Allow-Origin": ORIG.test(o) ? o : "https://jeremstyke.github.io", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" }; }
 const J = (req: Request, x: unknown, s = 200) => new Response(JSON.stringify(x), { status: s, headers: { "Content-Type": "application/json", ...cors(req) } });
 const go = (q: string, en = false) => new Response(null, { status: 302, headers: { Location: (en ? SITE_EN : SITE) + "?rappels=" + q + "#suivi" } });
